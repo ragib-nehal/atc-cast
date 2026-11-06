@@ -1,0 +1,131 @@
+# Resource Catalog and Selection Guide
+
+**Verified:** November 5, 2026  
+**Decision owner:** Member A, reviewed by all four members at Phase 1 M1  
+**Rule:** A link appearing here does not approve its data for use. Approval requires a completed source-registry entry and retained terms or permission evidence.
+
+## 1. Recommended resource stack
+
+The minimum project does not require every resource below. Select one primary corpus, one fallback, at most two ASR candidates for the week-one trial, one compute route, and authoritative terminology references.
+
+| Need | Recommended starting point | Fallback | Gate before use |
+| --- | --- | --- | --- |
+| Main real-audio corpus | UWB-ATCC or ATCO2 1-hour subset, selected after inspection | The other candidate | Terms, intended use, redistribution, third-party processing, grouping, and model-overlap audit |
+| Controlled/simulated audio | Small team-staged set after the main source is chosen | ATCOSIM, reported separately | Speaker agreement or license review; never present as real-radio generalization |
+| ATC-tuned ASR | `jacktol/whisper-large-v3-finetuned-for-ATC` as a candidate | Deprecated medium model only as a historical baseline | Pin revision; test critical fields and runtime on permitted clips; audit training overlap |
+| General ASR comparison | Whisper Large v3 or Turbo on available local/approved compute | Smaller local Whisper model | Same clips and downstream metrics; external transfer must be permitted |
+| Compute | Short Google Colab batch jobs with saved outputs | Approved local machine or verified Kaggle/Groq route | Ten-clip trial on the team's actual account; no assumed quota |
+| Explanation terminology | FAA Pilot/Controller Glossary for a US context | Source appropriate to the selected recording context | Domain review and source link for each released definition |
+| Demo delivery | Local/private UI with labeled cached outputs | Static hosting for redistributable assets | Demo rights review and offline fallback |
+
+## 2. Data sources
+
+### UWB-ATCC — primary candidate
+
+- **Source:** [Hugging Face dataset card](https://huggingface.co/datasets/Jzuluaga/uwb_atcc)
+- **What it offers:** English ATC audio with manual transcripts and pilot/controller role information. The maintainer card describes the released corpus as about 20 hours and currently labels it CC BY-NC-SA 4.0.
+- **Why it fits:** realistic controller/pilot speech, role labels, and enough material for a grouped 200–300 clip subset.
+- **Risks:** the card is a redistributed copy, so retain and verify the upstream terms; the linked ATC-tuned medium model names UWB-ATCC as training data, so it is not an independent ASR test for that model.
+- **Decision:** **Candidate main source.** Do not download into Git or claim independent ASR generalization.
+
+### ATCO2 — primary/fallback candidate
+
+- **Sources:** [official data page](https://www.atco2.org/data), [corpus paper](https://arxiv.org/abs/2211.04054), and [project code](https://github.com/idiap/atco2-corpus)
+- **What it offers:** the paper describes a four-hour manually transcribed test corpus, a named-entity subset, and a 5,281-hour pseudo-labeled collection. The official page offers a one-hour research subset and updated XML entity tags; larger packages go through ELRA.
+- **Why it fits:** manual transcripts plus callsign, command, and value annotations can accelerate the labeling pilot.
+- **Risks:** the deprecated ATC medium model explicitly lists the one-hour subset as training data; the one-hour download is described for research use; existing entity tags do not supply this product's command-to-value links, support status, normalized meaning, or explanation judgments.
+- **Decision:** **Candidate main source or fallback.** Complete the actual download terms and overlap record before use.
+
+### ATCOSIM — secondary, simulated source
+
+- **Sources:** [official corpus page](https://www.spsc.tugraz.at/databases-and-tools/atcosim-air-traffic-control-simulation-speech-corpus.html) and [license](https://www2.spsc.tugraz.at/databases/ATCOSIM/DOC/license.txt)
+- **What it offers:** roughly ten hours and 10,078 English utterances from ten non-native controller speakers in clean simulation conditions, with transcripts and session/speaker metadata.
+- **Why it fits:** controlled development, parser tests, and a separately reported simulated-speech evaluation.
+- **Risks:** it is controller-only simulated speech, not noisy controller/pilot radio traffic. The license permits research/development and internal redistribution but warns that the language may not follow current official phraseology and excludes operational personnel training/appraisal.
+- **Decision:** **Secondary only.** Never mix its metrics into the primary real-audio result.
+
+### Team-staged recordings — controlled demo option
+
+- **What it offers:** 20–40 short, original scripts covering supported, ambiguous, and unsupported cases with known intended content.
+- **Why it fits:** can provide clearly shareable demo media when corpus redistribution is restricted.
+- **Requirements:** written participant agreement, verified spoken transcript, staged label, original and augmented variants kept in one split, and separate reporting from real audio.
+- **Decision:** **Optional after M1.** Limit to one half-day and do not let it replace the main evaluation source.
+
+### LiveATC transoceanic forum thread — discovery only
+
+- **Source:** [Transoceanic feeds forum thread](https://forums.liveatc.net/listener-forum/transoceanic-feeds)
+- **What it offers:** community discussion that may identify feeds or recording contexts.
+- **Risks:** the page could not be reliably retrieved during this review, and the [LiveATC legal page](https://www.liveatc.net/legal/) returned a 403 to automated access. A forum link is not permission to record, copy, annotate, redistribute, or send audio to an API.
+- **Decision:** **Reference only / blocked as data.** Do not scrape or make project delivery depend on it. Use only after written terms or permission are retained.
+
+## 3. Models and model-related resources
+
+### Whisper Large v3 fine-tuned for ATC — first ATC candidate
+
+- **Source:** [model card](https://huggingface.co/jacktol/whisper-large-v3-finetuned-for-ATC)
+- **Reported information:** fine-tuned from Whisper Large v3; the author reports 6.5% WER on its test set and links the combined ATC ASR Dataset.
+- **Project use:** candidate for the ten-clip feasibility trial, subject to available hardware.
+- **Cautions:** the result is author-reported, not a project result; training hardware was two 80 GB H100 GPUs, which says nothing about the team's inference access; overlap with the selected evaluation data must be audited.
+
+### Whisper Medium EN fine-tuned for ATC — deprecated comparison
+
+- **Source:** [model card](https://huggingface.co/jacktol/whisper-medium.en-fine-tuned-for-ATC/blob/main/README.md)
+- **Reported information:** 15.08% WER; the card marks the model deprecated as of August 24, 2025 and lists ATCO2's one-hour subset and UWB-ATCC among training sources.
+- **Project use:** historical or compute-lighter comparison only if the ten-clip trial justifies it.
+- **Cautions:** do not select it by default and do not evaluate ASR independence on named training sources.
+
+### ATC ASR Dataset — provenance input, not an automatic project dataset
+
+- **Source:** [dataset card](https://huggingface.co/datasets/jacktol/ATC-ASR-Dataset)
+- **Project use:** inspect it to understand the large model's training/evaluation provenance.
+- **Cautions:** a combined dataset tied to a fine-tuned model is especially vulnerable to overlap. Do not adopt it as the project's locked ASR test without a documented independence argument.
+
+### Supplied Colab notebook — reference only
+
+- **Source:** [community Colab notebook](https://colab.research.google.com/drive/1P4ClLkPmfsaKn2tBbRp0nVjGMRKR-EWz)
+- **Finding:** the [original Whisper fine-tuning discussion](https://github.com/openai/whisper/discussions/64) identifies it as an older community example initially shared for Japanese/Kana Whisper fine-tuning; other references call it `AudioWhisper_Train`. The notebook itself was not reliably retrievable without Colab UI access.
+- **Decision:** **Reference only.** The MVP does not require ASR fine-tuning. If the team ever uses it, first copy it to the team drive, inspect every cell, pin dependencies, replace any incompatible data loader, and record the original author/version.
+
+## 4. Research and domain references
+
+| Resource | Use | Boundary |
+| --- | --- | --- |
+| [ATCO2 paper](https://arxiv.org/pdf/2211.04054) | Corpus design, ASR/NLU framing, annotation types, and baseline context | Research description; actual data terms come from the distribution source |
+| [FAA “Maintain” glossary](https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/glossary-m.html) | Reviewed learner definition for US recordings | Use a context-appropriate authority for non-US phraseology |
+| [FAA “Fly heading” glossary](https://www.faa.gov/air_traffic/publications/atpubs/pcg_html/glossary-f.html) | Heading terminology and related phraseology | Do not replace the exact numeric heading with a rough direction |
+| PRD Sections 6–9 | Record schema, confidence policy, annotation, experiments, and evaluation | Product authority unless changed by an explicit, reviewed decision |
+
+## 5. Compute, APIs, and hosting
+
+These services change. Recheck official terms, pricing, quotas, model availability, data use, and account eligibility at M1 and before release.
+
+| Resource | Suitable use | Current decision |
+| --- | --- | --- |
+| [Google Colab FAQ](https://research.google.com/colaboratory/faq.html) | Short interactive GPU trials and batch transcription with frequent saves | **First compute trial.** Resources are free but not guaranteed or unlimited; not demo hosting. |
+| [Groq speech-to-text](https://console.groq.com/docs/speech-to-text) and [rate limits](https://console.groq.com/docs/rate-limits) | General Whisper Large v3/Turbo comparison when external processing is allowed | **Optional fallback/comparison.** It does not serve arbitrary ATC fine-tunes; verify the team's limits and data policy. |
+| [Hugging Face Spaces](https://huggingface.co/docs/hub/spaces-overview) | Static or CPU-hosted demo; secrets through Space settings | **Optional after local demo.** Paid GPU assumptions are out of scope. |
+| [Hugging Face ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu) | Gradio-based GPU experiment if the account/project is eligible | **Optional stretch.** Compatibility and quota must be proven; not the batch plan. |
+| [Hugging Face Inference Providers pricing](https://huggingface.co/docs/inference-providers/en/pricing) | Hosted provider access | **Not a free-plan dependency.** Official docs currently list no included monthly credits for free users. |
+| [Kaggle Notebooks](https://www.kaggle.com/docs/notebooks) | Alternate notebook compute | **Unverified fallback.** Use only after confirming the actual account accelerator and quota. |
+| [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) | Optional constrained text experiment | **Low-priority stretch.** Templates remain the baseline; verify content-use terms before sending project data. |
+| Team shared Google Drive | Large/restricted data, terms evidence, annotations, caches, and release bundles | **Required storage layer for now.** Follow `DATA_MANAGEMENT.md`. |
+
+## 6. Phase 1 selection checklist
+
+- [ ] Choose one main corpus and one fallback; do not integrate all sources.
+- [ ] Save the exact terms or permission evidence with retrieval date.
+- [ ] Confirm whether the source permits local research, team sharing, public demo playback, redistribution, and third-party API processing separately.
+- [ ] Record source version, row/session identifiers, checksums, and grouping keys.
+- [ ] Audit overlap against each ASR candidate's stated or unresolved training data.
+- [ ] Run the same ten authorized clips through at most two candidates.
+- [ ] Compare callsign and numeric-field accuracy plus downstream command tuples, not WER alone.
+- [ ] Select based on project evidence and available compute; preserve the losing baseline result.
+
+## 7. Resources intentionally not required
+
+- Training or fine-tuning a new ASR model.
+- A large newly recorded radio corpus.
+- A generative model for explanations.
+- Live feeds, arbitrary uploads, or continuous streaming.
+- Paid cloud infrastructure.
+- A public URL before the local/private demo and redistribution review pass.

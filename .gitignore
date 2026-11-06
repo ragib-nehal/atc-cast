@@ -29,6 +29,27 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+.ipynb_checkpoints/
+
+# Local data, model weights, and generated artifacts
+data/local/
+data/raw/
+data/interim/
+data/processed/
+models/
+artifacts/
+reports/generated/
+*.ckpt
+*.safetensors
+*.pt
+*.pth
+
+# Audio belongs in the shared drive unless it is an explicitly approved fixture
+*.wav
+*.mp3
+*.flac
+*.m4a
+!data/samples/**
 
 # Editors and IDEs
 .idea/

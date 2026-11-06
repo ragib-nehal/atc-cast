@@ -1,0 +1,237 @@
+# ATC Plain English Milestone Delivery Plan
+
+**Version:** 1.0  
+**Updated:** November 5, 2026  
+**Horizon:** Six weeks  
+**Team:** Four members, assigned below as A–D until names are added  
+**Product authority:** [ATC_Plain_English_PRD.md](ATC_Plain_English_PRD.md)
+
+## 1. Outcome and operating rule
+
+Deliver a working interactive educational demo for approved recorded ATC clips. A user can select and replay a clip, see the machine transcript and its provenance, inspect extracted commands and a faithful plain-English explanation, expand reviewed definitions, and see explicit uncertain or unsupported states.
+
+Each phase has a minimum exit gate. The team may move to the next phase only when every gate item is evidenced, or when the documented reduced-scope path satisfies the same permission, safety, and evaluation boundaries. Extra time goes to the phase's stretch work; stretch work never delays a minimum gate.
+
+## 2. Team model
+
+The letters are placeholders. Add names, weekly availability, and relevant strengths at kickoff.
+
+| Member | Anchor lane | Cross-functional obligation in every milestone |
+| --- | --- | --- |
+| A — _name_ | Data, permissions, annotation, and evaluation | Implement or label; review one technical artifact outside the data lane |
+| B — _name_ | Audio, ASR, compute, and reproducibility | Implement pipeline work; review one app or evaluation artifact |
+| C — _name_ | Extraction, normalization, validation, and explanation | Implement meaning logic; review one data or UX artifact |
+| D — _name_ | Application, integration, UX, and demo delivery | Implement UI/integration; review one pipeline or evaluation artifact |
+
+Anchors coordinate a lane; they do not work alone. Every milestone below assigns a concrete contribution to all four members. Pair the milestone driver with a reviewer from another lane, and rotate who presents evidence at the gate review.
+
+## 3. Gate policy
+
+At each gate, place the evidence links in the milestone issue or project board and classify the phase:
+
+- **Green:** all minimum items pass; proceed and use remaining capacity for stretch work or the next phase.
+- **Yellow:** proceed only through the written reduced-scope path, with the missing item, impact, owner, and due date recorded.
+- **Red:** stop expansion and resolve the blocker. Data rights, test leakage, a missing vertical slice, or fabricated/unsafe explanations cannot be waived.
+
+The locked final test is opened only in Phase 4. A change made after viewing it converts that test into development evidence and must be disclosed.
+
+## 4. Schedule at a glance
+
+| Phase | Timing | Milestones | Minimum result |
+| --- | --- | --- | --- |
+| 1. Feasibility and foundation | Week 1 | M1 source/compute gate; M2 vertical slice | One permitted data path and one clip through the real contract |
+| 2. Trusted baseline | Week 2 | M3 data baseline; M4 product baseline | Versioned splits and a usable deterministic baseline in the app |
+| 3. Evidence and integrated beta | Weeks 3–4 | M5 method/policy selection; M6 beta gate | Chosen pipeline, frozen policy, complete P0 demo flow |
+| 4. Locked evaluation and release | Weeks 5–6 | M7 final evaluation; M8 demo/handoff | Credible results, offline-safe demo, reproducible handoff |
+
+---
+
+## Phase 1 — Feasibility and foundation (Week 1)
+
+### M1. Source, permission, and compute gate
+
+**Shared outcome:** Select one primary corpus candidate and one working compute path without creating an unreviewed data liability.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Complete source/terms records for the top two corpus candidates; propose the primary source and a fallback. |
+| B | Run ten authorized clips on at most two ASR candidates; record hardware, model revision, runtime, failures, WER where references permit it, and critical-field accuracy. |
+| C | After A records approval for the exact source and research use, inspect thirty authorized development clips for altitude and heading coverage, ambiguities, roles, and label feasibility; draft the command/value annotation examples. |
+| D | Verify shared-drive access and the manifest-to-audio lookup on two machines; sketch the three output states using fixture data. |
+
+**Evidence:** updated source registry, copied terms/permission evidence in the shared drive, 10-clip compute note, 30-clip pilot note, and an access check from each member.
+
+### M2. One-clip vertical slice
+
+**Shared outcome:** Move one approved clip through input validation, pinned ASR or a clearly labeled cached ASR output, extraction, validation, deterministic explanation, and the actual interface contract.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Create the clip manifest entry and a separate reference record; verify the inference path cannot read gold fields. |
+| B | Produce the raw transcript and run metadata from a pinned model/configuration; add cache identity based on audio hash, revision, and decoding configuration. |
+| C | Produce the structured command record, evidence spans, validation result, status, and template explanation. |
+| D | Render clip selection, replay, transcript provenance, structured result, explanation/abstention reason, and glossary toggle from the shared record. |
+
+**Evidence:** one traceable record from manifest to UI, reviewed by all four members, plus a documented command or notebook entry point that reproduces it.
+
+### Phase 1 minimum exit gate
+
+- [ ] A primary dataset and fallback have recorded access, intended-use, attribution, redistribution, third-party-processing, and model-overlap findings.
+- [ ] All four members can reach the agreed shared-drive root; access is least-privilege and no credential is in Git.
+- [ ] Ten authorized clips complete the compute trial on a confirmed route.
+- [ ] Thirty development clips complete the annotation pilot and yield a feasible 200- or 300-clip target.
+- [ ] One approved clip completes the real data contract and UI flow with provenance.
+- [ ] A test or inspection proves gold/reference fields are not available to inference.
+
+**Reduced scope:** If independent real audio is unavailable, use explicitly permitted simulated or team-staged audio for the demo and narrow claims to text understanding or internal prototype performance. Unverified LiveATC material is not a fallback.
+
+**Stretch only after the gate:** compare a second ASR candidate, add a second command family to the slice, or prototype fresh inference in the UI.
+
+---
+
+## Phase 2 — Trusted baseline (Week 2)
+
+### M3. Versioned data and evaluation baseline
+
+**Shared outcome:** Establish the corpus subset, annotation rules, grouping-aware splits, and evaluation harness before optimization.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Freeze manifest v0.1 and group-aware development/validation/test assignments; coordinate shared labeling and adjudication. |
+| B | Batch-transcribe development clips; retain raw outputs, revisions, timings, and failure records without overwriting corrections. |
+| C | Implement or specify the rules baseline for callsigns, altitude/heading commands, values, units, directions, qualifiers, and unsupported clauses. |
+| D | Build the evaluation/result inspection view and verify every displayed clip resolves to its manifest, source, and output revision. |
+
+**Evidence:** versioned manifest and schema, annotation guide, split audit, baseline report on development data, and a sample trace from UI back to source metadata.
+
+### M4. Deterministic product baseline
+
+**Shared outcome:** Demonstrate the minimum user experience with deterministic explanations and all three statuses.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Review reference meanings and glossary citations; double-label the planned share of development data. |
+| B | Make cached outputs reproducible and add explicit processing-failure records; measure cache and fresh-inference latency separately. |
+| C | Add validation and abstention reason codes; ensure a mixed supported/unsupported transmission does not become a partial “complete” explanation. |
+| D | Complete selection, replay, loading/failure states, transcript provenance, definitions, and explained/uncertain/unsupported presentation. |
+
+**Evidence:** a reviewer completes the primary flow without editing code, using real pipeline records for at least one example of each state.
+
+### Phase 2 minimum exit gate
+
+- [ ] A manifest version and grouping-aware splits exist; the locked test contents are access-controlled and unused.
+- [ ] The feasible 200- or 300-clip plan is accepted and labeling progress is sufficient to finish in Phase 3.
+- [ ] The baseline handles altitude change/maintenance and heading change, including multiple commands in order.
+- [ ] Every run retains the PRD minimum record schema or a documented equivalent.
+- [ ] Deterministic templates preserve all critical fields and never invent a motive.
+- [ ] The app shows real explained, uncertain, unsupported, loading, and processing-failure states.
+- [ ] Development baseline metrics and representative failures are reproducible.
+
+**Reduced scope:** Keep the two command families, deterministic templates, and a 200-clip plan. Remove learned extraction, automatic role prediction, arbitrary upload, and hosted fresh inference.
+
+**Stretch only after the gate:** contact/frequency commands, reviewer feedback capture, richer evidence highlighting, or an additional small ASR comparison.
+
+---
+
+## Phase 3 — Evidence and integrated beta (Weeks 3–4)
+
+### M5. Method and uncertainty-policy selection
+
+**Shared outcome:** Choose methods on development/validation evidence and freeze what will face the locked test.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Finish prioritized labels, coordinate adjudication, and report results by command family, role, audio quality, and number of commands. |
+| B | Compare downstream critical-field results for the eligible ASR candidates and measure gold-transcript versus ASR-input error propagation. |
+| C | Compare rules with at most one learned/constrained extractor if capacity allows; tune and document the abstention policy on validation data only. |
+| D | Add error inspection and stable integration for the selected pipeline; ensure cache, corrected, and fresh results are visibly distinct. |
+
+**Evidence:** method-selection note, validation metrics, error taxonomy, frozen model/config/normalization/threshold record, and rejected-alternative rationale.
+
+### M6. Integrated beta and challenge gate
+
+**Shared outcome:** Complete P0 behavior, challenge tests, accessibility basics, and a small formative learner check.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Prepare challenge cases and coordinate 5–8 representative learner sessions if recruitment is feasible; keep findings formative. |
+| B | Package repeatable local inference and a cached demo fallback; test on the intended demo machine without relying on a persistent cloud session. |
+| C | Close failures for number substitutions, negation, corrections, readbacks, missing callsigns, silence, overlapping speech, and mixed-scope commands. |
+| D | Complete keyboard-usable replay, non-color-only statuses, consistent clip switching, definitions, and concise recovery messages. |
+
+**Evidence:** beta checklist mapped to FR01–FR09 and FR12, challenge-suite report, usability notes, and a rehearsed offline/cached demo.
+
+### Phase 3 minimum exit gate
+
+- [ ] The planned corpus target is complete, or the 200-clip reduced scope is documented before final evaluation.
+- [ ] Required double-labeling and final-test independent review assignments are complete.
+- [ ] One extraction approach, one explanation approach, and one uncertainty policy are frozen.
+- [ ] All P0 functional requirements pass in the integrated app.
+- [ ] All designated must-abstain challenge cases withhold a complete explanation.
+- [ ] The team can run the demo with cached outputs and reproduce fresh inference on an approved clip.
+- [ ] No final-test result has been inspected.
+
+**Reduced scope:** Skip learned extraction, language-model paraphrasing, automated role prediction, and learner recruitment. Preserve the challenge suite, full P0 flow, locked test, and limitations report.
+
+**Stretch only after the gate:** learner feedback storage, constrained paraphrasing behind the same validator, automated role prediction as a separately measured experiment, or public hosting of redistributable material.
+
+---
+
+## Phase 4 — Locked evaluation and release (Weeks 5–6)
+
+### M7. Locked final evaluation
+
+**Shared outcome:** Run the frozen pipeline once on the locked test, adjudicate outputs, and report the result whether or not targets are met.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Control test access, run metric generation, coordinate blinded factual/readability review, and document confidence intervals and limitations. |
+| B | Verify revisions, hashes, environment, run logs, and hardware; reproduce the report from the authorized local data root. |
+| C | Classify extraction, association, validation, and explanation failures without changing the frozen system. |
+| D | Verify the release collection uses separate demo clips and accurately labels cached, corrected, and fresh outputs. |
+
+**Evidence:** immutable run record, final metric report, adjudication record, complete error inventory, and disclosure of all target shortfalls or test-driven changes.
+
+### M8. Demo release and handoff
+
+**Shared outcome:** Deliver a stable demo and a repository another team member can run and audit.
+
+| Member | Required contribution |
+| --- | --- |
+| A | Finalize the data card, source/permission record, evaluation summary, and limitations statement. |
+| B | Finalize setup, pinned dependencies, model retrieval instructions, cache regeneration, and offline fallback. |
+| C | Finalize supported grammar, normalization, glossary provenance, abstention reasons, and known failure cases. |
+| D | Finalize the demo runbook, presentation path, accessibility check, and clean-machine rehearsal. |
+
+**Evidence:** two successful rehearsals by different members, one clean setup or recovery test, final docs, and a release checklist signed by all four.
+
+### Phase 4 minimum exit gate
+
+- [ ] The final report separates gold-transcript, ASR-input, and end-to-end results.
+- [ ] Fidelity, coverage, correct yield, unsupported/ambiguous handling, critical errors, and per-slice results are reported together.
+- [ ] Proposed targets are met, or every shortfall is plainly presented as a research result rather than a passed release criterion.
+- [ ] Zero ungrounded controller motives are observed in the reviewed release set.
+- [ ] Demo clips have permission for the actual presentation/distribution context and are separate from the locked test.
+- [ ] A second member can set up or recover the demo from the handoff instructions.
+- [ ] The demo works without live cloud GPU availability.
+- [ ] The team can state the intended-use boundary and key limitations during the presentation.
+
+**Reduced scope:** If product targets are missed but permissions, test integrity, P0 behavior, explicit abstention, and factual-safety checks pass, deliver a clearly labeled research demo and report every shortfall without claiming MVP success. If media permission, gold/inference separation, P0 behavior, or factual-safety checks fail, do not release the affected demo; hand off an internal prototype and blocker report instead. A post-test model or policy change may support a revised demonstration, but it cannot retain the original test's status as untouched final evidence.
+
+**Stretch only after the gate:** a permitted public URL, additional command families, visual polish, more user sessions, or a post-project roadmap.
+
+## 5. Definition of done for any milestone
+
+A milestone is done only when its minimum behavior works, evidence is linked, another member has reviewed it, relevant tests pass, provenance is retained, and documentation reflects the decision. A notebook output, verbal report, or screenshot without reproducible inputs and revisions is not sufficient evidence.
+
+## 6. Scope-protection order
+
+When time is short, remove work in this order:
+
+1. Language-model paraphrasing.
+2. Automatic role prediction and reviewer feedback features.
+3. Extra command families beyond altitude and heading.
+4. Public hosting and fresh inference during every interaction.
+5. Visual polish beyond usability/accessibility basics.
+
+Never remove permission review, provenance, gold/inference separation, explicit abstention, critical-field checks, locked evaluation discipline, the cached demo fallback, or honest limitations.
