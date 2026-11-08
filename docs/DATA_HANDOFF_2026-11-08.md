@@ -11,6 +11,7 @@ match to individual planes. The current product scope also uses recorded clips.
 - Session-based splits, with duplicate audio and staged script families kept together.
 - Separate inference manifests and reference transcripts.
 - A UWB-ATCC local-export adapter and development-only pilot selection.
+- The Google Drive data folders are created in Mohamed's account. They are private for now; team access and local sync still need to be checked.
 
 Run instructions and limits are in [DATA_PIPELINE.md](DATA_PIPELINE.md).
 Tests use generated tones and invented text. They do not establish ASR quality.
@@ -20,7 +21,9 @@ Tests use generated tones and invented text. They do not establish ASR quality.
 | Task | Status / owner |
 | --- | --- |
 | Finish UWB-ATCC upstream terms review; keep ATCO2 as fallback | Open; Mohamed coordinates, team reviews |
-| Agree on a shared data root and restrict test-reference access | Open; check access with another member |
+| Create the Drive data folders | Done; folder structure matches DATA_MANAGEMENT.md |
+| Add the team and check data-root access | Open; folders are currently private to Mohamed |
+| Restrict locked test references before use | Open; agree on the data owner and reviewer |
 | Import permitted WAVs from a pinned source revision | Blocked on source review and local source files |
 | Inspect 30 development clips for altitude/heading coverage | Open; shared annotation task after import |
 | Run ten development clips through pinned ASR | Open; coordinate with the ASR owner |
