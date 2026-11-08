@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "ATC inference clip",
+  "required": [
+    "audio_relpath",
+    "channels",
+    "clip_id",
+    "context",
+    "duration_s",
+    "external_processing_status",
+    "group_id",
+    "language",
+    "manifest_version",
+    "permission_status",
+    "redistribution_status",
+    "role_source",
+    "sample_rate_hz",
+    "session_id",
+    "sha256",
+    "source_id",
+    "source_item_id",
+    "source_review_sha256",
+    "source_version",
+    "speaker_role",
+    "split",
+    "staged"
+  ],
+  "properties": {
+    "audio_relpath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Relative to ATC_DATA_ROOT; traversal and escaping symlinks are rejected by Python."
+    },
+    "channels": {
+      "const": 1
+    },
+    "clip_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "context": {
+      "type": "string",
+      "minLength": 1
+    },
+    "duration_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "external_processing_status": {
+      "enum": [
+        "approved",
+        "not_approved",
+        "unknown"
+      ]
+    },
+    "group_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1
+    },
+    "manifest_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "permission_status": {
+      "const": "approved"
+    },
+    "redistribution_status": {
+      "enum": [
+        "approved",
+        "not_approved",
+        "unknown"
+      ]
+    },
+    "role_source": {
+      "enum": [
+        "curated",
+        "unknown"
+      ]
+    },
+    "sample_rate_hz": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_item_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_review_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "speaker_role": {
+      "enum": [
+        "controller",
+        "mixed",
+        "other",
+        "pilot",
+        "unknown"
+      ]
+    },
+    "split": {
+      "enum": [
+        "demo",
+        "development",
+        "test",
+        "validation"
+      ]
+    },
+    "staged": {
+      "type": "boolean"
+    }
+  }
+}

@@ -1,6 +1,12 @@
 # Source code
 
-Implementation has not been selected yet. Preserve these responsibility boundaries when code is added:
+The first implementation covers local data intake:
+
+- `atc_data/`: source reviews, catalog conversion, WAV checks, grouping, and reference-file preparation. This is offline data work.
+- `atc_input/`: strict audio-manifest reader for inference. It does not import data preparation or accept gold fields.
+
+See [the data guide](../docs/DATA_PIPELINE.md) for commands. Preserve these
+responsibility boundaries as the rest of the pipeline is added:
 
 ```text
 input/          validate manifests, paths, media, and permission status
@@ -13,4 +19,5 @@ app/            clip selection, replay, provenance, result states, and errors
 evaluation/     separate gold-record readers, metrics, slicing, and reports
 ```
 
-The exact language and framework are a Phase 1 implementation decision. Do not create parallel notebook-only and application-only versions of the same logic.
+The remaining frameworks are open decisions. Use these modules from notebooks
+and application code rather than copying their logic.

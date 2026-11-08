@@ -8,7 +8,8 @@ web
 
 ## Stack
 
-Open decision. No frontend framework, backend framework, or deployment target has been selected. The team is intentionally deferring this choice until implementation planning.
+Data intake uses Python 3.11 or later and the standard library. Frontend,
+backend service, ASR runtime, and deployment choices remain open.
 
 ## Users
 

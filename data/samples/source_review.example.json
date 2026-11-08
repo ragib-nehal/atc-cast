@@ -1,0 +1,14 @@
+{
+  "source_id": "uwb_atcc",
+  "source_version": "REPLACE_WITH_EXACT_DATASET_COMMIT_SHA",
+  "local_research": "unknown",
+  "team_sharing": "unknown",
+  "redistribution": "unknown",
+  "external_processing": "unknown",
+  "reviewed_by": "",
+  "reviewed_at": "",
+  "attribution": "",
+  "model_overlap": "",
+  "evidence_relpath": "00_governance/source_terms/uwb_atcc_terms.txt",
+  "evidence_sha256": ""
+}

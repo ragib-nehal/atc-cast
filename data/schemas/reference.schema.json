@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "ATC source reference",
+  "required": [
+    "annotation_status",
+    "clip_id",
+    "manifest_version",
+    "transcript_reference"
+  ],
+  "properties": {
+    "clip_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "transcript_reference": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "annotation_status": {
+      "const": "unreviewed"
+    },
+    "manifest_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

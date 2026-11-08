@@ -1,0 +1,156 @@
+# Data intake
+
+The intake code checks local audio and creates versioned manifests for ASR. It
+does not download a corpus, run speech recognition, or generate explanations.
+Python 3.11 or later is enough; the intake has no third-party dependencies.
+
+## Run it
+
+From the repository root:
+
+```sh
+export PYTHONPATH="$PWD/src"
+export ATC_DATA_ROOT="/path/to/team/ATC-Plain-English"
+python3 -m atc_data init
+python3 -m unittest discover -s tests -v
+```
+
+`ATC_DATA_ROOT` must be outside this repository. These commands use the shell
+environment; they do not load `.env` automatically. An editable install with
+`python3 -m pip install -e .` also provides the `atc-data` command.
+
+## Record the source review
+
+Copy `data/samples/source_review.example.json` to
+`$ATC_DATA_ROOT/00_governance/permissions/uwb_atcc.json`. Complete it after
+reviewing the terms for the intended use. Keep the evidence under
+`00_governance/source_terms/`, and record its SHA-256 with:
+
+```sh
+python3 -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' \
+  "$ATC_DATA_ROOT/00_governance/source_terms/uwb_atcc_terms.txt"
+```
+
+The template deliberately starts with unknown permissions. Local preparation
+requires `local_research: approved`, a reviewer, review date, attribution,
+model-overlap finding, matching source revision, and unchanged evidence.
+Team sharing, redistribution, and external processing are separate findings;
+an unknown or denied finding does not become approved during intake.
+
+The review is a retained team decision, not a license inferred by the program.
+The software checks that the record exists; a person must assess its evidence.
+Do not upload audio or transcripts to an API on the basis of local-research
+approval. This implementation makes no external-service calls.
+
+## Prepare a source catalog
+
+Keep the immutable download under `01_source_downloads/<source>/<revision>/`.
+Keep a CSV catalog under the external data root, using the exact header in
+`data/samples/catalog_header.csv`. The catalog contains references, so it must
+not be passed to inference or committed to Git.
+
+| Field | Meaning |
+| --- | --- |
+| `source_id`, `source_version` | Registry identifier and exact version covered by the review |
+| `source_item_id` | Stable identifier from the original source |
+| `session_id` | Original recording session, shared by all its segments |
+| `audio_relpath` | Mono PCM WAV path relative to `ATC_DATA_ROOT` |
+| `language`, `context` | Declared language and recording/phraseology context |
+| `speaker_role` | `controller`, `pilot`, `mixed`, `other`, or `unknown` |
+| `staged` | Literal `true` or `false` |
+| `script_family` | Required for staged recordings; share the value across related scripts and variants |
+| `transcript` | Source reference transcript, or empty if unavailable |
+
+No resampling, trimming, or transcript normalization happens during intake.
+WAV sample rate and duration are recorded from the file. Compressed formats
+and stereo audio need a separate, documented conversion before import.
+Byte-identical files are grouped; re-encoded or edited duplicates need the
+same session or script-family metadata because their byte hashes differ.
+
+### UWB-ATCC adapter
+
+For a local JSONL export, each row needs the original `id`, unchanged `text`,
+and `audio.path` relative to the data root. Audio must already exist as WAV.
+The adapter does not execute the dataset's loader script.
+
+```sh
+python3 -m atc_data catalog-uwb \
+  --export "$ATC_DATA_ROOT/02_working/uwb_export.jsonl" \
+  --output "$ATC_DATA_ROOT/02_working/uwb_catalog.csv" \
+  --revision FULL_40_CHARACTER_DATASET_COMMIT_SHA
+```
+
+It recovers the original recording ID before the segment timestamps. It
+maps `_AT` to controller, `_PI` to pilot, and `_PIAT` to mixed, as documented
+in the [maintainer card](https://huggingface.co/datasets/Jzuluaga/uwb_atcc).
+Those are curated source labels, not predictions. The maintainer's train/test
+labels do not establish independence from a pretrained ASR model.
+
+The real corpus has not been downloaded or exercised through this adapter
+yet. Its current tests use invented IDs and generated audio. A local export
+step is still needed; there is no automatic Hugging Face download command.
+
+## Build and check manifests
+
+```sh
+python3 -m atc_data prepare \
+  --catalog "$ATC_DATA_ROOT/02_working/uwb_catalog.csv" \
+  --version v0.1
+python3 -m atc_data validate \
+  --manifest-dir "$ATC_DATA_ROOT/04_splits/v0.1"
+python3 -m atc_data pilot \
+  --manifest "$ATC_DATA_ROOT/04_splits/v0.1/development.jsonl" \
+  --count 30
+```
+
+Session groups get deterministic assignments: approximately 50% development,
+17% validation, and 33% test. Exact counts depend on group sizes. Duplicate
+audio and staged script families connect groups before assignment. A fixed
+catalog and seed give the same assignments regardless of row order. Adding
+or regrouping source material requires a new manifest version and audit.
+
+To reserve a demo session, add `--demo-session uwb_atcc:ORIGINAL_SESSION_ID`
+when preparing the version. Related duplicates and script families follow
+it into the demo split. This reserves clips; it does not grant playback or
+redistribution permission. Decide the demo collection before freezing splits.
+
+The output is:
+
+| External path | Contents |
+| --- | --- |
+| `04_splits/v0.1/<split>.jsonl` | Audio inputs, hashes, role provenance, and permission findings |
+| `04_splits/v0.1/intake.json` | Catalog/review hashes, seed, group count, and split counts |
+| `03_annotations/v0.1/<split>.jsonl` | Unreviewed source transcripts, separate from inference |
+
+Existing versions are never overwritten. All inputs are checked before the
+output directories are created. Validation audits all four splits together
+and rechecks audio hashes. The pilot selects controller clips from development
+only. It may return fewer than requested and does not inspect references or
+decide whether a clip contains altitude/heading commands.
+
+The reference directory is created with owner-only local permissions. Google
+Drive and other shared systems need their own ACLs; local modes do not enforce
+cloud access. The data owner must restrict source catalogs, source transcripts,
+and locked test references as described in [DATA_MANAGEMENT.md](DATA_MANAGEMENT.md).
+
+## Use inputs in ASR
+
+```python
+from pathlib import Path
+from atc_input import load_manifest, resolve_file
+
+root = Path("/path/to/team/ATC-Plain-English")
+clips = load_manifest(root / "04_splits/v0.1/development.jsonl", root,
+                      allowed_splits={"development"})
+audio = resolve_file(root, clips[0]["audio_relpath"])
+```
+
+`atc_input` has no import from data preparation and rejects extra fields,
+including reference transcripts. This is an interface boundary, not an OS
+sandbox. The ASR process should receive only the approved audio and manifest
+paths, with no access to references or the raw source catalog.
+
+Use ten pilot clips for the compute trial after source review. Preserve raw
+ASR output and pin the model revision and decoding configuration. ASR execution,
+the full pipeline-result contract, and the app connection are the next code
+changes. No real-audio accuracy or runtime claim has been measured here.

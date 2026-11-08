@@ -12,6 +12,14 @@ Deliver a working interactive educational demo for approved recorded ATC clips. 
 
 Each phase has a minimum exit gate. The team may move to the next phase only when every gate item is evidenced, or when the documented reduced-scope path satisfies the same permission, safety, and evaluation boundaries. Extra time goes to the phase's stretch work; stretch work never delays a minimum gate.
 
+### November 8 implementation note
+
+Mohamed's data-intake work now covers local audio checks, source-review records,
+grouped splits, and separate inference/reference files. See
+[the handoff](DATA_HANDOFF_2026-11-08.md). Real-data import, the 30-clip pilot,
+the ten-clip ASR trial, and the full one-clip slice remain open. No phase gate
+has closed on the strength of synthetic software tests.
+
 ## 2. Team model
 
 The letters are placeholders. Add names, weekly availability, and relevant strengths at kickoff.

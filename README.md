@@ -28,4 +28,9 @@ Large audio, downloaded corpora, model weights, derived features, and run artifa
 
 ## Current status
 
-Planning and feasibility. The first implementation phase cannot close until the team has verified one usable dataset, its terms, one compute route, and a one-clip end-to-end vertical slice.
+Data intake is implemented in Python. Start with [the setup and import guide](docs/DATA_PIPELINE.md)
+and [the November 8 handoff](docs/DATA_HANDOFF_2026-11-08.md). The tests use synthetic
+audio; a real corpus import and ASR run are still pending.
+
+The first phase remains open until the team has verified a usable dataset, its
+terms, a compute route, and one clip through the full pipeline and interface.
