@@ -9,6 +9,7 @@ from pathlib import Path
 
 from atc_input import load_manifest, validate_records
 from .prepare import initialize, prepare
+from .training import export_training
 from .uwb import catalog_uwb
 from .uwb_source import fetch_uwb, import_uwb
 
@@ -20,6 +21,8 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("init")
     commands.add_parser("fetch-uwb", help="Download and verify the pinned UWB training shards")
     commands.add_parser("import-uwb", help="Unpack verified UWB shards and audit rejected clips")
+    training = commands.add_parser("export-training", help="Write cleaned ASR pairs and app development inputs")
+    training.add_argument("--version", required=True)
     build = commands.add_parser("prepare")
     build.add_argument("--catalog", type=Path, required=True)
     build.add_argument("--version", required=True)
@@ -51,6 +54,8 @@ def main() -> None:
             result = fetch_uwb(root)
         elif args.command == "import-uwb":
             result = import_uwb(root)
+        elif args.command == "export-training":
+            result = export_training(root, args.version)
         elif args.command == "prepare":
             result = prepare(root, args.catalog, args.version, args.seed, set(args.demo_session))
         elif args.command == "validate":

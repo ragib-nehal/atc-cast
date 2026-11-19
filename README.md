@@ -28,9 +28,9 @@ Large audio, downloaded corpora, model weights, derived features, and run artifa
 
 ## Current status
 
-Data intake is implemented in Python. Start with [the setup and import guide](docs/DATA_PIPELINE.md)
-and [the November 8 handoff](docs/DATA_HANDOFF_2026-11-08.md). The tests use synthetic
-audio; a real corpus import and ASR run are still pending.
+The pinned UWB-ATCC import and training export have run on real audio.
+See [the setup and import guide](docs/DATA_PIPELINE.md) for 5,593 training
+pairs, 1,835 validation pairs, and a 30-clip development set for the app.
 
 The first phase remains open until the team has verified a usable dataset, its
 terms, a compute route, and one clip through the full pipeline and interface.

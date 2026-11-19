@@ -192,3 +192,33 @@ Use ten pilot clips for the compute trial after source review. Preserve raw
 ASR output and pin the model revision and decoding configuration. ASR execution,
 the full pipeline-result contract, and the app connection are the next code
 changes. No real-audio accuracy or runtime claim has been measured here.
+
+## Get training pairs and app development inputs
+
+```sh
+atc-data export-training --version uwb-v0.1
+```
+
+Under `02_working/exports/uwb-v0.1/`:
+
+| Path | Contents |
+| --- | --- |
+| `asr/train.jsonl` and `asr/validation.jsonl` | Supervised audio and text pairs, with clip ID, group, role, audio checksum, and sample rate |
+| `asr/*-excluded.jsonl` | Clip IDs and reasons for rows left out of training or validation |
+| `app/development.jsonl` | Up to 30 controller audio records from distinct development groups |
+| `annotation/pilot.jsonl` | The corresponding unreviewed source transcripts for annotators |
+| `export.json` | Counts, group coverage, and hours by split |
+
+Resolve the `audio` field relative to `ATC_DATA_ROOT`. Keep the source
+WAVs at their original rate and resample when loading features if the model
+requires it. Training text gets canonical Unicode and whitespace cleanup.
+The export preserves case, wording, punctuation, and numbers. It keeps one
+pair per identical WAV when the usable text agrees and excludes identical
+WAVs with conflicting transcripts. The project holdout and upstream test
+stay out of the training and app exports.
+
+The first run produced 5,593 training pairs (5.231 hours) and 1,835
+validation pairs (1.755 hours). No rows in those splits needed exclusion.
+The 30 app inputs have no reference fields. Use the separate annotation
+file to review the source text and label command meaning before evaluating
+extraction or explanations.
