@@ -1,4 +1,4 @@
-"""Commands for local data intake. No network calls or model downloads."""
+"""Prepare ATC data locally, with an optional pinned UWB-ATCC download."""
 
 import argparse
 import hashlib
@@ -10,6 +10,7 @@ from pathlib import Path
 from atc_input import load_manifest, validate_records
 from .prepare import initialize, prepare
 from .uwb import catalog_uwb
+from .uwb_source import fetch_uwb, import_uwb
 
 
 def parser() -> argparse.ArgumentParser:
@@ -17,6 +18,8 @@ def parser() -> argparse.ArgumentParser:
     cli.add_argument("--data-root", default=os.environ.get("ATC_DATA_ROOT"))
     commands = cli.add_subparsers(dest="command", required=True)
     commands.add_parser("init")
+    commands.add_parser("fetch-uwb", help="Download and verify the pinned UWB training shards")
+    commands.add_parser("import-uwb", help="Unpack verified UWB shards and audit rejected clips")
     build = commands.add_parser("prepare")
     build.add_argument("--catalog", type=Path, required=True)
     build.add_argument("--version", required=True)
@@ -44,6 +47,10 @@ def main() -> None:
         if args.command == "init":
             initialize(root)
             result = {"status": "Data folders created"}
+        elif args.command == "fetch-uwb":
+            result = fetch_uwb(root)
+        elif args.command == "import-uwb":
+            result = import_uwb(root)
         elif args.command == "prepare":
             result = prepare(root, args.catalog, args.version, args.seed, set(args.demo_session))
         elif args.command == "validate":

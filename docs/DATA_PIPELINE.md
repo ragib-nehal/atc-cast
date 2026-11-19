@@ -42,6 +42,45 @@ The software checks that the record exists; a person must assess its evidence.
 Do not upload audio or transcripts to an API on the basis of local-research
 approval. This implementation makes no external-service calls.
 
+## Import the pinned UWB-ATCC release
+
+On November 19, 2026, the project verified [the original LINDAT deposit](https://lindat.mff.cuni.cz/repository/items/9d93d166-c18f-459e-bc3e-d71d89f7adf2)
+and [the pinned mirror](https://huggingface.co/datasets/Jzuluaga/uwb_atcc/tree/1e8270beb8c1643c8735dddb7229fffb0e399f74).
+Both list [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+Record the review for noncommercial project use before preparing manifests.
+Keep the attribution and license with any project copy or adaptation, and
+review public demo and external-processing uses separately.
+
+Install the optional Parquet reader in a virtual environment and download
+the two training shards. The upstream test shard stays outside this workflow.
+Allow at least 2 GB for the shards, extracted WAVs and working files.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -e '.[uwb]'
+export ATC_DATA_ROOT="/path/to/team/ATC-Plain-English"
+atc-data init
+atc-data fetch-uwb
+atc-data import-uwb
+revision=1e8270beb8c1643c8735dddb7229fffb0e399f74
+uwb_work="$ATC_DATA_ROOT/02_working/uwb_atcc/$revision"
+atc-data catalog-uwb --revision "$revision" --export "$uwb_work/clips.jsonl" \
+  --output "$uwb_work/catalog.csv"
+```
+
+The download verifies each shard's published SHA-256 and can be resumed by
+rerunning the command. The export checks source IDs, transcripts, and WAV
+integrity before publishing files. It preserves the original 8 kHz mono PCM16
+audio bytes and source transcript text. `import.json` records counts and
+`excluded.jsonl` records the source ID, shard and reason for each rejected row.
+The catalog and JSONL export both contain reference text.
+
+The first verified run, `uwb-v0.1`, accepted all 11,291 source rows and
+produced 5,593 development, 1,835 validation and 3,863 project holdout
+clips across 1,969 groups. The corpus audio and reference text stay
+outside Git.
+
 ## Prepare a source catalog
 
 Keep the immutable download under `01_source_downloads/<source>/<revision>/`.
@@ -86,20 +125,19 @@ in the [maintainer card](https://huggingface.co/datasets/Jzuluaga/uwb_atcc).
 Those are curated source labels, not predictions. The maintainer's train/test
 labels do not establish independence from a pretrained ASR model.
 
-The real corpus has not been downloaded or exercised through this adapter
-yet. Its current tests use invented IDs and generated audio. A local export
-step is still needed; there is no automatic Hugging Face download command.
+Use the downloaded release above or provide a compatible local export.
+Neither route executes the dataset's loader script.
 
 ## Build and check manifests
 
 ```sh
 python3 -m atc_data prepare \
-  --catalog "$ATC_DATA_ROOT/02_working/uwb_catalog.csv" \
-  --version v0.1
+  --catalog "$uwb_work/catalog.csv" \
+  --version uwb-v0.1
 python3 -m atc_data validate \
-  --manifest-dir "$ATC_DATA_ROOT/04_splits/v0.1"
+  --manifest-dir "$ATC_DATA_ROOT/04_splits/uwb-v0.1"
 python3 -m atc_data pilot \
-  --manifest "$ATC_DATA_ROOT/04_splits/v0.1/development.jsonl" \
+  --manifest "$ATC_DATA_ROOT/04_splits/uwb-v0.1/development.jsonl" \
   --count 30
 ```
 

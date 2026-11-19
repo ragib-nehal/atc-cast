@@ -20,27 +20,28 @@ The minimum project does not require every resource below. Select one primary co
 
 ## 2. Data sources
 
-### November 8 follow-up
+### November 19 follow-up
 
-The UWB maintainer card still lists CC BY-NC-SA 4.0 and documents `_AT`, `_PI`,
-and `_PIAT` role suffixes. The upstream LINDAT link timed out during this
-check, so its terms review remains open. The local-export adapter now preserves
-those roles and original recording groups; it has only been tested on synthetic
-files. UWB-ATCC is the proposed first import, not a team-approved final source.
+The [LINDAT deposit](https://lindat.mff.cuni.cz/repository/items/9d93d166-c18f-459e-bc3e-d71d89f7adf2)
+and [pinned mirror](https://huggingface.co/datasets/Jzuluaga/uwb_atcc/tree/1e8270beb8c1643c8735dddb7229fffb0e399f74)
+both identify CC BY-NC-SA 4.0. UWB-ATCC is the source for the first local,
+noncommercial development import. The pinned upstream training partition
+passed intake with 11,291 mono 8 kHz clips. The upstream test shard was
+left untouched. Retain attribution for team copies and review public demo
+and external-processing uses separately.
 
 The ATCO2 official page still offers the one-hour research subset and updated
 XML entity tags. The ATCOSIM original license remains available and permits
 research/development and redistribution within an organization with the notice.
-Neither finding establishes public demo or external-processing permission.
-No source has been promoted to approved by this change.
+Neither fallback finding establishes public demo or external-processing permission.
 
 ### UWB-ATCC — primary candidate
 
-- **Source:** [Hugging Face dataset card](https://huggingface.co/datasets/Jzuluaga/uwb_atcc)
+- **Source:** [original LINDAT deposit](https://lindat.mff.cuni.cz/repository/items/9d93d166-c18f-459e-bc3e-d71d89f7adf2), [Hugging Face dataset card](https://huggingface.co/datasets/Jzuluaga/uwb_atcc)
 - **What it offers:** English ATC audio with manual transcripts and pilot/controller role information. The maintainer card describes the released corpus as about 20 hours and currently labels it CC BY-NC-SA 4.0.
 - **Why it fits:** realistic controller/pilot speech, role labels, and enough material for a grouped 200–300 clip subset.
-- **Risks:** the card is a redistributed copy, so retain and verify the upstream terms; the linked ATC-tuned medium model names UWB-ATCC as training data, so it is not an independent ASR test for that model.
-- **Decision:** **Candidate main source.** Do not download into Git or claim independent ASR generalization.
+- **Risks:** the deprecated ATC-tuned medium model names UWB-ATCC as training data. Check training overlap for other models before claiming independent evaluation.
+- **Decision:** **Primary for noncommercial development.** Attribute the original deposit and pinned mirror. Record the terms evidence with the manifest version.
 
 ### ATCO2 — primary/fallback candidate
 

@@ -9,6 +9,9 @@ description = "Data intake for the ATC Plain English research demo"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+uwb = ["pyarrow==26.0.1"]
+
 [project.scripts]
 atc-data = "atc_data.__main__:main"
 
