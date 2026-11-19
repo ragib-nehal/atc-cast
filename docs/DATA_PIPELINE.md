@@ -188,10 +188,8 @@ including reference transcripts. This is an interface boundary, not an OS
 sandbox. The ASR process should receive only the approved audio and manifest
 paths, with no access to references or the raw source catalog.
 
-Use ten pilot clips for the compute trial after source review. Preserve raw
-ASR output and pin the model revision and decoding configuration. ASR execution,
-the full pipeline-result contract, and the app connection are the next code
-changes. No real-audio accuracy or runtime claim has been measured here.
+Use development clips for the compute trial. Keep raw ASR output and pin
+the model revision and decoding configuration.
 
 ## Get training pairs and app development inputs
 
@@ -222,3 +220,30 @@ validation pairs (1.755 hours). No rows in those splits needed exclusion.
 The 30 app inputs have no reference fields. Use the separate annotation
 file to review the source text and label command meaning before evaluating
 extraction or explanations.
+
+## Run the local speech-recognition pilot
+
+The tested setup uses Apple Silicon and MLX. Model setup downloads weights
+only. The pilot reads the verified local weights and WAVs, and has no
+reference-transcript input.
+
+```sh
+python3 -m pip install -e '.[local-asr]'
+model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-tiny.en-mlx"
+hf download mlx-community/whisper-tiny.en-mlx config.json weights.npz \
+  --revision 5f4dafbb28e62a53c1b10426ff7eed36ca733bf7 --local-dir "$model_dir"
+atc-asr-pilot --data-root "$ATC_DATA_ROOT" \
+  --manifest 02_working/exports/uwb-v0.1/app/development.jsonl \
+  --model-dir "$model_dir" --run-id uwb-v0.1-whisper-tiny-app
+```
+
+If you extracted the app pilot ZIP to a separate data root, use
+`--manifest app/development.jsonl`. Read `raw_asr.jsonl` under the run
+folder in `06_pipeline_runs/` to join the raw transcripts to clips by
+`clip_id`. The record includes model revision, audio checksum, decode
+configuration hash, runtime, and status. The app can label the text as
+machine output and surface empty or failed results explicitly.
+
+The first ten development clips yielded nine nonempty machine outputs
+and one empty output. This is a local compute check. Command accuracy and
+model selection still require review against the separate references.
