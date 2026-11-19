@@ -16,6 +16,10 @@ local-asr = ["mlx==0.32.4", "mlx-whisper==0.4.3"]
 [project.scripts]
 atc-data = "atc_data.__main__:main"
 atc-asr-pilot = "atc_input.local_asr:main"
+atc-demo = "atc_input.demo:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+atc_input = ["demo_assets/*.html", "demo_assets/*.css", "demo_assets/*.js"]
