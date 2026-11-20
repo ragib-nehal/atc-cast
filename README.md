@@ -38,5 +38,20 @@ runs local speech recognition, and explains one supported instruction.
 The [training guide](docs/TRAINING.md) covers preflight, local Whisper
 fine-tuning, validation and resuming a run.
 
+## Develop on this checkout
+
+Set `ATC_DATA_ROOT` and any needed local options from
+[`.env.example`](.env.example) in an ignored `.env` file. Keep audio,
+model weights and run outputs outside the checkout.
+
+- `./scripts/dev check` verifies the frozen training release.
+- `./scripts/dev test` runs the repository tests.
+- `./scripts/dev demo` starts the Mac recording demo. Use `--port 8766`
+  for a second instance.
+- `./scripts/dev train --help` shows the local and CUDA training commands.
+
+The [GPU server guide](docs/GPU_TRAINING.md) covers setup and evaluation
+for the Whisper Turbo experiment.
+
 The first phase remains open until the team has verified a usable dataset, its
 terms, a compute route, and one clip through the full pipeline and interface.

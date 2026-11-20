@@ -58,6 +58,9 @@ profile takes two optimizer steps over four training clips and evaluates
 two validation clips. It checks that the pipeline runs and saves a usable
 adapter. The sample is too small for an accuracy claim.
 
+For the server experiment targeting the app's Whisper Turbo model family,
+use the [GPU training guide](GPU_TRAINING.md).
+
 ## Run the full experiment
 
 ```sh
@@ -74,8 +77,9 @@ interruption before the first checkpoint requires a new run ID.
 Each run writes to `06_pipeline_runs/asr_training/<run-id>/`. The run receipt
 records the data and model checksums, software versions, device and training
 parameters. The directory also contains the baseline, final validation
-metrics, resumable checkpoints and a standalone LoRA adapter with its
-processor. The adapter loads with the same pinned Whisper base checkpoint.
+metrics, transcripts keyed by validation clip ID, resumable checkpoints
+and a standalone LoRA adapter with its processor. The adapter loads with
+the same pinned Whisper base checkpoint.
 
 Compare baseline and trained word error rate on the same validation clips.
 For app adoption, review errors on callsigns and critical numeric values

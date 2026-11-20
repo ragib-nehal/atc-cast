@@ -1,0 +1,41 @@
+#!/bin/sh
+set -efu
+
+repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$repo"
+env_file=${ATC_ENV_FILE:-"$repo/.env"}
+if [ -f "$env_file" ]; then
+    . "$env_file"
+fi
+
+export ATC_DATA_ROOT PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$repo/src${PYTHONPATH:+:$PYTHONPATH}"
+action=${1:-check}
+if [ "$#" -gt 0 ]; then
+    shift
+fi
+
+case "$action" in
+    check)
+        exec "${ATC_TRAIN_PYTHON:-python3}" -m atc_train "$@" preflight
+        ;;
+    test)
+        exec "${ATC_TEST_PYTHON:-python3}" -m unittest discover -s tests "$@"
+        ;;
+    demo)
+        : "${ATC_DATA_ROOT:?Set ATC_DATA_ROOT in .env or your shell}"
+        : "${ATC_DEMO_MODEL_DIR:?Set ATC_DEMO_MODEL_DIR to the pinned MLX model directory}"
+        for clip_id in ${ATC_DEMO_CLIPS:-}; do
+            set -- "$@" --clip-id "$clip_id"
+        done
+        exec "${ATC_DEMO_PYTHON:-python3}" -m atc_input.demo --data-root "$ATC_DATA_ROOT" \
+            --manifest "${ATC_DEMO_MANIFEST:-app/development.jsonl}" --model-dir "$ATC_DEMO_MODEL_DIR" "$@"
+        ;;
+    train)
+        exec "${ATC_TRAIN_PYTHON:-python3}" -m atc_train "$@"
+        ;;
+    *)
+        printf 'Usage: %s {check|test|demo|train} [arguments]\n' "$0" >&2
+        exit 2
+        ;;
+esac
