@@ -222,3 +222,7 @@ validation pairs (1.755 hours). No rows in those splits needed exclusion.
 The 30 app inputs have no reference fields. Use the separate annotation
 file to review the source text and label command meaning before evaluating
 extraction or explanations.
+
+The [Whisper training workflow](TRAINING.md) checks this frozen export before
+fine-tuning. It reserves the recording groups from the annotation pilot and
+the three app examples automatically.

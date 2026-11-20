@@ -32,5 +32,8 @@ The pinned UWB-ATCC import and training export have run on real audio.
 See [the setup and import guide](docs/DATA_PIPELINE.md) for 5,593 training
 pairs, 1,835 validation pairs, and a 30-clip development set for the app.
 
+The [training guide](docs/TRAINING.md) covers preflight, local Whisper
+fine-tuning, validation and resuming a run.
+
 The first phase remains open until the team has verified a usable dataset, its
 terms, a compute route, and one clip through the full pipeline and interface.
