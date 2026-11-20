@@ -97,7 +97,8 @@ def load_manifest(path: Path, root: Path, *, allowed_splits: set[str]) -> list[d
     if not allowed_splits or not allowed_splits <= SPLITS:
         raise ValueError("Choose explicit allowed splits")
     records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    validate_records(records, root)
-    if any(record["split"] not in allowed_splits for record in records):
+    if any(isinstance(record, dict) and isinstance(record.get("split"), str)
+           and record["split"] in SPLITS - allowed_splits for record in records):
         raise ValueError("Manifest contains a split the caller did not request")
+    validate_records(records, root)
     return records
