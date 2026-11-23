@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "ATC source review",
+  "required": [
+    "attribution",
+    "evidence_relpath",
+    "evidence_sha256",
+    "external_processing",
+    "local_research",
+    "model_overlap",
+    "redistribution",
+    "reviewed_at",
+    "reviewed_by",
+    "source_id",
+    "source_version",
+    "team_sharing"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attribution": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_overlap": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_relpath": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "evidence_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "local_research": {
+      "enum": [
+        "approved",
+        "not_approved",
+        "unknown"
+      ]
+    },
+    "team_sharing": {
+      "enum": [
+        "approved",
+        "not_approved",
+        "unknown"
+      ]
+    },
+    "redistribution": {
+      "enum": [
+        "approved",
+        "not_approved",
+        "unknown"
+      ]
+    },
+    "external_processing": {
+      "enum": [
+        "approved",
+        "not_approved",
+        "unknown"
+      ]
+    }
+  }
+}

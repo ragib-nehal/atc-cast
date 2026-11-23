@@ -1,5 +1,15 @@
 # Tests and evaluation boundaries
 
+Run the intake tests from the repo root:
+
+```sh
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```
+
+They create temporary tones and invented references. They cover checksums,
+permissions, split leakage, reference isolation, malformed input, and CLI use.
+No corpus or model download is needed.
+
 The test suite should grow with the four phases:
 
 - **Unit:** number normalization, command association, source spans, templates, reason codes, and manifest validation.

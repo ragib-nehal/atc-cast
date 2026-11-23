@@ -20,6 +20,20 @@ The minimum project does not require every resource below. Select one primary co
 
 ## 2. Data sources
 
+### November 8 follow-up
+
+The UWB maintainer card still lists CC BY-NC-SA 4.0 and documents `_AT`, `_PI`,
+and `_PIAT` role suffixes. The upstream LINDAT link timed out during this
+check, so its terms review remains open. The local-export adapter now preserves
+those roles and original recording groups; it has only been tested on synthetic
+files. UWB-ATCC is the proposed first import, not a team-approved final source.
+
+The ATCO2 official page still offers the one-hour research subset and updated
+XML entity tags. The ATCOSIM original license remains available and permits
+research/development and redistribution within an organization with the notice.
+Neither finding establishes public demo or external-processing permission.
+No source has been promoted to approved by this change.
+
 ### UWB-ATCC — primary candidate
 
 - **Source:** [Hugging Face dataset card](https://huggingface.co/datasets/Jzuluaga/uwb_atcc)
