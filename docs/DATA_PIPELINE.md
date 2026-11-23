@@ -15,7 +15,10 @@ python3 -m atc_data init
 python3 -m unittest discover -s tests -v
 ```
 
-`ATC_DATA_ROOT` must be outside this repository. These commands use the shell
+`ATC_DATA_ROOT` must be outside this repository and outside any other Git
+working tree; intake refuses a data root with a `.git` folder in it or in a
+parent folder. Files are read and written as UTF-8 on every platform, so
+transcripts keep their diacritics on Windows. These commands use the shell
 environment; they do not load `.env` automatically. An editable install with
 `python3 -m pip install -e .` also provides the `atc-data` command.
 
