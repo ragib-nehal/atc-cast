@@ -13,6 +13,7 @@ import wave
 from pathlib import Path
 
 from atc_data.prepare import CATALOG_FIELDS, REPO_ROOT, initialize, prepare
+from atc_data.training import _clean_pairs, export_training
 from atc_data.uwb import catalog_uwb
 from atc_input import load_manifest, resolve_file, validate_records
 from atc_input.manifest import sha256_file
@@ -87,6 +88,42 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(gold.stat().st_mode & 0o777, 0o600)
         self.assertEqual(gold.parent.stat().st_mode & 0o777, 0o700)
         self.assertTrue(all(r["external_processing_status"] == "not_approved" for r in records))
+
+    def test_export_works_without_holdout_references_and_keeps_app_inputs_clean(self):
+        _, records = self.build()
+        (self.root / "03_annotations/v0.1/test.jsonl").unlink()
+        summary = export_training(self.root, "v0.1")
+        export = self.root / "02_working/exports/v0.1"
+        self.assertEqual(summary["splits"]["development"]["pairs"],
+                         sum(row["split"] == "development" for row in records))
+        self.assertGreater(summary["app_pilot_clips"], 0)
+        pilot = load_manifest(export / "app/development.jsonl", self.root,
+                              allowed_splits={"development"})
+        self.assertEqual(len(pilot), len({row["group_id"] for row in pilot}))
+        self.assertNotIn("transcript", (export / "app/development.jsonl").read_text())
+        train = [json.loads(line) for line in (export / "asr/train.jsonl").read_text().splitlines()]
+        self.assertEqual({row["clip_id"] for row in train},
+                         {row["clip_id"] for row in records if row["split"] == "development"})
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            export_training(self.root, "v0.1")
+
+    def test_training_text_keeps_values_and_drops_duplicate_or_conflicting_audio(self):
+        _, records = self.build()
+        first, duplicate, conflict, conflicting_copy, incomplete = records[:5]
+        duplicate["sha256"] = first["sha256"]
+        conflicting_copy["sha256"] = conflict["sha256"]
+        texts = {
+            first["clip_id"]: " KLM  045\tturn RIGHT heading 090. ",
+            duplicate["clip_id"]: "KLM 045 turn RIGHT heading 090.",
+            conflict["clip_id"]: "maintain 4000",
+            conflicting_copy["clip_id"]: "maintain 5000",
+            incomplete["clip_id"]: "...",
+        }
+        pairs, excluded = _clean_pairs(records[:5], texts)
+        self.assertEqual([row["text"] for row in pairs], ["KLM 045 turn RIGHT heading 090."])
+        self.assertCountEqual([row["reason"] for row in excluded],
+                              ["duplicate_audio", "conflicting_transcripts_for_same_audio",
+                               "conflicting_transcripts_for_same_audio", "missing_transcript"])
 
     def test_split_is_repeatable_when_catalog_order_changes(self):
         _, first = self.build()
