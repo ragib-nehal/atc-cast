@@ -227,7 +227,11 @@ The tested setup uses Apple Silicon and MLX. Model setup downloads weights
 only. The pilot reads the verified local weights and WAVs, and has no
 reference-transcript input.
 
+mlx-whisper decodes audio with the `ffmpeg` command, so install it first.
+Without it, every clip fails with `FileNotFoundError`.
+
 ```sh
+brew install ffmpeg
 python3 -m pip install -e '.[local-asr]'
 model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-tiny.en-mlx"
 hf download mlx-community/whisper-tiny.en-mlx config.json weights.npz \
