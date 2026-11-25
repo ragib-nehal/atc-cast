@@ -16,6 +16,7 @@ from atc_data.prepare import CATALOG_FIELDS, REPO_ROOT, initialize, prepare
 from atc_data.training import _clean_pairs, export_training
 from atc_data.uwb import catalog_uwb
 from atc_input import load_manifest, resolve_file, validate_records
+from atc_input.local_asr import run_pilot
 from atc_input.manifest import sha256_file
 
 
@@ -124,6 +125,12 @@ class IntakeTests(unittest.TestCase):
         self.assertCountEqual([row["reason"] for row in excluded],
                               ["duplicate_audio", "conflicting_transcripts_for_same_audio",
                                "conflicting_transcripts_for_same_audio", "missing_transcript"])
+
+    def test_local_asr_rejects_holdout_before_loading_model(self):
+        self.build()
+        with self.assertRaisesRegex(ValueError, "split the caller did not request"):
+            run_pilot(self.root, "04_splits/v0.1/test.jsonl", self.root / "missing-model", "test")
+        self.assertFalse((self.root / "06_pipeline_runs/test").exists())
 
     def test_split_is_repeatable_when_catalog_order_changes(self):
         _, first = self.build()
