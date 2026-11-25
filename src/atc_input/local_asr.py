@@ -10,6 +10,7 @@ import tempfile
 from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
+from typing import Callable
 
 from .manifest import load_manifest, resolve_file, sha256_file
 
@@ -19,6 +20,12 @@ FILES = {
     "config.json": "452e616242261333a661bc86db762b3720d6cc7e2eccd3d8e19a631871c26dd9",
     "weights.npz": "4627203f0807d6496dda0d200e893b04ff24c98e73aa51c485c06203a0330b17",
 }
+DEMO_MODEL = "mlx-community/whisper-large-v3-turbo-4bit"
+DEMO_REVISION = "0f058d38170d183f9fdee07908f5b515d91793a8"
+DEMO_FILES = {
+    "config.json": "538e24557b8f9bc504700add5e7bbe32087c2353001ff563e64772ad4398671a",
+    "weights.safetensors": "e2d6146b49644c13ed7467060d3c43c402bbdfca1f01f1c21f6fbeda23b6567e",
+}
 DECODING = {
     "language": "en", "task": "transcribe", "temperature": 0.0,
     "condition_on_previous_text": False, "fp16": True,
@@ -27,6 +34,23 @@ DECODING = {
 
 def _digest(values) -> str:
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+
+
+def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callable[[Path], dict]:
+    model_dir = model_dir.resolve(strict=True)
+    for name, checksum in checksums.items():
+        if sha256_file(model_dir / name) != checksum:
+            raise ValueError(f"Local model checksum changed: {name}")
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    try:
+        import mlx_whisper
+    except ImportError as error:
+        raise ValueError("Install the [local-asr] extra on Apple Silicon") from error
+
+    def recognize(audio: Path) -> dict:
+        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), **DECODING)
+
+    return recognize
 
 
 def run_pilot(root: Path, manifest: str, model_dir: Path, run_id: str) -> dict:
@@ -41,16 +65,7 @@ def run_pilot(root: Path, manifest: str, model_dir: Path, run_id: str) -> dict:
     versions = {row["manifest_version"] for row in clips}
     if len(clips) != 10 or len(versions) != 1:
         raise ValueError("The pilot needs ten development clips from one manifest version")
-    model_dir = model_dir.resolve(strict=True)
-    for name, checksum in FILES.items():
-        if sha256_file(model_dir / name) != checksum:
-            raise ValueError(f"Local model checksum changed: {name}")
-
-    os.environ["HF_HUB_OFFLINE"] = "1"
-    try:
-        import mlx_whisper
-    except ImportError as error:
-        raise ValueError("Install the [local-asr] extra on Apple Silicon to run the pilot") from error
+    recognize = load_local_recognizer(model_dir, FILES)
 
     destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     decoding_hash = _digest(DECODING)
@@ -68,7 +83,7 @@ def run_pilot(root: Path, manifest: str, model_dir: Path, run_id: str) -> dict:
                 }
                 started = perf_counter()
                 try:
-                    output = mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), **DECODING)
+                    output = recognize(audio)
                     row["status"] = "transcribed" if output["text"].strip() else "empty"
                     row["raw_output"] = output
                 except (OSError, RuntimeError, ValueError) as error:
