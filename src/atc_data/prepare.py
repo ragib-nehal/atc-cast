@@ -26,8 +26,11 @@ LAYOUT = (
 
 
 def external_root(root: Path) -> Path:
+    # REPO_ROOT is only this checkout when running from source or an editable
+    # install; after `pip install .` it points into site-packages. Also refuse any
+    # git working tree so an installed CLI cannot write data into a repository.
     root = root.expanduser().resolve()
-    if root == REPO_ROOT or root.is_relative_to(REPO_ROOT):
+    if root.is_relative_to(REPO_ROOT) or any((p / ".git").exists() for p in (root, *root.parents)):
         raise ValueError("Keep data and generated files outside the repository")
     return root
 
@@ -45,7 +48,7 @@ def _token(value: str) -> str:
 
 def _review(root: Path, source: str, revision: str) -> tuple[dict, str]:
     path = resolve_file(root, f"00_governance/permissions/{_token(source)}.json")
-    review = json.loads(path.read_text())
+    review = json.loads(path.read_text(encoding="utf-8"))
     if review.get("source_id") != source or review.get("source_version") != revision:
         raise ValueError(f"{source}: review does not match the exact source revision")
     if review.get("local_research") != "approved":
@@ -205,7 +208,7 @@ def prepare(root: Path, catalog: Path, version: str, seed: str = "atc-v1",
         for split in sorted(SPLITS):
             _jsonl(inputs / f"{split}.jsonl", [r for r in records if r["split"] == split])
             _jsonl(gold / f"{split}.jsonl", [ref for ref, r in zip(references, records) if r["split"] == split])
-        (inputs / "intake.json").write_text(json.dumps(summary, indent=2) + "\n")
+        (inputs / "intake.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         gold.rename(references_dest)
         try:
             inputs.rename(manifest_dest)

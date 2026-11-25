@@ -19,7 +19,7 @@ def catalog_uwb(root: Path, export: Path, output: Path, revision: str) -> int:
     if not export.resolve().is_relative_to(root) or not output.resolve().is_relative_to(root):
         raise ValueError("Keep source exports and catalogs under ATC_DATA_ROOT")
     rows = []
-    for line in export.read_text().splitlines():
+    for line in export.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         item = json.loads(line)

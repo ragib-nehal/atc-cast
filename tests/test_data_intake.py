@@ -64,7 +64,7 @@ class IntakeTests(unittest.TestCase):
         }
 
     def write_catalog(self):
-        with self.catalog.open("w", newline="") as stream:
+        with self.catalog.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=sorted(CATALOG_FIELDS))
             writer.writeheader()
             writer.writerows(self.rows)
@@ -328,9 +328,46 @@ class IntakeTests(unittest.TestCase):
         self.assertGreater(payload["selected"], 0)
         self.assertLessEqual(payload["selected"], 10)
 
-    def cli(self, *arguments):
-        return subprocess.run([sys.executable, "-m", "atc_data", "--data-root", str(self.root), *arguments],
-                              capture_output=True, text=True, check=False)
+    def cli(self, *arguments, python_flags=()):
+        return subprocess.run([sys.executable, *python_flags, "-m", "atc_data",
+                               "--data-root", str(self.root), *arguments],
+                              capture_output=True, text=True, encoding="utf-8", check=False)
+
+    def test_data_root_inside_any_git_tree_is_rejected(self):
+        # An installed package cannot locate this checkout, so any git tree is refused.
+        with tempfile.TemporaryDirectory() as other:
+            (Path(other) / ".git").mkdir()
+            for root in (Path(other), Path(other) / "data", REPO_ROOT, REPO_ROOT / "data"):
+                with self.subTest(root=root), self.assertRaisesRegex(ValueError, "outside the repository"):
+                    initialize(root)
+            self.assertFalse((Path(other) / "data").exists())
+
+    def test_text_is_read_as_utf8_on_any_platform(self):
+        # EncodingWarning flags any read or write that depends on the platform locale,
+        # which on Windows (cp1252) would corrupt Czech diacritics.
+        strict = ("-X", "warn_default_encoding", "-W", "error::EncodingWarning")
+        text = "Dobrý den, Ruzyně věž, climb flight level three zero zero"
+        export = self.root / "02_working/uwb.jsonl"
+        export.write_text(json.dumps({"id": "uwb-atcc_ACCU-ex_000000_000395_AT", "text": text,
+                                      "audio": {"path": self.rows[0]["audio_relpath"]}},
+                                     ensure_ascii=False) + "\n", encoding="utf-8")
+        output = self.root / "02_working/uwb.csv"
+        made = self.cli("catalog-uwb", "--export", str(export), "--output", str(output),
+                        "--revision", "a" * 40, python_flags=strict)
+        self.assertEqual(made.returncode, 0, made.stderr)
+        with output.open(newline="", encoding="utf-8") as stream:
+            self.assertEqual(next(csv.DictReader(stream))["transcript"], text)
+        self.rows[0]["transcript"] = text
+        self.write_catalog()
+        build = self.cli("prepare", "--catalog", str(self.catalog), "--version", "v0.1",
+                         python_flags=strict)
+        self.assertEqual(build.returncode, 0, build.stderr)
+        check = self.cli("validate", "--manifest-dir", str(self.root / "04_splits/v0.1"),
+                         python_flags=strict)
+        self.assertEqual(check.returncode, 0, check.stderr)
+        references = "".join(p.read_text(encoding="utf-8")
+                             for p in (self.root / "03_annotations/v0.1").glob("*.jsonl"))
+        self.assertIn(text, references)
 
     def test_uwb_recovers_sessions_roles_and_exact_text(self):
         export = self.root / "02_working/uwb.jsonl"

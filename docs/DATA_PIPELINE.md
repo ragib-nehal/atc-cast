@@ -15,7 +15,10 @@ python3 -m atc_data init
 python3 -m unittest discover -s tests -v
 ```
 
-`ATC_DATA_ROOT` must be outside this repository. These commands use the shell
+`ATC_DATA_ROOT` must be outside this repository and outside any other Git
+working tree; intake refuses a data root with a `.git` folder in it or in a
+parent folder. Files are read and written as UTF-8 on every platform, so
+transcripts keep their diacritics on Windows. These commands use the shell
 environment; they do not load `.env` automatically. An editable install with
 `python3 -m pip install -e .` also provides the `atc-data` command.
 
@@ -147,6 +150,27 @@ audio and staged script families connect groups before assignment. A fixed
 catalog and seed give the same assignments regardless of row order. Adding
 or regrouping source material requires a new manifest version and audit.
 
+### Why clips are grouped
+
+A group is every clip cut from one original recording, plus any byte-identical
+audio found elsewhere. Clips are grouped by shared source, not by similar
+content: two clips that both say "turn right heading 090" but come from
+different recordings stay in separate groups.
+
+Grouping only decides which split a clip lands in. It does not affect
+transcription. Each clip is transcribed alone, and the model never sees
+its neighbours or its `group_id`.
+
+The purpose is fair testing. Clips from one recording share voices, radio
+noise, and callsigns. If the split were random by clip, the model could
+train on part of a conversation and be tested on the rest, and its scores
+would look better than they really are. Keeping each recording whole means
+the holdout measures performance on unheard speakers and sessions.
+
+`group_id` stays on every record so later steps can check it: validation
+rejects any group that crosses splits, the app pilot draws from distinct
+groups, and `export.json` reports group coverage for each split.
+
 To reserve a demo session, add `--demo-session uwb_atcc:ORIGINAL_SESSION_ID`
 when preparing the version. Related duplicates and script families follow
 it into the demo split. This reserves clips; it does not grant playback or
@@ -227,7 +251,11 @@ The tested setup uses Apple Silicon and MLX. Model setup downloads weights
 only. The pilot reads the verified local weights and WAVs, and has no
 reference-transcript input.
 
+mlx-whisper decodes audio with the `ffmpeg` command, so install it first.
+Without it, every clip fails with `FileNotFoundError`.
+
 ```sh
+brew install ffmpeg
 python3 -m pip install -e '.[local-asr]'
 model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-tiny.en-mlx"
 hf download mlx-community/whisper-tiny.en-mlx config.json weights.npz \

@@ -30,6 +30,10 @@ passed intake with 11,291 mono 8 kHz clips. The upstream test shard was
 left untouched. Retain attribution for team copies and review public demo
 and external-processing uses separately.
 
+On November 25, 2026, the team approved noncommercial redistribution of
+UWB-ATCC clips and adaptations with attribution under CC BY-NC-SA 4.0.
+External API processing remains not approved.
+
 The ATCO2 official page still offers the one-hour research subset and updated
 XML entity tags. The ATCOSIM original license remains available and permits
 research/development and redistribution within an organization with the notice.
