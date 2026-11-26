@@ -64,7 +64,8 @@ atc-train --pairs-dir asr fit --model turbo --model-dir "$model_dir" \
 
 The smoke test exercises baseline inference, two optimizer steps, final
 inference, and checkpoint writing. Complete it on the actual GPU before
-starting the full run. The Turbo profile enables gradient checkpointing
+starting the full run. Watch `nvidia-smi` during the smoke test and record
+the GPU model and peak memory on issue #13. The Turbo profile enables gradient checkpointing
 and uses BF16 when supported, with FP16 as the fallback. Set
 `--precision fp32` if diagnosing mixed-precision instability and the GPU
 has room. The initial full run uses batch size 1 and eight accumulation

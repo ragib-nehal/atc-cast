@@ -52,7 +52,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 - Show specific uncertainty or unsupported reasons instead of guessing, silently dropping difficult clauses, or filling unknown values.
 - Keep gold transcripts and reference labels separate from the inference path and locked test data separate from development and demo material.
 - Retain model revision, configuration, intermediate outputs, validation results, run identity, and timing information.
-- Use pretrained ASR rather than training a new speech recognizer within the six-week minimum.
+- Use pretrained ASR rather than training a new speech recognizer within the six-week minimum. LoRA fine-tuning of a pinned pretrained model is an optional experiment, adopted only on validation evidence.
 - Treat public availability, dataset licensing, media redistribution, and third-party processing permission as separate checks.
 - No paid infrastructure, public deployment, or live inference on every interaction is required for the minimum demo.
 - The implementation stack and deployment target remain undecided.

@@ -87,6 +87,23 @@ metrics, transcripts keyed by validation clip ID, resumable checkpoints
 and a standalone LoRA adapter with its processor. The adapter loads with
 the same pinned Whisper base checkpoint.
 
+### Training choices
+
+- **Learning rate 0.0001.** This is higher than the 0.00001 often used for
+  Whisper because only the LoRA adapter (rank 8 on the attention query and
+  value projections) is trained. Small adapters need a larger step than full
+  fine-tuning. The base weights stay frozen.
+- **Optimizer and loss.** The Hugging Face trainer's default AdamW and
+  Whisper's cross-entropy loss on the transcript tokens.
+- **The final adapter is kept, not the best checkpoint.** The run trains for
+  one epoch and evaluates validation only before and after training, so it
+  never selects a checkpoint by validation score. Selecting among checkpoints
+  or epochs would use validation for tuning; record it as a new recipe if
+  added.
+- **GPU memory.** The tiny.en smoke run fits on an Apple Silicon Mac. The
+  Turbo profile's GPU memory need is not yet measured; record the peak from
+  the first CUDA smoke run on issue #13.
+
 Compare baseline and trained word error rate on the same validation clips.
 For app adoption, review errors on callsigns and critical numeric values
 separately. The current app uses its existing local speech recognizer until
