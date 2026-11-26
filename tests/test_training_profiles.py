@@ -1,10 +1,14 @@
 import hashlib
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from atc_train import fit
 from atc_train.fit import configure_decoder
 from atc_train.profiles import PROFILES, Profile, precision_for, verified_model
 
@@ -43,3 +47,49 @@ class WhisperProfileTests(unittest.TestCase):
         self.assertEqual(model.generation_config.task, "transcribe")
         self.assertIsNone(model.generation_config.forced_decoder_ids)
         self.assertEqual(model.config.bos_token_id, 12)
+
+
+class ResumeReceiptTests(unittest.TestCase):
+    def current(self):
+        return {
+            "dataset": {"trainable_pairs": 5}, "device": "mps", "runtime": {"torch": "2"},
+            "training": {"recipe": fit.RECIPE, "profile": "tiny-en", "seed": 42, "precision": "fp32",
+                         "gradient_checkpointing": False},
+            "implementation_sha256": {"data.py": "data", "fit.py": "new-fit", "profiles.py": "profiles"},
+        }
+
+    def legacy(self):
+        receipt = self.current()
+        receipt["training"] = {"recipe": "whisper-tiny-en-uwb-lora-v1", "seed": 42}
+        receipt["implementation_sha256"] = {"data.py": "data", "fit.py": fit.LEGACY_RECIPES[
+            "whisper-tiny-en-uwb-lora-v1"]}
+        return receipt
+
+    def test_identical_and_v1_tiny_receipts_resume(self):
+        self.assertTrue(fit._resumable(self.current(), self.current()))
+        self.assertTrue(fit._resumable(self.legacy(), self.current()))
+
+    def test_v1_receipt_still_requires_matching_setup(self):
+        for change in (
+            lambda r: r["training"].update(seed=7),
+            lambda r: r.update(device="cpu"),
+            lambda r: r["implementation_sha256"].update({"fit.py": "edited-v1"}),
+            lambda r: r["implementation_sha256"].update({"data.py": "other-data"}),
+        ):
+            saved = self.legacy()
+            change(saved)
+            self.assertFalse(fit._resumable(saved, self.current()))
+        turbo = self.current()
+        turbo["training"]["profile"] = "turbo"
+        self.assertFalse(fit._resumable(self.legacy(), turbo))
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_blank_data_root_counts_as_unset(self):
+        source = Path(__file__).resolve().parents[1] / "src"
+        result = subprocess.run(
+            [sys.executable, "-m", "atc_train", "preflight"], capture_output=True, text=True,
+            env={**os.environ, "ATC_DATA_ROOT": "", "PYTHONPATH": str(source)},
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Set ATC_DATA_ROOT or pass --data-root", result.stderr)

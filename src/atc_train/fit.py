@@ -18,6 +18,26 @@ from .profiles import PROFILES, Profile, precision_for, verified_model
 
 LEARNING_RATE = 1e-4
 LORA = {"r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "target_modules": ["q_proj", "v_proj"]}
+RECIPE = "whisper-uwb-lora-v2"
+# Runs started by the v1 tiny.en recipe (fit.py at 61b420d) train identically
+# under the tiny-en profile in fp32 without gradient checkpointing.
+LEGACY_RECIPES = {"whisper-tiny-en-uwb-lora-v1": "d14a9acdd41d6969abd1eea22795c85ce385cc9b6d5ef4633a35e0c1b291c645"}
+
+
+def _resumable(saved: dict, current: dict) -> bool:
+    """Return whether a saved run receipt matches the current setup."""
+    if saved == current:
+        return True
+    training = saved.get("training", {})
+    implementation = saved.get("implementation_sha256", {})
+    legacy_fit = LEGACY_RECIPES.get(training.get("recipe"))
+    if legacy_fit is None or set(implementation) != {"data.py", "fit.py"} or implementation["fit.py"] != legacy_fit:
+        return False
+    upgraded = {**saved, "implementation_sha256": {**implementation, **{
+        name: current["implementation_sha256"][name] for name in ("fit.py", "profiles.py")}}}
+    upgraded["training"] = {**training, "recipe": RECIPE, "profile": "tiny-en",
+                            "precision": "fp32", "gradient_checkpointing": False}
+    return upgraded == current
 
 
 def _write_json(path: Path, data: dict) -> None:
@@ -108,7 +128,7 @@ def _evaluate(trainer, processor, pairs: list[Pair], run: Path, prefix: str) -> 
 
 def _options(args, precision: str, checkpointing: bool) -> dict:
     return {
-        "recipe": "whisper-uwb-lora-v2", "profile": args.model, "smoke": args.smoke, "seed": args.seed,
+        "recipe": RECIPE, "profile": args.model, "smoke": args.smoke, "seed": args.seed,
         "cpu": args.cpu, "epochs": 1 if args.smoke else args.epochs,
         "batch_size": 1 if args.smoke else args.batch_size,
         "accumulate": 2 if args.smoke else args.accumulate,
@@ -185,8 +205,12 @@ def train(args) -> None:
             raise ValueError("This run is already active") from error
         checkpoint = None
         if args.resume:
-            if json.loads((run / "run.json").read_text()) != receipt:
+            saved = json.loads((run / "run.json").read_text())
+            if not _resumable(saved, receipt):
                 raise ValueError("Resume requires the original data, runtime, device and training settings")
+            if saved != receipt:
+                # Keep the original receipt and record the code that finished the run.
+                _write_json(run / "resume.json", receipt)
             if (run / "metrics.json").exists():
                 raise ValueError("This run already finished. Choose a new run ID for another experiment")
             checkpoint = get_last_checkpoint(str(run / "checkpoints"))

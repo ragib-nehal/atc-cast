@@ -18,7 +18,8 @@ def positive(value: str) -> int:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-root", type=Path, default=os.environ.get("ATC_DATA_ROOT"))
+    # A blank value, as in .env.example, means the data root is not set.
+    parser.add_argument("--data-root", type=Path, default=os.environ.get("ATC_DATA_ROOT") or None)
     parser.add_argument("--pairs-dir", default=DEFAULT_PAIRS_DIR)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("preflight", help="Validate every source pair without loading a model")
