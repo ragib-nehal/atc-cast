@@ -14,6 +14,7 @@ The minimum project does not require every resource below. Select one primary co
 | Controlled/simulated audio | Small team-staged set after the main source is chosen | ATCOSIM, reported separately | Speaker agreement or license review; never present as real-radio generalization |
 | ATC-tuned ASR | `jacktol/whisper-large-v3-finetuned-for-ATC` as a candidate | Deprecated medium model only as a historical baseline | Pin revision; test critical fields and runtime on permitted clips; audit training overlap |
 | General ASR comparison | Whisper Large v3 or Turbo on available local/approved compute | Smaller local Whisper model | Same clips and downstream metrics; external transfer must be permitted |
+| Fine-tuned ASR (experiment) | LoRA adapter on the pinned Whisper large-v3-turbo base, trained with `atc-train` on the team's CUDA GPU | LoRA adapter on Whisper tiny.en as a local pipeline check | Validation only; compare with the untuned base on WER plus callsign and numeric fields; holdout stays locked |
 | Compute | Short Google Colab batch jobs with saved outputs | Approved local machine or verified Kaggle/Groq route | Ten-clip trial on the team's actual account; no assumed quota |
 | Explanation terminology | FAA Pilot/Controller Glossary for a US context | Source appropriate to the selected recording context | Domain review and source link for each released definition |
 | Demo delivery | Local/private UI with labeled cached outputs | Static hosting for redistributable assets | Demo rights review and offline fallback |
@@ -103,7 +104,7 @@ Neither fallback finding establishes public demo or external-processing permissi
 
 - **Source:** [community Colab notebook](https://colab.research.google.com/drive/1P4ClLkPmfsaKn2tBbRp0nVjGMRKR-EWz)
 - **Finding:** the [original Whisper fine-tuning discussion](https://github.com/openai/whisper/discussions/64) identifies it as an older community example initially shared for Japanese/Kana Whisper fine-tuning; other references call it `AudioWhisper_Train`. The notebook itself was not reliably retrievable without Colab UI access.
-- **Decision:** **Reference only.** The MVP does not require ASR fine-tuning. If the team ever uses it, first copy it to the team drive, inspect every cell, pin dependencies, replace any incompatible data loader, and record the original author/version.
+- **Decision:** **Reference only.** The project's fine-tuning workflow is `atc-train` ([TRAINING.md](TRAINING.md)), not this notebook. If the team ever uses it, first copy it to the team drive, inspect every cell, pin dependencies, replace any incompatible data loader, and record the original author/version.
 
 ## 4. Research and domain references
 
@@ -142,7 +143,7 @@ These services change. Recheck official terms, pricing, quotas, model availabili
 
 ## 7. Resources intentionally not required
 
-- Training or fine-tuning a new ASR model.
+- Training an ASR model from scratch. LoRA fine-tuning of a pinned pretrained Whisper checkpoint is an optional ASR experiment (see [PROJECT_PLAN.md](PROJECT_PLAN.md), November 26 scope decision); the MVP does not depend on it.
 - A large newly recorded radio corpus.
 - A generative model for explanations.
 - Live feeds, arbitrary uploads, or continuous streaming.

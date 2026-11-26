@@ -16,7 +16,7 @@ The primary research question is: **Can a structured extraction and uncertainty 
 
 The team has confirmed four members, approximately a month and a half, and a working interactive demo as the deliverable. Corpus selection and free cloud access are still being researched; no specific dataset permission, GPU allocation, or paid API budget is confirmed. Plan around a six-week schedule and a zero-dollar infrastructure target, subject to account eligibility and successful trials. The primary audience remains a provisional product recommendation. Evaluation targets are proposals; this document does not report measured results.
 
-**Recommended project shape:** Reuse pretrained ASR, curate and label a small existing speech collection, and build the original contribution in command understanding, explanation fidelity, and uncertainty handling. Create a small set of original scripted recordings only for controlled tests or a shareable demonstration. Training ASR or collecting a large new radio corpus is outside the six-week plan.
+**Recommended project shape:** Reuse pretrained ASR, curate and label a small existing speech collection, and build the original contribution in command understanding, explanation fidelity, and uncertainty handling. Create a small set of original scripted recordings only for controlled tests or a shareable demonstration. Training an ASR model from scratch or collecting a large new radio corpus is outside the six-week plan. LoRA fine-tuning of a pinned pretrained Whisper model is an optional ASR experiment, adopted only on validation evidence.
 
 ## 2. Problem and intended users
 
@@ -47,7 +47,7 @@ ATC audio contains compressed phraseology, specialized vocabulary, rapid speech,
 | Understanding | Callsign, command, value, unit, and command-to-value association; curated role metadata for the demo | Automated speaker-role recognition is P1; tracking, dialogue state, and readback compliance checking are deferred |
 | Explanation | Faithful paraphrase plus reviewed terminology definitions | Unsupported claims about the controller's motive or flight phase |
 | Interface | Working interactive demo, confirmed deliverable; proposed local or private web interface with clip selection and replay | Accounts, billing, public deployment, production operations |
-| Research | Extraction baselines, uncertainty experiments, and reproducible evaluation | Training a new ASR model or a large foundation model |
+| Research | Extraction baselines, uncertainty experiments, reproducible evaluation, and optional LoRA fine-tuning of a pinned pretrained ASR model | Training an ASR model from scratch or a large foundation model |
 
 If a transmission contains an unsupported instruction, an unresolved correction, or a condition that the parser cannot preserve, the MVP abstains from explaining the complete transmission. It must not silently drop the difficult clause and present the remainder as a complete explanation.
 
@@ -122,7 +122,7 @@ For an ambiguous value, show a message such as: **“The heading could not be de
 Use a modular pipeline so each stage can be evaluated independently:
 
 1. **Input validation:** Confirm supported audio format, clip boundaries, and source permission; detect empty or unusable input.
-2. **ASR:** Run a pinned pretrained ATC model; preserve raw output and available diagnostic scores.
+2. **ASR:** Run a pinned pretrained model, or a LoRA adapter on one that has passed validation; preserve raw output and available diagnostic scores.
 3. **Extraction:** Read the declared role metadata and extract entities, action types, and command-value associations. Automated role detection is optional.
 4. **Normalization:** Convert supported spoken numbers and terms into typed fields while retaining the original spans.
 5. **Validation and abstention:** Check completeness, consistency, supported grammar, and uncertainty signals.
@@ -168,7 +168,7 @@ Select a policy on the validation split that trades explanation coverage against
 | Text-to-speech or generated text | Optional development augmentation and parser tests | Can cover numbers and edge cases; human review is required, and synthetic examples are not independent real-audio evidence |
 | Collecting new live radio recordings | Deferred | Acquisition, permissions, segmentation, and annotation would compete with the six-week product work |
 
-No ASR training is planned. If the team trains a model, prioritize a small text extractor and compare it with the rules baseline. Generated examples may supplement development; keep generated script families and all audio variants out of the real-audio holdout.
+No ASR training from scratch is planned. LoRA fine-tuning of a pinned pretrained Whisper model is an optional ASR experiment (issue #13). If the team trains a text model, prioritize a small extractor and compare it with the rules baseline. Generated examples may supplement development; keep generated script families and all audio variants out of the real-audio holdout.
 
 ### Dataset shortlist
 
@@ -224,7 +224,7 @@ Create an additional small challenge suite covering number substitutions, negati
 
 | Experiment | Comparison | What it answers |
 | --- | --- | --- |
-| ASR selection | At most two pretrained candidates within the compute budget | Which gives the best critical-field accuracy and runtime on suitable data? |
+| ASR selection | At most two pretrained candidates within the compute budget, plus optionally one LoRA fine-tuned adapter compared with its untuned base | Which gives the best critical-field accuracy and runtime on suitable data? |
 | Extraction | Rules and normalization versus one learned or constrained extraction method | Does the added method improve entity and command-value accuracy? |
 | Error propagation | Same extractor on gold transcripts and ASR transcripts | How much downstream performance is lost because of transcription errors? |
 | Uncertainty | Always explain versus the selected abstention policy | How many incorrect explanations can be avoided at a useful coverage level? |

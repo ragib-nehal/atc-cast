@@ -1,7 +1,7 @@
 # ATC Plain English Milestone Delivery Plan
 
-**Version:** 1.0  
-**Updated:** November 5, 2026  
+**Version:** 1.1  
+**Updated:** November 26, 2026  
 **Horizon:** Six weeks  
 **Team:** Four members, assigned below as A–D until names are added  
 **Product authority:** [ATC_Plain_English_PRD.md](ATC_Plain_English_PRD.md)
@@ -19,6 +19,29 @@ grouped splits, and separate inference/reference files. See
 [the handoff](DATA_HANDOFF_2026-11-08.md). Real-data import, the 30-clip pilot,
 the ten-clip ASR trial, and the full one-clip slice remain open. No phase gate
 has closed on the strength of synthetic software tests.
+
+### November 26 scope decision: ASR fine-tuning
+
+The team added LoRA fine-tuning of a pinned, pretrained Whisper checkpoint
+as an ASR candidate experiment (issue #13). The workflow is in
+[TRAINING.md](TRAINING.md) and [GPU_TRAINING.md](GPU_TRAINING.md). Mohamed
+runs the Whisper large-v3-turbo experiment on the team's CUDA GPU. The
+tiny.en profile is a local pipeline check.
+
+- The pretrained model remains the default. A fine-tuned adapter is one more
+  ASR candidate in M5. It is adopted only if validation evidence supports it:
+  word error rate plus callsign and numeric-field accuracy against the
+  untuned base on the same clips.
+- Training an ASR model from scratch remains out of scope.
+- Fine-tuning does not close or replace a Phase 1 gate. The ten-clip ASR
+  trial (issue #4) and the one-clip slice (issue #5) stay open on their own
+  evidence.
+- Training uses the `uwb-v0.1` development split without the app and
+  annotation-pilot recording groups. Model selection uses validation only.
+  The project holdout stays locked until Phase 4 (issue #12).
+- The holdout comes from the same corpus as the training data, separated by
+  recording group. A fine-tuned result on it measures performance on unseen
+  UWB-ATCC recordings, not other airports or phraseology. Report it as such.
 
 ## 2. Team model
 
@@ -150,7 +173,7 @@ The locked final test is opened only in Phase 4. A change made after viewing it 
 | Member | Required contribution |
 | --- | --- |
 | A | Finish prioritized labels, coordinate adjudication, and report results by command family, role, audio quality, and number of commands. |
-| B | Compare downstream critical-field results for the eligible ASR candidates and measure gold-transcript versus ASR-input error propagation. |
+| B | Compare downstream critical-field results for the eligible ASR candidates, including any fine-tuned adapter from issue #13 against its untuned base, and measure gold-transcript versus ASR-input error propagation. |
 | C | Compare rules with at most one learned/constrained extractor if capacity allows; tune and document the abstention policy on validation data only. |
 | D | Add error inspection and stable integration for the selected pipeline; ensure cache, corrected, and fresh results are visibly distinct. |
 
@@ -237,9 +260,10 @@ A milestone is done only when its minimum behavior works, evidence is linked, an
 When time is short, remove work in this order:
 
 1. Language-model paraphrasing.
-2. Automatic role prediction and reviewer feedback features.
-3. Extra command families beyond altitude and heading.
-4. Public hosting and fresh inference during every interaction.
-5. Visual polish beyond usability/accessibility basics.
+2. ASR fine-tuning runs beyond the first completed run; keep the pretrained baseline and every completed run's results.
+3. Automatic role prediction and reviewer feedback features.
+4. Extra command families beyond altitude and heading.
+5. Public hosting and fresh inference during every interaction.
+6. Visual polish beyond usability/accessibility basics.
 
 Never remove permission review, provenance, gold/inference separation, explicit abstention, critical-field checks, locked evaluation discipline, the cached demo fallback, or honest limitations.
