@@ -2,7 +2,7 @@
 
 **Phase:** 1 — Feasibility and foundation  
 **Target timing:** Week 1  
-**Original authority:** [PROJECT_PLAN.md](../PROJECT_PLAN.md#m2-one-clip-vertical-slice)
+**Original authority:** [PROJECT_PLAN.md](../../../PROJECT_PLAN.md#m2-one-clip-vertical-slice)
 
 ## Objective
 

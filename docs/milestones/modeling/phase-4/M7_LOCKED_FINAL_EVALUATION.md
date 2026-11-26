@@ -2,7 +2,7 @@
 
 **Phase:** 4 — Locked evaluation and release  
 **Target timing:** Week 5  
-**Original authority:** [PROJECT_PLAN.md](../PROJECT_PLAN.md#m7-locked-final-evaluation)
+**Original authority:** [PROJECT_PLAN.md](../../../PROJECT_PLAN.md#m7-locked-final-evaluation)
 
 ## Objective
 

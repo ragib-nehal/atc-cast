@@ -2,7 +2,7 @@
 
 **Phase:** 3 — Evidence and integrated beta  
 **Target timing:** Week 3  
-**Original authority:** [PROJECT_PLAN.md](../PROJECT_PLAN.md#m5-method-and-uncertainty-policy-selection)
+**Original authority:** [PROJECT_PLAN.md](../../../PROJECT_PLAN.md#m5-method-and-uncertainty-policy-selection)
 
 ## Objective
 

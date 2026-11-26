@@ -8,8 +8,12 @@ web
 
 ## Stack
 
-Data intake uses Python 3.11 or later and the standard library. Frontend,
-backend service, ASR runtime, and deployment choices remain open.
+Python 3.11 or later. Data intake and the local demo server use only the
+standard library. Optional extras add local speech recognition on Apple
+Silicon (`local-asr`, mlx-whisper), Whisper LoRA training (`train`,
+transformers and PEFT) and the UWB-ATCC catalog reader (`uwb`, pyarrow). A
+local browser demo exists for development. The production frontend, backend
+service, and deployment remain open.
 
 ## Users
 
@@ -55,7 +59,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 - Use pretrained ASR rather than training a new speech recognizer within the six-week minimum. LoRA fine-tuning of a pinned pretrained model is an optional experiment, adopted only on validation evidence.
 - Treat public availability, dataset licensing, media redistribution, and third-party processing permission as separate checks.
 - No paid infrastructure, public deployment, or live inference on every interaction is required for the minimum demo.
-- The implementation stack and deployment target remain undecided.
+- The deployment target and production frontend remain undecided.
 
 ## Brand Commitments
 
@@ -73,7 +77,7 @@ No visual identity, palette, typography, logo, or design system has been selecte
 - `docs/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, manifests, split controls, and release review.
 - `data/manifests/source_registry.csv` records the initial candidate and blocked-source decisions.
 
-No dataset has been approved as the final source, no product performance has been measured, no user study has been completed, and no frontend or visual design currently exists. Future work must not fabricate testimonials, measured outcomes, permissions, operational suitability, or broad geographic generalization.
+No dataset has been approved as the final source, no product performance has been measured, no user study has been completed. A local development demo exists, but no visual identity or design system has been selected. Future work must not fabricate testimonials, measured outcomes, permissions, operational suitability, or broad geographic generalization.
 
 ## Product Principles
 

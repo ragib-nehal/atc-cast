@@ -2,7 +2,7 @@
 
 **Phase:** 2 — Trusted baseline  
 **Target timing:** Week 2  
-**Original authority:** [PROJECT_PLAN.md](../PROJECT_PLAN.md#m4-deterministic-product-baseline)
+**Original authority:** [PROJECT_PLAN.md](../../../PROJECT_PLAN.md#m4-deterministic-product-baseline)
 
 ## Objective
 

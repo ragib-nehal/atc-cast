@@ -18,7 +18,7 @@ An uncertainty-aware educational demo that turns approved recorded air-traffic-c
 | `docs/` | Product specification, roadmap, research sources, and team decisions |
 | `data/` | Tracked manifests, schemas, and only tiny approved samples; large data stays outside Git |
 | `notebooks/` | Reproducible exploration and experiments, not the production pipeline |
-| `src/` | Product and pipeline code once implementation begins |
+| `src/` | Data preparation, inference demo, and training code |
 | `tests/` | Unit, integration, challenge-suite, and evaluation-boundary tests |
 | `reports/` | Versioned report templates and final human-readable findings |
 
