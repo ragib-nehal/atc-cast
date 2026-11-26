@@ -12,9 +12,19 @@ dependencies = []
 [project.optional-dependencies]
 uwb = ["pyarrow==26.0.1"]
 local-asr = ["mlx==0.32.4", "mlx-whisper==0.4.3"]
+train = [
+    "accelerate==1.12.0",
+    "huggingface-hub==0.36.2",
+    "numpy==2.4.6",
+    "peft==0.18.0",
+    "scipy==1.17.1",
+    "torch==2.15.0",
+    "transformers==4.57.1",
+]
 
 [project.scripts]
 atc-data = "atc_data.__main__:main"
+atc-train = "atc_train.__main__:main"
 atc-asr-pilot = "atc_input.local_asr:main"
 atc-demo = "atc_input.demo:main"
 

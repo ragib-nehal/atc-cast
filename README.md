@@ -35,5 +35,8 @@ pairs, 1,835 validation pairs, and a 30-clip development set for the app.
 The [local recording demo](docs/RECORDING_DEMO.md) plays the original WAV,
 runs local speech recognition, and explains one supported instruction.
 
+The [training guide](docs/TRAINING.md) covers preflight, local Whisper
+fine-tuning, validation and resuming a run.
+
 The first phase remains open until the team has verified a usable dataset, its
 terms, a compute route, and one clip through the full pipeline and interface.
