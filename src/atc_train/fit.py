@@ -1,4 +1,4 @@
-"""Train and evaluate an offline Whisper tiny.en adapter."""
+"""Train and evaluate an offline Whisper adapter."""
 
 import fcntl
 import hashlib
@@ -14,32 +14,30 @@ from atc_data.prepare import external_root
 from atc_input.manifest import sha256_file
 
 from .data import Pair, read_pcm, verify_release
+from .profiles import PROFILES, Profile, precision_for, verified_model
 
-BASE_MODEL = "openai/whisper-tiny.en"
-MODEL_REVISION = "87c7102498dcde7456f24cfd30239ca606ed9063"
-MODEL_CHECKSUMS = {
-    "added_tokens.json": "560be47bea388757f8d4cc185c5d82067426cbb6361e38016dd90ddc01ab203a",
-    "config.json": "b5366317df280f79e6cc366f259f379674f81a8721d458acf2e00680ccb10b1d",
-    "generation_config.json": "38744c19d5cede6ff4dab5079c6d6ddc02ca726960bbef208fb602ad5a030eab",
-    "merges.txt": "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5",
-    "model.safetensors": "db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad",
-    "normalizer.json": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd",
-    "preprocessor_config.json": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666",
-    "special_tokens_map.json": "014f8f802366ed818919550be0ad9e35907327cb9e142e8aaa102420f460bda8",
-    "tokenizer.json": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0",
-    "tokenizer_config.json": "14f84bdf4b9ecdbd4738ddc81c17a1baedfc02bb93c6e049c951e15a1b40b70d",
-    "vocab.json": "3ba3c3109ff33976c4bd966589c11ee14fcaa1f4c9e5e154c2ed7f99d80709e7",
-}
 LEARNING_RATE = 1e-4
 LORA = {"r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "target_modules": ["q_proj", "v_proj"]}
+RECIPE = "whisper-uwb-lora-v2"
+# Runs started by the v1 tiny.en recipe (fit.py at 61b420d) train identically
+# under the tiny-en profile in fp32 without gradient checkpointing.
+LEGACY_RECIPES = {"whisper-tiny-en-uwb-lora-v1": "d14a9acdd41d6969abd1eea22795c85ce385cc9b6d5ef4633a35e0c1b291c645"}
 
 
-def _verified_model(path: Path) -> Path:
-    model = path.resolve(strict=True)
-    for name, checksum in MODEL_CHECKSUMS.items():
-        if sha256_file(model / name) != checksum:
-            raise ValueError(f"Pinned model checksum changed: {name}")
-    return model
+def _resumable(saved: dict, current: dict) -> bool:
+    """Return whether a saved run receipt matches the current setup."""
+    if saved == current:
+        return True
+    training = saved.get("training", {})
+    implementation = saved.get("implementation_sha256", {})
+    legacy_fit = LEGACY_RECIPES.get(training.get("recipe"))
+    if legacy_fit is None or set(implementation) != {"data.py", "fit.py"} or implementation["fit.py"] != legacy_fit:
+        return False
+    upgraded = {**saved, "implementation_sha256": {**implementation, **{
+        name: current["implementation_sha256"][name] for name in ("fit.py", "profiles.py")}}}
+    upgraded["training"] = {**training, "recipe": RECIPE, "profile": "tiny-en",
+                            "precision": "fp32", "gradient_checkpointing": False}
+    return upgraded == current
 
 
 def _write_json(path: Path, data: dict) -> None:
@@ -105,15 +103,39 @@ class SpeechBatch:
         return {"input_features": features.input_features, "attention_mask": features.attention_mask, "labels": target}
 
 
-def _options(args) -> dict:
+def configure_decoder(profile: Profile, processor, model) -> None:
+    for config in (model.config, model.generation_config):
+        config.bos_token_id = processor.tokenizer.bos_token_id
+        config.forced_decoder_ids = None
+    if profile.language is not None:
+        processor.tokenizer.set_prefix_tokens(language=profile.language, task="transcribe")
+        model.generation_config.language = profile.language
+        model.generation_config.task = "transcribe"
+
+
+def _evaluate(trainer, processor, pairs: list[Pair], run: Path, prefix: str) -> dict:
+    result = trainer.predict(pairs, metric_key_prefix=prefix)
+    hypotheses = processor.batch_decode(result.predictions, skip_special_tokens=True)
+    path = run / f"{prefix}_predictions.jsonl"
+    pending = path.with_suffix(".tmp")
+    with pending.open("w", encoding="utf-8") as stream:
+        for pair, hypothesis in zip(pairs, hypotheses, strict=True):
+            stream.write(json.dumps({"clip_id": pair.clip_id, "transcript": hypothesis}, ensure_ascii=False) + "\n")
+    pending.chmod(0o600)
+    pending.replace(path)
+    return result.metrics
+
+
+def _options(args, precision: str, checkpointing: bool) -> dict:
     return {
-        "recipe": "whisper-tiny-en-uwb-lora-v1", "smoke": args.smoke, "seed": args.seed,
+        "recipe": RECIPE, "profile": args.model, "smoke": args.smoke, "seed": args.seed,
         "cpu": args.cpu, "epochs": 1 if args.smoke else args.epochs,
         "batch_size": 1 if args.smoke else args.batch_size,
         "accumulate": 2 if args.smoke else args.accumulate,
         "save_steps": 1 if args.smoke else args.save_steps,
         "max_steps": 2 if args.smoke else -1, "learning_rate": LEARNING_RATE,
-        "generation_max_length": 96, "lora": LORA,
+        "generation_max_length": 96, "lora": LORA, "precision": precision,
+        "gradient_checkpointing": checkpointing,
     }
 
 
@@ -121,6 +143,7 @@ def train(args) -> None:
     # Training opens local files only, including the pinned base model.
     os.environ.update(HF_HUB_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1", TOKENIZERS_PARALLELISM="false")
     try:
+        import torch
         from peft import LoraConfig, get_peft_model
         from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments, WhisperForConditionalGeneration, WhisperProcessor
         from transformers import set_seed
@@ -130,13 +153,19 @@ def train(args) -> None:
 
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", args.run_id):
         raise ValueError("Use a run ID containing letters, numbers, dots, underscores or hyphens")
+    profile = PROFILES[args.model]
+    cuda = not args.cpu and torch.cuda.is_available()
+    precision = precision_for(profile, args.precision, cuda=cuda,
+                              bf16=cuda and torch.cuda.is_bf16_supported(including_emulation=False))
+    if os.environ.get("WORLD_SIZE", "1") != "1" or (cuda and torch.cuda.device_count() != 1):
+        raise ValueError("This runner uses one GPU. Set CUDA_VISIBLE_DEVICES to one GPU before launching")
     root = external_root(args.data_root)
     run = root / "06_pipeline_runs" / "asr_training" / args.run_id
     if not run.resolve().is_relative_to(root):
         raise ValueError("Training output must stay inside ATC_DATA_ROOT")
     release = verify_release(root, args.pairs_dir)
-    model_path = _verified_model(args.model_dir)
-    options = _options(args)
+    model_path = verified_model(profile, args.model_dir)
+    options = _options(args, precision, profile.cuda_only)
     train_set, val_set = release.train, release.validation
     if args.smoke:
         rng = random.Random(args.seed)
@@ -147,6 +176,9 @@ def train(args) -> None:
         per_device_train_batch_size=options["batch_size"], per_device_eval_batch_size=options["batch_size"],
         gradient_accumulation_steps=options["accumulate"], learning_rate=LEARNING_RATE,
         max_steps=options["max_steps"], seed=args.seed, data_seed=args.seed, use_cpu=args.cpu,
+        bf16=precision == "bf16", fp16=precision == "fp16",
+        gradient_checkpointing=options["gradient_checkpointing"],
+        gradient_checkpointing_kwargs={"use_reentrant": False} if options["gradient_checkpointing"] else None,
         save_strategy="steps", save_steps=options["save_steps"], save_total_limit=2,
         logging_steps=1 if args.smoke else 10, logging_first_step=True,
         eval_strategy="no", predict_with_generate=True, generation_max_length=options["generation_max_length"],
@@ -157,10 +189,10 @@ def train(args) -> None:
         "dataset": release.report, "training": options,
         "used_pairs": {"train": len(train_set), "validation": len(val_set)},
         "used_pair_ids_sha256": {"train": _selection_digest(train_set), "validation": _selection_digest(val_set)},
-        "base_model": BASE_MODEL, "model_revision": MODEL_REVISION, "model_sha256": MODEL_CHECKSUMS,
+        "base_model": profile.repo, "model_revision": profile.revision, "model_sha256": profile.checksums,
         "device": str(training_args.device),
         "implementation_sha256": {name: sha256_file(Path(__file__).with_name(name))
-                                  for name in ("data.py", "fit.py")},
+                                  for name in ("data.py", "fit.py", "profiles.py")},
         "runtime": {name: version(name) for name in ("torch", "transformers", "peft", "accelerate", "numpy", "scipy")},
     }
     if args.resume and not run.is_dir():
@@ -173,8 +205,12 @@ def train(args) -> None:
             raise ValueError("This run is already active") from error
         checkpoint = None
         if args.resume:
-            if json.loads((run / "run.json").read_text()) != receipt:
+            saved = json.loads((run / "run.json").read_text())
+            if not _resumable(saved, receipt):
                 raise ValueError("Resume requires the original data, runtime, device and training settings")
+            if saved != receipt:
+                # Keep the original receipt and record the code that finished the run.
+                _write_json(run / "resume.json", receipt)
             if (run / "metrics.json").exists():
                 raise ValueError("This run already finished. Choose a new run ID for another experiment")
             checkpoint = get_last_checkpoint(str(run / "checkpoints"))
@@ -186,11 +222,10 @@ def train(args) -> None:
         set_seed(args.seed)
         processor = WhisperProcessor.from_pretrained(model_path, local_files_only=True)
         base = WhisperForConditionalGeneration.from_pretrained(model_path, local_files_only=True)
-        # Whisper supplies its own decoder start token and adds the no-timestamps token.
-        for config in (base.config, base.generation_config):
-            config.bos_token_id = processor.tokenizer.bos_token_id
-            config.forced_decoder_ids = None
-        model = get_peft_model(base, LoraConfig(revision=MODEL_REVISION, **LORA))
+        configure_decoder(profile, processor, base)
+        if options["gradient_checkpointing"]:
+            base.config.use_cache = False
+        model = get_peft_model(base, LoraConfig(revision=profile.revision, **LORA))
         collate = SpeechBatch(processor, base.config.decoder_start_token_id, base.config.max_target_positions)
         trainer = Seq2SeqTrainer(
             model=model, args=training_args, train_dataset=train_set, eval_dataset=val_set,
@@ -199,12 +234,12 @@ def train(args) -> None:
         )
         baseline_path = run / "baseline.json"
         if checkpoint is None:
-            baseline = trainer.evaluate(metric_key_prefix="baseline")
+            baseline = _evaluate(trainer, processor, val_set, run, "baseline")
             _write_json(baseline_path, baseline)
         else:
             baseline = json.loads(baseline_path.read_text())
         updates = trainer.train(resume_from_checkpoint=checkpoint)
-        final = trainer.evaluate(metric_key_prefix="validation")
+        final = _evaluate(trainer, processor, val_set, run, "validation")
         # Trainer may report NaN loss on some device/library combinations.
         if not all(math.isfinite(value) for metrics in (updates.metrics, baseline, final)
                    for value in metrics.values() if type(value) in (float, int)):
@@ -212,7 +247,7 @@ def train(args) -> None:
         trainer.save_model(str(run / "adapter"))
         adapter_config = run / "adapter" / "adapter_config.json"
         portable = json.loads(adapter_config.read_text())
-        portable["base_model_name_or_path"] = BASE_MODEL
+        portable["base_model_name_or_path"] = profile.repo
         _write_json(adapter_config, portable)
         summary = {"optimizer_steps": updates.global_step, "baseline": baseline,
                    "training": updates.metrics, "validation": final}
