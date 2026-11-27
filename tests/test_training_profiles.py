@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from atc_contracts import sha256_file
 from atc_train import fit
 from atc_train.fit import configure_decoder
 from atc_train.profiles import PROFILES, Profile, precision_for, verified_model
@@ -84,24 +85,29 @@ class ResumeReceiptTests(unittest.TestCase):
         self.assertFalse(fit._resumable(self.legacy(), turbo))
 
 
-    def test_receipts_from_code_before_the_release_manifest_resume(self):
-        old_data, = fit.LEGACY_CODE["data.py"]
-        for old_fit in fit.LEGACY_CODE["fit.py"]:
-            saved = self.current()
-            saved["implementation_sha256"].update({"data.py": old_data, "fit.py": old_fit})
-            self.assertTrue(fit._resumable(saved, self.current()))
-        v1 = self.legacy()
-        v1["implementation_sha256"]["data.py"] = old_data
-        self.assertTrue(fit._resumable(v1, self.current()))
+    def test_receipts_from_earlier_equivalent_code_resume(self):
+        for old_data in fit.LEGACY_CODE["data.py"]:
+            for old_fit in fit.LEGACY_CODE["fit.py"]:
+                saved = self.current()
+                saved["implementation_sha256"].update({"data.py": old_data, "fit.py": old_fit,
+                                                       "profiles.py": min(fit.LEGACY_CODE["profiles.py"])})
+                self.assertTrue(fit._resumable(saved, self.current()))
+            v1 = self.legacy()
+            v1["implementation_sha256"]["data.py"] = old_data
+            self.assertTrue(fit._resumable(v1, self.current()))
+
+    def test_legacy_list_excludes_the_current_files(self):
+        for name, digests in fit.LEGACY_CODE.items():
+            self.assertNotIn(sha256_file(Path(fit.__file__).with_name(name)), digests)
 
     def test_older_code_still_requires_matching_setup(self):
-        old_data, = fit.LEGACY_CODE["data.py"]
+        old_data = min(fit.LEGACY_CODE["data.py"])
         saved = self.current()
         saved["implementation_sha256"]["data.py"] = old_data
         saved["training"]["seed"] = 7
         self.assertFalse(fit._resumable(saved, self.current()))
         saved = self.current()
-        saved["implementation_sha256"]["profiles.py"] = old_data
+        saved["implementation_sha256"]["profiles.py"] = "edited-profiles"
         self.assertFalse(fit._resumable(saved, self.current()))
 
 

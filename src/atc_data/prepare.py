@@ -3,7 +3,6 @@
 import csv
 import hashlib
 import json
-import re
 import shutil
 import tempfile
 import wave
@@ -11,9 +10,9 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from atc_input.manifest import PERMISSIONS, SPLITS, resolve_file, sha256_file, validate_records
+from atc_contracts import (PERMISSIONS, SPLITS, external_root, resolve_file, safe_token,
+                           sha256_file, validate_records, write_jsonl)
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 CATALOG_FIELDS = {
     "source_id", "source_version", "source_item_id", "session_id", "audio_relpath",
     "language", "context", "speaker_role", "staged", "script_family", "transcript",
@@ -25,29 +24,13 @@ LAYOUT = (
 )
 
 
-def external_root(root: Path) -> Path:
-    # REPO_ROOT is only this checkout when running from source or an editable
-    # install; after `pip install .` it points into site-packages. Also refuse any
-    # git working tree so an installed CLI cannot write data into a repository.
-    root = root.expanduser().resolve()
-    if root.is_relative_to(REPO_ROOT) or any((p / ".git").exists() for p in (root, *root.parents)):
-        raise ValueError("Keep data and generated files outside the repository")
-    return root
-
-
 def initialize(root: Path) -> None:
     for name in LAYOUT:
         (external_root(root) / name).mkdir(parents=True, exist_ok=True)
 
 
-def _token(value: str) -> str:
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", value) or value in {".", ".."}:
-        raise ValueError(f"Invalid source or version identifier: {value}")
-    return value
-
-
 def _review(root: Path, source: str, revision: str) -> tuple[dict, str]:
-    path = resolve_file(root, f"00_governance/permissions/{_token(source)}.json")
+    path = resolve_file(root, f"00_governance/permissions/{safe_token(source)}.json")
     review = json.loads(path.read_text(encoding="utf-8"))
     if review.get("source_id") != source or review.get("source_version") != revision:
         raise ValueError(f"{source}: review does not match the exact source revision")
@@ -128,17 +111,10 @@ def _assign(records: list[dict], families: list[str], seed: str, demo_sessions: 
             record.update(group_id=group, split=split)
 
 
-def _jsonl(path: Path, rows: list[dict]) -> None:
-    with path.open("x", encoding="utf-8") as stream:
-        for row in rows:
-            stream.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n")
-    path.chmod(0o600)
-
-
 def prepare(root: Path, catalog: Path, version: str, seed: str = "atc-v1",
             demo_sessions: set[str] | None = None) -> dict:
     root = external_root(root)
-    _token(version)
+    safe_token(version)
     catalog = catalog.resolve()
     if not catalog.is_relative_to(root):
         raise ValueError("Keep the source catalog under ATC_DATA_ROOT")
@@ -206,8 +182,8 @@ def prepare(root: Path, catalog: Path, version: str, seed: str = "atc-v1",
         inputs.mkdir(mode=0o700)
         gold.mkdir(mode=0o700)
         for split in sorted(SPLITS):
-            _jsonl(inputs / f"{split}.jsonl", [r for r in records if r["split"] == split])
-            _jsonl(gold / f"{split}.jsonl", [ref for ref, r in zip(references, records) if r["split"] == split])
+            write_jsonl(inputs / f"{split}.jsonl", [r for r in records if r["split"] == split])
+            write_jsonl(gold / f"{split}.jsonl", [ref for ref, r in zip(references, records) if r["split"] == split])
         (inputs / "intake.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         gold.rename(references_dest)
         try:

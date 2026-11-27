@@ -7,9 +7,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from atc_input.manifest import load_manifest, resolve_file, validate_records
-
-from .prepare import _jsonl, _token, external_root
+from atc_contracts import external_root, load_manifest, resolve_file, safe_token, validate_records, write_jsonl
 
 EXPORT_SPLITS = {"development": "train", "validation": "validation"}
 
@@ -81,7 +79,7 @@ def _pilot(records: list[dict], eligible_ids: set[str]) -> list[dict]:
 
 def export_training(root: Path, version: str) -> dict:
     root = external_root(root)
-    _token(version)
+    safe_token(version)
     destination = root / "02_working" / "exports" / version
     if not destination.resolve().is_relative_to(root):
         raise ValueError("Keep the training export inside ATC_DATA_ROOT")
@@ -109,8 +107,8 @@ def export_training(root: Path, version: str) -> dict:
             pairs, exclusions = _clean_pairs(manifests[split], refs)
             if not pairs:
                 raise ValueError(f"No supervised pairs after cleaning the {split} split")
-            _jsonl(stage / "asr" / f"{name}.jsonl", pairs)
-            _jsonl(stage / "asr" / f"{name}-excluded.jsonl", exclusions)
+            write_jsonl(stage / "asr" / f"{name}.jsonl", pairs)
+            write_jsonl(stage / "asr" / f"{name}-excluded.jsonl", exclusions)
             summary["splits"][split] = {
                 "input": len(manifests[split]), "pairs": len(pairs),
                 "groups": len({row["group_id"] for row in pairs}),
@@ -119,8 +117,8 @@ def export_training(root: Path, version: str) -> dict:
             }
             if split == "development":
                 sample = _pilot(manifests[split], {row["clip_id"] for row in pairs})
-                _jsonl(stage / "app" / "development.jsonl", sample)
-                _jsonl(stage / "annotation" / "pilot.jsonl", [
+                write_jsonl(stage / "app" / "development.jsonl", sample)
+                write_jsonl(stage / "annotation" / "pilot.jsonl", [
                     {"clip_id": row["clip_id"], "manifest_version": version,
                      "transcript_reference": refs[row["clip_id"]], "annotation_status": "unreviewed"}
                     for row in sample

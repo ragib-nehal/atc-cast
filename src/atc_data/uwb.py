@@ -5,8 +5,9 @@ import json
 import re
 from pathlib import Path
 
-from atc_input import resolve_file
-from .prepare import CATALOG_FIELDS, external_root
+from atc_contracts import external_root, resolve_file
+
+from .prepare import CATALOG_FIELDS
 
 IDENTIFIER = re.compile(r"uwb-atcc_(.+)_(\d+)_(\d+)_(PIAT|PI|AT)")
 ROLES = {"PI": "pilot", "AT": "controller", "PIAT": "mixed"}

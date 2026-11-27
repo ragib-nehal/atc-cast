@@ -12,13 +12,12 @@ import unittest
 import wave
 from pathlib import Path
 
-from atc_data.prepare import CATALOG_FIELDS, REPO_ROOT, initialize, prepare
+from atc_contracts import REPO_ROOT, load_manifest, resolve_file, sha256_file, validate_records
+from atc_data.prepare import CATALOG_FIELDS, initialize, prepare
 from atc_data.training import _clean_pairs, export_training
 from atc_data.uwb import catalog_uwb
-from atc_input import load_manifest, resolve_file, validate_records
 from atc_input.demo import RecordingDemo
 from atc_input.local_asr import run_pilot
-from atc_input.manifest import sha256_file
 
 
 class IntakeTests(unittest.TestCase):
@@ -302,7 +301,7 @@ class IntakeTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
     def test_manifest_schema_matches_the_reader(self):
-        from atc_input.manifest import FIELDS
+        from atc_contracts import FIELDS
         schema = json.loads((REPO_ROOT / "data/schemas/clip_manifest.schema.json").read_text())
         self.assertEqual(set(schema["required"]), FIELDS)
         self.assertEqual(set(schema["properties"]), FIELDS)

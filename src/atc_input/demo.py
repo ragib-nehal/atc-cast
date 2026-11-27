@@ -18,7 +18,8 @@ from urllib.parse import urlsplit
 
 from .explain import explain
 from .local_asr import DECODING, DEMO_FILES, DEMO_MODEL, DEMO_REVISION, load_local_recognizer
-from .manifest import load_manifest, resolve_file, sha256_file
+from atc_contracts import load_manifest, resolve_file, sha256_file
+
 
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),

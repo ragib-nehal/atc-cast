@@ -9,8 +9,7 @@ import wave
 from dataclasses import dataclass
 from pathlib import Path
 
-from atc_data.prepare import external_root
-from atc_input.manifest import resolve_file
+from atc_contracts import external_root, resolve_file
 
 RELEASE_MANIFEST = Path(__file__).resolve().parents[2] / "data/manifests/releases/uwb-v0.1.json"
 # Pinning the manifest here means data.py's own checksum, which every run
