@@ -72,3 +72,24 @@ class TrainingReleaseTests(unittest.TestCase):
         with patch.object(data, "SPLITS", self.layout()), patch.object(data, "RESERVED_CLIPS", {"clip_0"}):
             with self.assertRaisesRegex(ValueError, "group crosses"):
                 data.verify_release(self.root, "asr")
+
+
+class ReleaseManifestTests(unittest.TestCase):
+    def test_module_values_come_from_the_pinned_manifest(self):
+        manifest = json.loads(data.RELEASE_MANIFEST.read_text())
+        self.assertEqual(data.RELEASE, manifest["release"])
+        self.assertEqual(data.DEFAULT_PAIRS_DIR, f"02_working/exports/{manifest['release']}/asr")
+        self.assertEqual(data.SPLITS, {name: (split["pairs"], split["sha256"])
+                                       for name, split in manifest["splits"].items()})
+        self.assertEqual(data.RESERVED_CLIPS, frozenset(manifest["reserved_clips"]))
+        self.assertEqual((data.SPLITS["train"][0], data.SPLITS["validation"][0], len(data.RESERVED_CLIPS)),
+                         (5593, 1835, 32))
+
+    def test_edited_manifest_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = json.loads(data.RELEASE_MANIFEST.read_text())
+            manifest["reserved_clips"].pop()
+            edited = Path(temp) / "uwb-v0.1.json"
+            edited.write_text(json.dumps(manifest, indent=2) + "\n")
+            with self.assertRaisesRegex(ValueError, "Release manifest changed"):
+                data.load_release_manifest(edited)

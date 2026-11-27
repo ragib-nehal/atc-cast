@@ -13,7 +13,10 @@ and stays separate from training.
   annotation pilot and app examples. The final project holdout and upstream
   test data remain outside the training workflow.
 
-The preflight checks the frozen export hashes, recording-group boundaries,
+The release's pair counts, export hashes and reserved clip IDs live in
+[`data/manifests/releases/uwb-v0.1.json`](../data/manifests/releases/uwb-v0.1.json).
+The trainer pins that file's checksum, so changing the release means
+publishing a new version. The preflight checks the frozen export hashes, recording-group boundaries,
 file checksums, WAV headers and durations. Either the local export or the
 numbered manifests from the team Drive archives work. The loader resamples
 the verified 8 kHz mono WAVs to 16 kHz as they are read. Source audio and
@@ -79,6 +82,10 @@ can also resume, because the `tiny-en` profile trains it the same way. Its
 original `run.json` is kept, and `resume.json` records the code that
 finished it. That run has no `baseline_predictions.jsonl`, because the v1
 recipe did not save per-clip transcripts.
+
+Runs started before the release values moved into the manifest also
+resume. The earlier `data.py` held the same values, and the earlier
+`fit.py` differed only in how it compares receipts.
 
 Each run writes to `06_pipeline_runs/asr_training/<run-id>/`. The run receipt
 records the data and model checksums, software versions, device and training

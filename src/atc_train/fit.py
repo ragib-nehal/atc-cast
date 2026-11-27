@@ -22,10 +22,22 @@ RECIPE = "whisper-uwb-lora-v2"
 # Runs started by the v1 tiny.en recipe (fit.py at 61b420d) train identically
 # under the tiny-en profile in fp32 without gradient checkpointing.
 LEGACY_RECIPES = {"whisper-tiny-en-uwb-lora-v1": "d14a9acdd41d6969abd1eea22795c85ce385cc9b6d5ef4633a35e0c1b291c645"}
+# Earlier files that train identically to the current ones. data.py held the
+# uwb-v0.1 values that data/manifests/releases/uwb-v0.1.json now holds; fit.py
+# (f4f52e9, 5fb439e) differed only in how resume compares receipts.
+LEGACY_CODE = {
+    "data.py": {"13d8ac958fbf1fa26a233068738dad086b14092228af36a16484569e20155631"},
+    "fit.py": {"6fae0729c1ecc2686a3cd18eb5fedfc690f43e7a245d1b03c3c86cbb80e3b9fb",
+               "a41c53afd6af7d6f431303d58f4320d05a68dcd8e22499a4162823ba6ef25c0f"},
+}
 
 
 def _resumable(saved: dict, current: dict) -> bool:
     """Return whether a saved run receipt matches the current setup."""
+    implementation = saved.get("implementation_sha256", {})
+    saved = {**saved, "implementation_sha256": {
+        name: current["implementation_sha256"].get(name, digest) if digest in LEGACY_CODE.get(name, ()) else digest
+        for name, digest in implementation.items()}}
     if saved == current:
         return True
     training = saved.get("training", {})
