@@ -4,12 +4,17 @@
   schema and reader (`manifest.py`), safe path resolution under the data root,
   file checksums, identifier checks and the JSON Lines writer (`files.py`). It
   imports only the standard library and never reads gold fields.
-- `atc_data/`: source reviews, catalog conversion, WAV checks, grouping,
-  reference-file preparation and the training export. This is offline data
-  work.
+- `atc_data/`: offline data work. Intake runs in stages: source permission
+  review (`review.py`), WAV checks (`audio.py`), split assignment by
+  recording group (`splits.py`), and `prepare.py`, which reads the catalog
+  and writes the versioned manifests and separate reference files. UWB
+  conversion (`uwb.py`, `uwb_source.py`) and the training export
+  (`training.py`) build on them.
 - `atc_input/`: the inference side. It holds local speech recognition
-  (`local_asr.py`), the explanation rules (`explain.py`) and the local demo
-  server with its browser assets (`demo.py`, `demo_assets/`). It never
+  (`local_asr.py`) and the explanation rules (`explain.py`). The demo has
+  three layers: `app.py` transcribes, explains and saves a clip with no web
+  dependency, `web.py` serves it over loopback HTTP with the browser assets
+  in `demo_assets/`, and `demo.py` is the `atc-demo` command. It never
   imports data preparation or accepts gold fields. `atc_input.manifest`
   re-exports the manifest reader from `atc_contracts` for now; import from
   `atc_contracts` in new code.
