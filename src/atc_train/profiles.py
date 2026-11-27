@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from atc_input.manifest import sha256_file
+from atc_contracts import sha256_file
 
 
 @dataclass(frozen=True)

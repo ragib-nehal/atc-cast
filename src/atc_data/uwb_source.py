@@ -9,9 +9,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.request import urlopen
 
-from atc_input.manifest import sha256_file
+from atc_contracts import external_root, sha256_file
 
-from .prepare import external_root
 from .uwb import IDENTIFIER
 
 REVISION = "1e8270beb8c1643c8735dddb7229fffb0e399f74"

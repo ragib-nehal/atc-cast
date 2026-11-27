@@ -10,8 +10,7 @@ import re
 from importlib.metadata import version
 from pathlib import Path
 
-from atc_data.prepare import external_root
-from atc_input.manifest import sha256_file
+from atc_contracts import external_root, sha256_file
 
 from .data import Pair, read_pcm, verify_release
 from .profiles import PROFILES, Profile, precision_for, verified_model
@@ -22,13 +21,19 @@ RECIPE = "whisper-uwb-lora-v2"
 # Runs started by the v1 tiny.en recipe (fit.py at 61b420d) train identically
 # under the tiny-en profile in fp32 without gradient checkpointing.
 LEGACY_RECIPES = {"whisper-tiny-en-uwb-lora-v1": "d14a9acdd41d6969abd1eea22795c85ce385cc9b6d5ef4633a35e0c1b291c645"}
-# Earlier files that train identically to the current ones. data.py held the
-# uwb-v0.1 values that data/manifests/releases/uwb-v0.1.json now holds; fit.py
-# (f4f52e9, 5fb439e) differed only in how resume compares receipts.
+# Earlier files that train identically to the current ones:
+# - data.py 13d8ac95 held the uwb-v0.1 values now in data/manifests/releases.
+# - fit.py 6fae0729 (f4f52e9) and a41c53af (5fb439e) differed only in how
+#   resume compares receipts.
+# - data.py 4a800dca, fit.py 3699b641 and profiles.py 9922f539 (5f1e9f1)
+#   imported the same helpers from atc_input and atc_data before atc_contracts.
 LEGACY_CODE = {
-    "data.py": {"13d8ac958fbf1fa26a233068738dad086b14092228af36a16484569e20155631"},
+    "data.py": {"13d8ac958fbf1fa26a233068738dad086b14092228af36a16484569e20155631",
+                "4a800dcaa98f13e201ff1e26f35d5438cfcb4a0d66501b7f259904ec40cb562f"},
     "fit.py": {"6fae0729c1ecc2686a3cd18eb5fedfc690f43e7a245d1b03c3c86cbb80e3b9fb",
-               "a41c53afd6af7d6f431303d58f4320d05a68dcd8e22499a4162823ba6ef25c0f"},
+               "a41c53afd6af7d6f431303d58f4320d05a68dcd8e22499a4162823ba6ef25c0f",
+               "3699b6415d8518cbf8b04ee69f74c70590b34e54bcb311ddf90cb3d1a1d7529a"},
+    "profiles.py": {"9922f539d7a813ec7b36f4953f7d3a89ea10ba2d3fa8993d637d1b5cfc0ef54b"},
 }
 
 

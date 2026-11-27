@@ -7,7 +7,8 @@ import os
 import wave
 from pathlib import Path
 
-from atc_input import load_manifest, validate_records
+from atc_contracts import load_manifest, validate_records
+
 from .prepare import initialize, prepare
 from .training import export_training
 from .uwb import catalog_uwb

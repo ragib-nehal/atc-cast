@@ -12,7 +12,8 @@ from pathlib import Path
 from time import perf_counter
 from typing import Callable
 
-from .manifest import load_manifest, resolve_file, sha256_file
+from atc_contracts import load_manifest, resolve_file, sha256_file
+
 
 MODEL = "mlx-community/whisper-tiny.en-mlx"
 REVISION = "5f4dafbb28e62a53c1b10426ff7eed36ca733bf7"
