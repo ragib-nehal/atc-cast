@@ -6,6 +6,7 @@ import unittest
 
 import schema_check
 from atc_contracts import FIELDS, REPO_ROOT
+from atc_data.review import REVIEW_FIELDS
 from atc_input.demo import RecordingDemo
 from intake_fixture import IntakeCase
 
@@ -66,16 +67,23 @@ class SchemaParityTests(IntakeCase):
     def test_source_review_schema_matches_the_review_check(self):
         schema = schema_check.load("source_review.schema.json")
         self.assertValid(self.review, schema)
-        self.assertEqual(set(schema["required"]), set(self.review))
-        # Intake refuses a review missing any field the schema requires.
-        for field in schema["required"]:
-            self.review = copy.deepcopy(self.review)
-            original = self.review.pop(field)
+        self.assertEqual(set(schema["required"]), REVIEW_FIELDS)
+        self.assertEqual(set(schema["properties"]), REVIEW_FIELDS)
+        self.assertFalse(schema["additionalProperties"])
+        # Intake refuses a review missing a required field or carrying an extra one.
+        original = copy.deepcopy(self.review)
+        changes = [{k: v for k, v in original.items() if k != field} for field in schema["required"]]
+        changes.append({**original, "unexpected_note": "not part of the review contract"})
+        for index, review in enumerate(changes):
+            self.review = review
             self.write_review()
-            with self.subTest(field=field), self.assertRaises((ValueError, KeyError)):
-                self.build(f"v-{field.replace('_', '-')}")
-            self.review[field] = original
+            with self.subTest(fields=sorted(set(original) ^ set(review))):
+                with self.assertRaisesRegex(ValueError, "review fields differ"):
+                    self.build(f"v{index}")
+                self.assertTrue(schema_check.errors(review, schema))
+        self.review = original
         self.write_review()
+        self.assertEqual(self.build()[0]["input_count"], 36)
 
     def test_demo_results_and_run_records_match_the_result_schema(self):
         self.build()

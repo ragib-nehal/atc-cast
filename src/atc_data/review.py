@@ -6,11 +6,19 @@ from pathlib import Path
 
 from atc_contracts import PERMISSIONS, resolve_file, safe_token, sha256_file
 
+# Matches data/schemas/source_review.schema.json, which allows no other fields.
+REVIEW_FIELDS = {
+    "source_id", "source_version", "reviewed_by", "reviewed_at", "attribution", "model_overlap",
+    "evidence_relpath", "evidence_sha256", "local_research", "team_sharing", "redistribution",
+    "external_processing",
+}
 
 def check_review(root: Path, source: str, revision: str) -> tuple[dict, str]:
     """Return the review for this exact source revision and the review file's SHA-256."""
     path = resolve_file(root, f"00_governance/permissions/{safe_token(source)}.json")
     review = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(review, dict) or set(review) != REVIEW_FIELDS:
+        raise ValueError(f"{source}: review fields differ from the source review contract")
     if review.get("source_id") != source or review.get("source_version") != revision:
         raise ValueError(f"{source}: review does not match the exact source revision")
     if review.get("local_research") != "approved":

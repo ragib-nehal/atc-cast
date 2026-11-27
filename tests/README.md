@@ -1,6 +1,6 @@
 # Tests and evaluation boundaries
 
-Run the intake tests from the repo root:
+Run the tests from the repo root:
 
 ```sh
 PYTHONPATH=src python3 -m unittest discover -s tests -v
