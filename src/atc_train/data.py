@@ -12,47 +12,24 @@ from pathlib import Path
 from atc_data.prepare import external_root
 from atc_input.manifest import resolve_file
 
-RELEASE = "uwb-v0.1"
+RELEASE_MANIFEST = Path(__file__).resolve().parents[2] / "data/manifests/releases/uwb-v0.1.json"
+# Pinning the manifest here means data.py's own checksum, which every run
+# receipt records, also covers the release values.
+RELEASE_MANIFEST_SHA256 = "1a66524e53fc649b03ce360f6fa50bf3913b1113cc3099cf77e4d7eeb4bd78aa"
+
+
+def load_release_manifest(path: Path = RELEASE_MANIFEST) -> tuple[str, dict, frozenset]:
+    """Return the release name, split checks and reserved clip IDs."""
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != RELEASE_MANIFEST_SHA256:
+        raise ValueError(f"Release manifest changed: {path.name}. Publish a new release version instead")
+    manifest = json.loads(raw)
+    splits = {name: (split["pairs"], split["sha256"]) for name, split in manifest["splits"].items()}
+    return manifest["release"], splits, frozenset(manifest["reserved_clips"])
+
+
+RELEASE, SPLITS, RESERVED_CLIPS = load_release_manifest()
 DEFAULT_PAIRS_DIR = f"02_working/exports/{RELEASE}/asr"
-SPLITS = {
-    "train": (5593, "3f0e059b41b26325c4e57d53020da51dafb10f8fdd9c4ef212aa71a1e99cf266"),
-    "validation": (1835, "b8ce217f67e80593d6c37091c4704f6a0222ab28970db08ddd5ac7e9dd26ca40"),
-}
-# The 30-clip review set and the three app examples share one clip.
-RESERVED_CLIPS = {
-    "clip_02d5aabf06aa7d17d9b17068",
-    "clip_032ce2aeddfa41e04e67ca1c",
-    "clip_10bf2bb4856beecdfd21c596",
-    "clip_11185bb2aa87fc3f3405d80e",
-    "clip_114dd25ef59fbca8366b35d9",
-    "clip_1caf69e4632b4fb3368fce45",
-    "clip_224395338ea89e7ebfdc3cf5",
-    "clip_29103587224de67b0c871395",
-    "clip_39be6db7b49db50b3402ae90",
-    "clip_3d9b89d4622c156c35fdbc46",
-    "clip_5c3725844dd2cfbf644ee2e4",
-    "clip_6269f94e779f4b8735c79269",
-    "clip_7119276e7f9005053d433769",
-    "clip_766ba84fbd522d0dcb6c10ef",
-    "clip_79e9013474a5c2cbecdd83f2",
-    "clip_80b400c59ff01996b2beda5e",
-    "clip_870cc9150d5872f33807651d",
-    "clip_892bad3b9eaf602fb1598165",
-    "clip_91b57634da687edecab1bdd1",
-    "clip_995d08393022b98d172e43ff",
-    "clip_a1053d903287454464af19f7",
-    "clip_a92c1201f0027b5345684619",
-    "clip_b12242e95ad0befb51c35392",
-    "clip_c322e19af15f29332df698eb",
-    "clip_c563bdfee586ea41b59f4cff",
-    "clip_c5dcb087a029980b9d968a9e",
-    "clip_c6fbedc26d0ba64773291f9f",
-    "clip_c8d562e45a8b9657b6d6f273",
-    "clip_d724589d5886793c5270bb1f",
-    "clip_ea174e5ab0311d3967afd127",
-    "clip_ee3be9c3d86d5c0cc402b0d3",
-    "clip_efa21b1678df56d632fd2698",
-}
 
 
 @dataclass(frozen=True)

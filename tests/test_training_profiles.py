@@ -84,6 +84,27 @@ class ResumeReceiptTests(unittest.TestCase):
         self.assertFalse(fit._resumable(self.legacy(), turbo))
 
 
+    def test_receipts_from_code_before_the_release_manifest_resume(self):
+        old_data, = fit.LEGACY_CODE["data.py"]
+        for old_fit in fit.LEGACY_CODE["fit.py"]:
+            saved = self.current()
+            saved["implementation_sha256"].update({"data.py": old_data, "fit.py": old_fit})
+            self.assertTrue(fit._resumable(saved, self.current()))
+        v1 = self.legacy()
+        v1["implementation_sha256"]["data.py"] = old_data
+        self.assertTrue(fit._resumable(v1, self.current()))
+
+    def test_older_code_still_requires_matching_setup(self):
+        old_data, = fit.LEGACY_CODE["data.py"]
+        saved = self.current()
+        saved["implementation_sha256"]["data.py"] = old_data
+        saved["training"]["seed"] = 7
+        self.assertFalse(fit._resumable(saved, self.current()))
+        saved = self.current()
+        saved["implementation_sha256"]["profiles.py"] = old_data
+        self.assertFalse(fit._resumable(saved, self.current()))
+
+
 class CommandLineTests(unittest.TestCase):
     def test_blank_data_root_counts_as_unset(self):
         source = Path(__file__).resolve().parents[1] / "src"
