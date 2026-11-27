@@ -55,8 +55,10 @@ class ResumeReceiptTests(unittest.TestCase):
         return {
             "dataset": {"trainable_pairs": 5}, "device": "mps", "runtime": {"torch": "2"},
             "training": {"recipe": fit.RECIPE, "profile": "tiny-en", "seed": 42, "precision": "fp32",
-                         "gradient_checkpointing": False},
-            "implementation_sha256": {"data.py": "data", "fit.py": "new-fit", "profiles.py": "profiles"},
+                         "gradient_checkpointing": False, "early_stopping_patience": fit.PATIENCE,
+                         "minimum_wer_gain": fit.MIN_WER_GAIN},
+            "implementation_sha256": {"data.py": "data", "fit.py": "new-fit", "profiles.py": "profiles",
+                                      "selection.py": "selection"},
         }
 
     def legacy(self):
@@ -85,16 +87,27 @@ class ResumeReceiptTests(unittest.TestCase):
         self.assertFalse(fit._resumable(self.legacy(), turbo))
 
 
-    def test_receipts_from_earlier_equivalent_code_resume(self):
+    def test_v2_receipts_from_earlier_equivalent_code_resume(self):
         for old_data in fit.LEGACY_CODE["data.py"]:
-            for old_fit in fit.LEGACY_CODE["fit.py"]:
+            for old_fit in fit.LEGACY_CODE["fit.py"] | {fit.V2_FIT}:
                 saved = self.current()
+                saved["training"]["recipe"] = fit.V2_RECIPE
+                del saved["training"]["early_stopping_patience"], saved["training"]["minimum_wer_gain"]
+                del saved["implementation_sha256"]["selection.py"]
                 saved["implementation_sha256"].update({"data.py": old_data, "fit.py": old_fit,
                                                        "profiles.py": min(fit.LEGACY_CODE["profiles.py"])})
                 self.assertTrue(fit._resumable(saved, self.current()))
             v1 = self.legacy()
             v1["implementation_sha256"]["data.py"] = old_data
             self.assertTrue(fit._resumable(v1, self.current()))
+
+    def test_initial_v3_run_can_resume_with_current_contracts(self):
+        saved = self.current()
+        saved["implementation_sha256"].update({"data.py": min(fit.LEGACY_CODE["data.py"]),
+                                                "fit.py": fit.INITIAL_V3_FIT})
+        self.assertTrue(fit._resumable(saved, self.current()))
+        saved["implementation_sha256"]["selection.py"] = "edited-selection"
+        self.assertFalse(fit._resumable(saved, self.current()))
 
     def test_legacy_list_excludes_the_current_files(self):
         for name, digests in fit.LEGACY_CODE.items():

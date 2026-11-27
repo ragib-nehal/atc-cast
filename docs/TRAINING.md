@@ -70,12 +70,17 @@ use the [GPU training guide](GPU_TRAINING.md).
 atc-train fit --model-dir "$model_dir" --run-id whisper-uwb-01
 ```
 
-The default trains a LoRA adapter for one epoch with batch size 1, eight
-gradient accumulation batches and a learning rate of 0.0001. It evaluates
-the full validation set before and after training. The latest two checkpoints
-are retained. If interrupted after a checkpoint, run the same command with
-`--resume`. Use the same training options, data, software and device. An
-interruption before the first checkpoint requires a new run ID.
+The default trains a LoRA adapter for one epoch on tiny.en or up to three
+epochs on Turbo, with batch size 1, eight gradient accumulation batches and a
+learning rate of 0.0001. The trainer scores
+the unadapted model and evaluates the same full validation set after each epoch.
+Training stops after two consecutive epochs without a gain of at least 0.5
+percentage points in word error rate. Each evaluated epoch retains its adapter
+and transcripts. The run's final adapter comes from the epoch with the lowest
+validation WER. Two recovery checkpoints are retained. If interrupted after
+a checkpoint, run the same command with `--resume`. Use the same training
+options, data, software and device. An interruption before the first
+checkpoint requires a new run ID.
 
 A tiny.en run started with the earlier `whisper-tiny-en-uwb-lora-v1` recipe
 can also resume, because the `tiny-en` profile trains it the same way. Its
@@ -83,9 +88,10 @@ original `run.json` is kept, and `resume.json` records the code that
 finished it. That run has no `baseline_predictions.jsonl`, because the v1
 recipe did not save per-clip transcripts.
 
-Runs started before the release values moved into the manifest also
-resume. The earlier `data.py` held the same values, and the earlier
-`fit.py` differed only in how it compares receipts.
+Runs started with verified v2 code can reuse their recovery checkpoints with
+the original settings. The new selection rule uses validation measurements
+from epochs evaluated by v3. Earlier versions recorded only the baseline and
+final validation.
 
 Each run writes to `06_pipeline_runs/asr_training/<run-id>/`. The run receipt
 records the data and model checksums, software versions, device and training
@@ -102,11 +108,8 @@ the same pinned Whisper base checkpoint.
   fine-tuning. The base weights stay frozen.
 - **Optimizer and loss.** The Hugging Face trainer's default AdamW and
   Whisper's cross-entropy loss on the transcript tokens.
-- **The final adapter is kept, not the best checkpoint.** The run trains for
-  one epoch and evaluates validation only before and after training, so it
-  never selects a checkpoint by validation score. Selecting among checkpoints
-  or epochs would use validation for tuning; record it as a new recipe if
-  added.
+- **Checkpoint selection.** The v3 recipe uses validation WER to compare
+  epoch-end adapters. Keep the final holdout closed during selection.
 - **GPU memory.** The tiny.en smoke run fits on an Apple Silicon Mac. The
   Turbo profile's GPU memory need is not yet measured; record the peak from
   the first CUDA smoke run on issue #13.
