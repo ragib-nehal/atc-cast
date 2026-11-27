@@ -1,7 +1,7 @@
 # Milestone Execution Guides
 
 These files reorganize the eight milestones from
-[`docs/PROJECT_PLAN.md`](../PROJECT_PLAN.md) into smaller, actionable guides.
+[`docs/PROJECT_PLAN.md`](../../PROJECT_PLAN.md) into smaller, actionable guides.
 They do not replace or modify the original plan. If a guide conflicts with the
 PRD or project plan, the PRD controls product requirements and the project plan
 controls scheduling and phase gates.
@@ -39,10 +39,10 @@ Reduced-scope decision, if any:
 
 | Phase | Timing | Milestone guides | Minimum phase result |
 | --- | --- | --- | --- |
-| 1. Feasibility and foundation | Week 1 | [M1: source, permission, and compute](M1_SOURCE_PERMISSION_COMPUTE.md); [M2: one-clip vertical slice](M2_ONE_CLIP_VERTICAL_SLICE.md) | One permitted data path and one approved clip through the real contract |
-| 2. Trusted baseline | Week 2 | [M3: data and evaluation baseline](M3_DATA_EVALUATION_BASELINE.md); [M4: deterministic product baseline](M4_DETERMINISTIC_PRODUCT_BASELINE.md) | Versioned splits and a usable deterministic baseline in the app |
-| 3. Evidence and integrated beta | Weeks 3–4 | [M5: method and policy selection](M5_METHOD_POLICY_SELECTION.md); [M6: integrated beta](M6_INTEGRATED_BETA.md) | A frozen pipeline and a complete P0 demo flow |
-| 4. Locked evaluation and release | Weeks 5–6 | [M7: locked final evaluation](M7_LOCKED_FINAL_EVALUATION.md); [M8: demo release and handoff](M8_DEMO_RELEASE_HANDOFF.md) | Credible results, an offline-safe demo, and a reproducible handoff |
+| 1. Feasibility and foundation | Week 1 | [M1: source, permission, and compute](phase-1/M1_SOURCE_PERMISSION_COMPUTE.md); [M2: one-clip vertical slice](phase-1/M2_ONE_CLIP_VERTICAL_SLICE.md) | One permitted data path and one approved clip through the real contract |
+| 2. Trusted baseline | Week 2 | [M3: data and evaluation baseline](phase-2/M3_DATA_EVALUATION_BASELINE.md); [M4: deterministic product baseline](phase-2/M4_DETERMINISTIC_PRODUCT_BASELINE.md) | Versioned splits and a usable deterministic baseline in the app |
+| 3. Evidence and integrated beta | Weeks 3–4 | [M5: method and policy selection](phase-3/M5_METHOD_POLICY_SELECTION.md); [M6: integrated beta](phase-3/M6_INTEGRATED_BETA.md) | A frozen pipeline and a complete P0 demo flow |
+| 4. Locked evaluation and release | Weeks 5–6 | [M7: locked final evaluation](phase-4/M7_LOCKED_FINAL_EVALUATION.md); [M8: demo release and handoff](phase-4/M8_DEMO_RELEASE_HANDOFF.md) | Credible results, an offline-safe demo, and a reproducible handoff |
 
 ## Shared rules for every phase
 

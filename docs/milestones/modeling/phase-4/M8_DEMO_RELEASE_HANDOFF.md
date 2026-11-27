@@ -2,7 +2,7 @@
 
 **Phase:** 4 — Locked evaluation and release  
 **Target timing:** Week 6  
-**Original authority:** [PROJECT_PLAN.md](../PROJECT_PLAN.md#m8-demo-release-and-handoff)
+**Original authority:** [PROJECT_PLAN.md](../../../PROJECT_PLAN.md#m8-demo-release-and-handoff)
 
 ## Objective
 

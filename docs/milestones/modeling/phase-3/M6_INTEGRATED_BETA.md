@@ -2,7 +2,7 @@
 
 **Phase:** 3 — Evidence and integrated beta  
 **Target timing:** Week 4  
-**Original authority:** [PROJECT_PLAN.md](../PROJECT_PLAN.md#m6-integrated-beta-and-challenge-gate)
+**Original authority:** [PROJECT_PLAN.md](../../../PROJECT_PLAN.md#m6-integrated-beta-and-challenge-gate)
 
 ## Objective
 
