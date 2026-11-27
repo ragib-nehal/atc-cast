@@ -33,7 +33,7 @@ def main():
     fit.add_argument("--resume", action="store_true", help="Resume this run from its latest checkpoint")
     fit.add_argument("--cpu", action="store_true", help="Use the CPU even if a GPU is available")
     fit.add_argument("--precision", choices=("auto", "fp32", "bf16", "fp16"), default="auto")
-    fit.add_argument("--epochs", type=positive, default=1)
+    fit.add_argument("--epochs", type=positive, help="Epoch limit (defaults to 3 for Turbo and 1 for tiny.en)")
     fit.add_argument("--batch-size", type=positive, default=1)
     fit.add_argument("--accumulate", type=positive, default=8)
     fit.add_argument("--save-steps", type=positive, default=50)

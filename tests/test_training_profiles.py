@@ -54,8 +54,10 @@ class ResumeReceiptTests(unittest.TestCase):
         return {
             "dataset": {"trainable_pairs": 5}, "device": "mps", "runtime": {"torch": "2"},
             "training": {"recipe": fit.RECIPE, "profile": "tiny-en", "seed": 42, "precision": "fp32",
-                         "gradient_checkpointing": False},
-            "implementation_sha256": {"data.py": "data", "fit.py": "new-fit", "profiles.py": "profiles"},
+                         "gradient_checkpointing": False, "early_stopping_patience": fit.PATIENCE,
+                         "minimum_wer_gain": fit.MIN_WER_GAIN},
+            "implementation_sha256": {"data.py": "data", "fit.py": "new-fit", "profiles.py": "profiles",
+                                      "selection.py": "selection"},
         }
 
     def legacy(self):

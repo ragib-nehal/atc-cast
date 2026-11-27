@@ -67,11 +67,15 @@ use the [GPU training guide](GPU_TRAINING.md).
 atc-train fit --model-dir "$model_dir" --run-id whisper-uwb-01
 ```
 
-The default trains a LoRA adapter for one epoch with batch size 1, eight
-gradient accumulation batches and a learning rate of 0.0001. It evaluates
-the full validation set before and after training. The latest two checkpoints
-are retained. If interrupted after a checkpoint, run the same command with
-`--resume`. Use the same training options, data, software and device. An
+The default trains a LoRA adapter for up to three epochs with batch size 1,
+eight gradient accumulation batches and a learning rate of 0.0001. It scores
+the unadapted model and evaluates the same full validation set after each epoch.
+Training stops after two consecutive epochs without a gain of at least 0.5
+percentage points in word error rate. Each evaluated epoch retains its adapter
+and transcripts. The run's final adapter comes from the epoch with the lowest
+validation WER. Two recovery checkpoints are retained. If interrupted after
+a checkpoint, run the same command with `--resume`. Use the same training
+options, data, software and device. An
 interruption before the first checkpoint requires a new run ID.
 
 A tiny.en run started with the earlier `whisper-tiny-en-uwb-lora-v1` recipe

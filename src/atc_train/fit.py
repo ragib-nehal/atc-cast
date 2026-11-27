@@ -7,18 +7,22 @@ import math
 import os
 import random
 import re
+import shutil
+import tempfile
 from importlib.metadata import version
 from pathlib import Path
+from uuid import uuid4
 
 from atc_data.prepare import external_root
 from atc_input.manifest import sha256_file
 
 from .data import Pair, read_pcm, verify_release
 from .profiles import PROFILES, Profile, precision_for, verified_model
+from .selection import MIN_WER_GAIN, PATIENCE, EpochSelection
 
 LEARNING_RATE = 1e-4
 LORA = {"r": 8, "lora_alpha": 16, "lora_dropout": 0.05, "target_modules": ["q_proj", "v_proj"]}
-RECIPE = "whisper-uwb-lora-v2"
+RECIPE = "whisper-uwb-lora-v3"
 # Runs started by the v1 tiny.en recipe (fit.py at 61b420d) train identically
 # under the tiny-en profile in fp32 without gradient checkpointing.
 LEGACY_RECIPES = {"whisper-tiny-en-uwb-lora-v1": "d14a9acdd41d6969abd1eea22795c85ce385cc9b6d5ef4633a35e0c1b291c645"}
@@ -33,10 +37,12 @@ def _resumable(saved: dict, current: dict) -> bool:
     legacy_fit = LEGACY_RECIPES.get(training.get("recipe"))
     if legacy_fit is None or set(implementation) != {"data.py", "fit.py"} or implementation["fit.py"] != legacy_fit:
         return False
-    upgraded = {**saved, "implementation_sha256": {**implementation, **{
-        name: current["implementation_sha256"][name] for name in ("fit.py", "profiles.py")}}}
+    upgraded = {**saved, "implementation_sha256": {
+        **current["implementation_sha256"], "data.py": implementation["data.py"],
+    }}
     upgraded["training"] = {**training, "recipe": RECIPE, "profile": "tiny-en",
-                            "precision": "fp32", "gradient_checkpointing": False}
+                            "precision": "fp32", "gradient_checkpointing": False,
+                            "early_stopping_patience": PATIENCE, "minimum_wer_gain": MIN_WER_GAIN}
     return upgraded == current
 
 
@@ -126,16 +132,35 @@ def _evaluate(trainer, processor, pairs: list[Pair], run: Path, prefix: str) -> 
     return result.metrics
 
 
+def _save_adapter(trainer, path: Path, profile: Profile) -> None:
+    trainer.save_model(str(path))
+    adapter_config = path / "adapter_config.json"
+    portable = json.loads(adapter_config.read_text())
+    portable["base_model_name_or_path"] = profile.repo
+    _write_json(adapter_config, portable)
+
+
+def _restore_selection(folder: Path, baseline_wer: float, last_step: int) -> EpochSelection:
+    selection = EpochSelection(baseline_wer)
+    for directory in sorted(folder.glob("step-*"), key=lambda path: int(path.name[5:])):
+        step = int(directory.name[5:])
+        if step <= last_step:
+            evaluation = json.loads((directory / "metrics.json").read_text())
+            selection.observe(step, evaluation["validation_wer"])
+    return selection
+
+
 def _options(args, precision: str, checkpointing: bool) -> dict:
     return {
         "recipe": RECIPE, "profile": args.model, "smoke": args.smoke, "seed": args.seed,
-        "cpu": args.cpu, "epochs": 1 if args.smoke else args.epochs,
+        "cpu": args.cpu, "epochs": 1 if args.smoke else (args.epochs or (3 if args.model == "turbo" else 1)),
         "batch_size": 1 if args.smoke else args.batch_size,
         "accumulate": 2 if args.smoke else args.accumulate,
         "save_steps": 1 if args.smoke else args.save_steps,
         "max_steps": 2 if args.smoke else -1, "learning_rate": LEARNING_RATE,
         "generation_max_length": 96, "lora": LORA, "precision": precision,
-        "gradient_checkpointing": checkpointing,
+        "gradient_checkpointing": checkpointing, "early_stopping_patience": PATIENCE,
+        "minimum_wer_gain": MIN_WER_GAIN,
     }
 
 
@@ -145,7 +170,10 @@ def train(args) -> None:
     try:
         import torch
         from peft import LoraConfig, get_peft_model
-        from transformers import Seq2SeqTrainer, Seq2SeqTrainingArguments, WhisperForConditionalGeneration, WhisperProcessor
+        from transformers import (
+            Seq2SeqTrainer, Seq2SeqTrainingArguments, TrainerCallback,
+            WhisperForConditionalGeneration, WhisperProcessor,
+        )
         from transformers import set_seed
         from transformers.trainer_utils import get_last_checkpoint
     except ImportError as error:
@@ -180,7 +208,7 @@ def train(args) -> None:
         gradient_checkpointing=options["gradient_checkpointing"],
         gradient_checkpointing_kwargs={"use_reentrant": False} if options["gradient_checkpointing"] else None,
         save_strategy="steps", save_steps=options["save_steps"], save_total_limit=2,
-        logging_steps=1 if args.smoke else 10, logging_first_step=True,
+        logging_steps=1 if args.smoke else 10, logging_first_step=True, logging_nan_inf_filter=False,
         eval_strategy="no", predict_with_generate=True, generation_max_length=options["generation_max_length"],
         remove_unused_columns=False, label_names=["labels"], dataloader_pin_memory=False,
         report_to=[], push_to_hub=False, dataloader_num_workers=0,
@@ -192,7 +220,7 @@ def train(args) -> None:
         "base_model": profile.repo, "model_revision": profile.revision, "model_sha256": profile.checksums,
         "device": str(training_args.device),
         "implementation_sha256": {name: sha256_file(Path(__file__).with_name(name))
-                                  for name in ("data.py", "fit.py", "profiles.py")},
+                                  for name in ("data.py", "fit.py", "profiles.py", "selection.py")},
         "runtime": {name: version(name) for name in ("torch", "transformers", "peft", "accelerate", "numpy", "scipy")},
     }
     if args.resume and not run.is_dir():
@@ -238,18 +266,55 @@ def train(args) -> None:
             _write_json(baseline_path, baseline)
         else:
             baseline = json.loads(baseline_path.read_text())
-        updates = trainer.train(resume_from_checkpoint=checkpoint)
-        final = _evaluate(trainer, processor, val_set, run, "validation")
+        last_step = int(Path(checkpoint).name.split("-")[-1]) if checkpoint else 0
+        epochs = run / "epochs"
+        epochs.mkdir(mode=0o700, exist_ok=True)
+        selection = _restore_selection(epochs, baseline["baseline_wer"], last_step)
+
+        class ReviewEpoch(TrainerCallback):
+            def on_log(self, args, state, control, logs=None, **kwargs):
+                for metric in ("loss", "grad_norm"):
+                    if metric in (logs or {}) and not math.isfinite(logs[metric]):
+                        raise ValueError(f"Non-finite {metric} at optimizer step {state.global_step}")
+
+            def on_epoch_end(self, args, state, control, **kwargs):
+                step = state.global_step
+                with tempfile.TemporaryDirectory(prefix=".epoch-", dir=epochs) as temp:
+                    prepared = Path(temp) / "evaluation"
+                    prepared.mkdir(mode=0o700)
+                    final = _evaluate(trainer, processor, val_set, prepared, "validation")
+                    selection.observe(step, final["validation_wer"])
+                    _write_json(prepared / "metrics.json", {**final, "epoch": state.epoch, "step": step})
+                    _save_adapter(trainer, prepared / "adapter", profile)
+                    destination = epochs / f"step-{step}"
+                    if destination.exists():
+                        # A crash after evaluation can leave results ahead of the recovery checkpoint.
+                        destination.rename(epochs / f"interrupted-{step}-{uuid4().hex}")
+                    prepared.rename(destination)
+                control.should_save = True
+                if selection.stop:
+                    control.should_training_stop = True
+                print(json.dumps({"epoch": state.epoch, "step": step, "wer": final["validation_wer"],
+                                  "best_step": selection.best_step, "early_stop": selection.stop}), flush=True)
+                return control
+
+        trainer.add_callback(ReviewEpoch())
+        if selection.stop:
+            steps, training = last_step, {"resumed_after_early_stop": True}
+        else:
+            updates = trainer.train(resume_from_checkpoint=checkpoint)
+            steps, training = updates.global_step, updates.metrics
+        if selection.best_step is None:
+            raise ValueError("No completed validation epoch is available")
+        best = epochs / f"step-{selection.best_step}"
+        final = json.loads((best / "metrics.json").read_text())
         # Trainer may report NaN loss on some device/library combinations.
-        if not all(math.isfinite(value) for metrics in (updates.metrics, baseline, final)
+        if not all(math.isfinite(value) for metrics in (training, baseline, final)
                    for value in metrics.values() if type(value) in (float, int)):
             raise ValueError("Non-finite training or evaluation metric. Inspect the run before reusing this adapter")
-        trainer.save_model(str(run / "adapter"))
-        adapter_config = run / "adapter" / "adapter_config.json"
-        portable = json.loads(adapter_config.read_text())
-        portable["base_model_name_or_path"] = profile.repo
-        _write_json(adapter_config, portable)
-        summary = {"optimizer_steps": updates.global_step, "baseline": baseline,
-                   "training": updates.metrics, "validation": final}
+        shutil.copytree(best / "adapter", run / "adapter", dirs_exist_ok=True)
+        shutil.copyfile(best / "validation_predictions.jsonl", run / "validation_predictions.jsonl")
+        summary = {"optimizer_steps": steps, "best_step": selection.best_step, "early_stopped": selection.stop,
+                   "baseline": baseline, "training": training, "validation": final}
         _write_json(run / "metrics.json", summary)
         print(json.dumps({"run": str(run), **summary}, indent=2), flush=True)

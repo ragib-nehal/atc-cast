@@ -15,6 +15,12 @@ the [PyTorch installation guide](https://pytorch.org/get-started/locally/).
 The verified base weights are about 1.62 GB. Allow room for PyTorch, the
 audio, and two training checkpoints as well.
 
+For a Pascal GPU, choose a wheel that includes the card's architecture. The
+[PyTorch 2.7.1 CUDA 11.8 build](https://pytorch.org/get-started/previous-versions/#v271)
+is a starting point. Confirm the card can execute a small CUDA operation on
+that wheel before downloading the checkpoint or launching the smoke test.
+Start with `--precision fp32` on a TITAN X (Pascal).
+
 ```sh
 nvidia-smi
 df -h .
@@ -59,7 +65,7 @@ atc-train --pairs-dir asr fit --model turbo --model-dir "$model_dir" \
   --run-id turbo-smoke-01 --smoke
 
 atc-train --pairs-dir asr fit --model turbo --model-dir "$model_dir" \
-  --run-id turbo-uwb-01
+  --run-id turbo-uwb-01 --epochs 3
 ```
 
 The smoke test exercises baseline inference, two optimizer steps, final
@@ -68,8 +74,14 @@ starting the full run. The Turbo profile enables gradient checkpointing
 and uses BF16 when supported, with FP16 as the fallback. Set
 `--precision fp32` if diagnosing mixed-precision instability and the GPU
 has room. The initial full run uses batch size 1 and eight accumulation
-batches. Resume after an interruption by repeating the original command
-with `--resume`. The run receipt checks that the setup matches.
+batches. Evaluation runs after each epoch. Training stops after two
+consecutive epochs without a validation WER gain of at least 0.5 percentage
+points, or at the configured epoch limit. Recovery checkpoints are saved
+every 50 optimizer steps and at epoch boundaries. Every evaluated epoch
+retains its own adapter and transcripts under `epochs/`. The exported adapter
+uses the lowest validation WER. The critical-field review still determines
+whether to promote it into the app. Resume after an interruption by repeating
+the original command with `--resume`. The run receipt checks that the setup matches.
 
 ## Decide whether the model improved
 
