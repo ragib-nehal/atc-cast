@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+import { findTowers } from '../src/data/towers.js';
+import { REGIONS } from '../src/map/regions.js';
+
+const { towers } = JSON.parse(await readFile(new URL('../src/data/towers.json', import.meta.url), 'utf8'));
+
+test('the FAA snapshot has unique tower IDs and valid coordinates in every region', () => {
+  assert.ok(towers.length >= 700);
+  assert.equal(new Set(towers.map((tower) => tower.id)).size, towers.length);
+  for (const { id, name, position: [lat, lon] } of towers) {
+    assert.ok(id && name);
+    assert.ok(Number.isFinite(lat) && Math.abs(lat) <= 90);
+    assert.ok(Number.isFinite(lon) && Math.abs(lon) <= 180);
+  }
+  for (const { label, bounds: [[south, west], [north, east]] } of REGIONS) {
+    assert.ok(towers.some(({ position: [lat, lon] }) =>
+      lat >= south && lat <= north && lon >= west && lon <= east,
+    ), `No markers in the ${label} map view`);
+  }
+});
+
+test('the directory searches identifiers, names, cities and state names', () => {
+  assert.equal(findTowers(towers, '  kjfk ')[0].id, 'JFK');
+  assert.equal(findTowers(towers, 'JFK')[0].id, 'JFK');
+  assert.ok(findTowers(towers, 'kennedy international').some(({ id }) => id === 'JFK'));
+  assert.ok(findTowers(towers, 'new york').some(({ id }) => id === 'LGA'));
+  assert.ok(findTowers(towers, 'california').some(({ id }) => id === 'SFO'));
+  assert.deepEqual(findTowers(towers, 'no matching airport xyz'), []);
+});
