@@ -1,0 +1,105 @@
+"""Live feed engine: transmission detection, role rule, feed permissions, saved records. Synthetic audio only."""
+
+import array
+import json
+import math
+import tempfile
+import threading
+import unittest
+import wave
+from pathlib import Path
+
+from atc_input.live_stream import RATE, LiveFeed, Segmenter, load_feeds, phrasing_role
+
+
+def pcm(seconds: float, amplitude: float, frequency: float = 440.0) -> bytes:
+    count = int(RATE * seconds)
+    return array.array("h", (int(amplitude * math.sin(2 * math.pi * frequency * i / RATE)) for i in range(count))).tobytes()
+
+
+class SegmenterTests(unittest.TestCase):
+    def run_segmenter(self, audio: bytes):
+        starts, ends = [], []
+        segmenter = Segmenter(starts.append, lambda heard: None, ends.append)
+        segmenter.feed(audio)
+        return starts, ends
+
+    def test_a_transmission_between_quiet_stretches_is_one_segment(self):
+        starts, ends = self.run_segmenter(pcm(1.0, 60) + pcm(1.5, 6000) + pcm(1.5, 60))
+        self.assertEqual(len(starts), 1)
+        self.assertEqual(len(ends), 1)
+        seconds = len(ends[0]) / 2 / RATE
+        self.assertGreater(seconds, 1.5)
+        self.assertLess(seconds, 2.2)
+
+    def test_short_noise_bursts_are_dropped(self):
+        starts, ends = self.run_segmenter(pcm(1.0, 60) + pcm(0.15, 6000) + pcm(1.5, 60))
+        self.assertEqual(ends, [None])
+
+    def test_two_transmissions_stay_separate(self):
+        _, ends = self.run_segmenter(pcm(1.0, 60) + pcm(1.0, 6000) + pcm(1.2, 60) + pcm(1.0, 5000) + pcm(1.2, 60))
+        self.assertEqual(len([end for end in ends if end]), 2)
+
+
+class RoleRuleTests(unittest.TestCase):
+    def test_only_transmissions_that_open_with_a_callsign_count_as_the_controller(self):
+        self.assertEqual(phrasing_role("Delta 412, descend and maintain 4,000.", "faa"), "controller")
+        self.assertEqual(phrasing_role(" DAL412 turn left heading 270.", "faa"), "controller")
+        self.assertEqual(phrasing_role("Descend and maintain 4,000, Delta 412.", "faa"), "unknown")
+        self.assertEqual(phrasing_role("New York approach, Delta 412 with you.", "faa"), "unknown")
+        self.assertEqual(phrasing_role("Delta 412 descend.", "icao"), "unknown")
+
+
+class FeedTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "00_governance/permissions").mkdir(parents=True)
+        (self.root / "00_governance/permissions/ok.txt").write_text("permission evidence")
+        (self.root / "standin.wav").write_bytes(b"RIFF")
+        self.feed = {"id": "standin", "kind": "standin", "name": "Stand-in", "airport": None,
+                     "source": "standin.wav", "region": "New York area", "phraseology": "faa",
+                     "permission": "00_governance/permissions/ok.txt", "credit": "Synthetic"}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def load(self, *feeds):
+        config = self.root / "feeds.json"
+        config.write_text(json.dumps(list(feeds)))
+        return load_feeds(self.root, config)
+
+    def test_feeds_need_permission_evidence_and_a_matching_kind(self):
+        self.assertEqual(self.load(self.feed)[0]["source"], str((self.root / "standin.wav").resolve()))
+        with self.assertRaises((OSError, ValueError)):
+            self.load({**self.feed, "permission": "00_governance/permissions/missing.txt"})
+        with self.assertRaises(ValueError):
+            self.load({**self.feed, "kind": "live"})
+        with self.assertRaises(ValueError):
+            self.load({**self.feed, "source": "https://example.invalid/stream", "kind": "standin"})
+        with self.assertRaises(ValueError):
+            self.load({key: value for key, value in self.feed.items() if key != "credit"})
+
+    def test_a_transmission_is_saved_privately_with_its_raw_output(self):
+        def recognize(path):
+            with wave.open(str(path), "rb") as audio:
+                self.assertEqual(audio.getframerate(), RATE)
+            return {"text": "Delta 412, descend and maintain 4,000.",
+                    "segments": [{"avg_logprob": -0.2, "no_speech_prob": 0.01}]}
+
+        feed = LiveFeed(self.load(self.feed)[0], self.root / "06_pipeline_runs/live", recognize, threading.Lock())
+        result = feed.transcribe(pcm(1.0, 6000))
+        self.assertEqual(result["status"], "explained")
+        self.assertEqual(result["output_origin"], "standin")
+        self.assertEqual(result["role_source"], "phrasing_rule_unverified")
+        self.assertEqual(result["callsign"]["designator"], "DAL412")
+        day = result["created_at"][:10]
+        clip = feed.clip(day, result["run_id"])
+        record = json.loads(clip.with_suffix(".json").read_text())
+        self.assertEqual(record["raw_asr"]["text"], result["transcript_raw"])
+        self.assertEqual(clip.stat().st_mode & 0o777, 0o600)
+        self.assertIsNone(feed.clip(day, "../" + result["run_id"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

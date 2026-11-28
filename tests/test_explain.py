@@ -45,3 +45,29 @@ class ExplanationTests(unittest.TestCase):
                 self.assertEqual(result["status"], status)
                 self.assertIsNone(result["explanation"])
                 self.assertEqual(result["commands"], [])
+
+    def test_us_phraseology_maps_spoken_airlines_and_keeps_the_raw_callsign(self):
+        text = "Delta 412, descend and maintain 4,000."
+        result = explain(text, "controller", SPEECH, "faa")
+        self.assertEqual(result["status"], "explained")
+        self.assertEqual(result["callsign"]["raw"], "Delta 412")
+        self.assertEqual(result["callsign"]["designator"], "DAL412")
+        start, end = result["callsign"]["span"]
+        self.assertEqual(text[start:end], "Delta 412")
+        self.assertEqual(result["explanation"], "The controller tells Delta 412 to descend to 4,000 feet and stay there.")
+        command = result["commands"][0]
+        self.assertEqual((command["unit"], command["value"], command["value_raw"]), ("feet", 4000, "4,000"))
+        speedbird = explain("Speedbird 115 descend and maintain flight level 240.", "controller", SPEECH, "faa")
+        self.assertEqual(speedbird["callsign"]["designator"], "BAW115")
+
+    def test_us_phraseology_still_withholds_doubtful_values(self):
+        for text in ("Delta 412 descend and maintain 40.", "Delta 412 descend and maintain 4,050.",
+                     "Delta 412 descend and maintain 4,000, contact departure.", "Delta descend and maintain 4,000."):
+            with self.subTest(text=text):
+                result = explain(text, "controller", SPEECH, "faa")
+                self.assertNotEqual(result["status"], "explained")
+                self.assertIsNone(result["explanation"])
+
+    def test_spoken_airline_names_are_not_accepted_for_recorded_icao_clips(self):
+        self.assertNotEqual(explain("Delta 412 descend to 4,000 feet.", "controller", SPEECH)["status"], "explained")
+        self.assertEqual(explain("DAL 412 descend to 4000.", "controller", SPEECH)["status"], "uncertain")

@@ -1,0 +1,89 @@
+# ATC Plain English design
+
+The demo frontend has two views over the same components. Code lives in
+[`src/atc_input/demo_assets/`](src/atc_input/demo_assets/). Product rules come from
+[PRODUCT.md](PRODUCT.md). This file records how the interface applies them.
+
+## Views and the decision behind them
+
+| View | Job | Leads with |
+| --- | --- | --- |
+| **Live** (default, `#live`) | What is flying here, and what is being said now | The airspace map, then the channel |
+| **Recordings** (`#recordings`) | Study one recording until you understand it | The player, then the result. The map sits beside it as a locator and browser |
+
+Map-first and listening-first layouts were compared on the same DOM with the
+same three real clips. On a 1440×900 screen, map-first pushed **Play recording**
+to 945 px, below the fold. On a 390×844 phone it sat at the bottom edge, and
+the explanation was 840–890 px down the page. Listening-first kept Play on the
+first screen at both sizes and the explanation within one screen of scrolling.
+With one verified region and three clips, the map adds a click before every
+listen. **Recordings is therefore listening-first.** **Live is map-first**: there
+the map is the content, since it shows where aircraft are while the channel plays.
+
+## Color roles
+
+| Token | Hex | Role |
+| --- | --- | --- |
+| `--water` / `--land` / `--coast` / `--border` | `#e2e9ed` / `#fbfbf8` / `#b8c4cb` / `#c5ced3` | Basemap only. Quiet at world scale |
+| `--ink` / `--ink-2` | `#15212b` / `#4a5864` | Text hierarchy. Aircraft glyphs use `--ink` |
+| `--signal` / `--signal-ink` / `--signal-wash` | `#a01a5f` / `#7d1149` / `#f7e4ee` | Aeronautical-chart magenta: selection, verified coverage, playhead, on air, evidence |
+| `--focus` | `#1b58c9` | Keyboard focus only. Never used for selection |
+| `--explained`, `--uncertain`, `--unsupported` (+ `-wash`) | `#1c6644`, `#7a4f00`, `#44515c` | Result states. Always shown with an icon and the word |
+| `--error` | `#a3271b` | Failures that need an action |
+
+## Type
+
+- **Atkinson Hyperlegible Next** for all interface text. Scale `.875 / 1 / 1.1875 / 1.5 / 2 rem`.
+- **Atkinson Hyperlegible Mono** only for raw machine text, callsigns, numeric
+  values in explanations, ICAO addresses, squawks, and changing times. Use
+  tabular numerals there. Mono marks text as machine output or an exact value.
+  Do not use it for decoration.
+- Sentence case everywhere. No all-caps labels or eyebrow text.
+
+## Components
+
+| Component | Where | Rule |
+| --- | --- | --- |
+| Pill play button `.play` | Recordings player, Listen live | The one filled magenta control per view. Labels: **Play recording**, **Pause**, **Resume**, **Play again** / **Listen live**, **Stop listening** |
+| Waveform scrubber `#scrub` | Recordings | `role="slider"`. The real audio position drives the playhead. Arrows ±0.5 s, Page ±1 s, Home/End |
+| **Transcribe and explain** | Recordings | Outlined. It becomes the filled primary action after the clip has been played once |
+| State badge (`fillState`) | Both | Icon, word, and wash. The backend `reason` is shown verbatim under Uncertain and Unsupported |
+| Evidence tokens (`explanationNodes`) | Both | Only the validated callsign and the instruction are tokens. Selecting one highlights its exact `span`s in the transcript |
+| Machine transcript `.transcript` | Both | Raw text, never edited. Only leading and trailing spaces are hidden |
+| Map (`createMap`) | Both | Equal Earth projection. Starts at world view. Detail borders fade in when zoomed. Drag, wheel, pinch, + / −, **World**. Regions come only from clip `context` values that have a basemap region |
+| Aircraft glyph | Live | 20 px at every zoom, rotated to track. Hidden at world scale. Labels show when zoomed in or selected. Faded after 60 s without contact |
+| Feed picker and channel | Live | One feed at a time. The note under the title says what the feed is: live radio (with the LiveATC.net credit), a stand-in, or simulated. On air, Transcribing, and Connecting are always shown as words. Partial text shows a caret; the final result replaces it. Every saved transmission in the log has **Replay** |
+| Flight card | Live | Opens on a map click or from **Find an aircraft**. It sits above the channel. Contents: callsign, airline, then the route as ICAO codes and places joined by "to". Then the check of planned against flown, the altitude profile, reported values (missing ones show **Not reported** or **Not in reference data**), and Live ATC for this flight. Escape closes it |
+| Route on map | Live | Flown path: solid magenta. Planned remainder: dashed `--ink-2` great circle. Origin: filled magenta dot. Destination: hollow dot. Other aircraft fade to 30% while a flight is open, and the map zooms to fit the route |
+
+## Copy
+
+Direct and literal. Examples in use:
+
+- "This comes from the machine transcript below. Replay the recording to check it."
+- "No explanation is shown. Replay the recording and compare it with the transcript."
+- "Simulated live. Approved recordings are replayed on a timeline and transcribed on this computer as they play. This is not a radio feed."
+- "None linked. A transmission is linked only when it was heard live and its verified callsign exactly matches. Replayed recordings are never linked to aircraft flying now."
+- Errors say what failed and what to do next, and never apologise.
+
+## Motion
+
+Every movement answers a user action or shows real data:
+
+- **World to region zoom** (750 ms, ease-out cubic, interpolated in log space).
+  Happens on Play or when a feed or region is selected. It shows
+  where the audio comes from.
+- **Playhead and level meter** follow the real audio element.
+- **Aircraft** move by dead reckoning from reported speed and track, capped at
+  45 s. When a new position arrives, a glyph blends to it over 1.5 s.
+- **Partial transcript caret** blinks while the channel is on air.
+- With `prefers-reduced-motion`, zooms jump, aircraft stay at their reported
+  positions (and the status line says so), and pulses become static rings. The
+  information shown is the same.
+
+## Layout
+
+- The content column is at most 82 rem wide, with 1–2.5 rem side gutters. The phone breakpoint is 760 px.
+- Phone, Recordings: a world locator strip with **Change recording**, then the player, then the result.
+- Phone, Live: a 46 vh map with controls inside it, then the channel, aircraft card, and log.
+- Surfaces are plain white panels with a 0.75 rem radius and no shadows. Lines separate related items. Space alone groups everything else.

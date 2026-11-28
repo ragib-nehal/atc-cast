@@ -1,0 +1,250 @@
+"""Simulated live channel, OpenSky adapter, and demo web routes. Synthetic files and fake HTTP only."""
+
+import io
+import json
+import tempfile
+from pathlib import Path
+import threading
+import unittest
+import wave
+from email.message import Message
+from http.client import HTTPConnection
+from urllib.error import HTTPError
+
+from atc_input.app import RecordingDemo
+from atc_input.flight import StandingData
+from atc_input.live import LiveChannel, OpenSkyFeed, normalize_callsign, parse_states
+from atc_input.web import ASSETS, DemoServer
+from intake_fixture import IntakeCase
+
+MANIFEST = "04_splits/v0.1/development.jsonl"
+
+
+def state_row(**overrides):
+    row = ["4b1801", "CSA827  ", "Czech Republic", 1000, 1001, 14.4, 50.1, 3657.6, False, 200.0,
+           90.0, -5.0, None, 3700.0, "2345", False, 0, 4]
+    fields = ["icao24", "callsign", "origin_country", "time_position", "last_contact", "longitude",
+              "latitude", "baro_altitude", "on_ground", "velocity", "true_track", "vertical_rate"]
+    for name, value in overrides.items():
+        row[fields.index(name)] = value
+    return row
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
+class OpenSkyTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 1000.0
+        self.requests = []
+
+    def opener(self, payload=None, error=None):
+        def open_(request, timeout):
+            self.requests.append(request)
+            if error:
+                raise error
+            return FakeResponse(json.dumps(payload).encode())
+        return open_
+
+    def test_states_keep_reported_values_and_drop_rows_without_a_position(self):
+        aircraft = parse_states([state_row(), state_row(longitude=None), state_row(callsign=None, velocity=None)])
+        self.assertEqual(len(aircraft), 2)
+        self.assertEqual(aircraft[0]["callsign"], "CSA827")
+        self.assertEqual(aircraft[0]["position_source"], "ADS-B")
+        self.assertIsNone(aircraft[1]["callsign"])
+        self.assertIsNone(aircraft[1]["velocity_ms"])
+
+    def test_spoken_and_broadcast_callsigns_match_only_when_identical(self):
+        self.assertEqual(normalize_callsign("CSA 827"), normalize_callsign("CSA827  "))
+        self.assertNotEqual(normalize_callsign("CSA 827"), normalize_callsign("CSI 827"))
+        self.assertIsNone(normalize_callsign("   "))
+
+    def test_anonymous_feed_polls_one_region_box_no_faster_than_its_interval(self):
+        feed = OpenSkyFeed("Czech airspace", opener=self.opener({"time": 1, "states": [state_row()]}),
+                           clock=lambda: self.now)
+        first = feed.snapshot()
+        self.now += 5
+        second = feed.snapshot()
+        self.assertEqual(len(self.requests), 1)
+        self.assertEqual(first["status"], "ok")
+        self.assertEqual(second["aircraft"], first["aircraft"])
+        self.assertNotIn("Authorization", self.requests[0].headers)
+        self.assertIn("lamin=48.5", self.requests[0].full_url)
+        self.assertEqual(feed.interval, 30.0)
+
+    def test_rate_limit_waits_for_the_server_and_keeps_the_last_positions(self):
+        feed = OpenSkyFeed("Czech airspace", opener=self.opener({"time": 1, "states": [state_row()]}),
+                           clock=lambda: self.now)
+        feed.snapshot()
+        headers = Message()
+        headers["X-Rate-Limit-Retry-After-Seconds"] = "600"
+        feed.opener = self.opener(error=HTTPError("u", 429, "Too Many Requests", headers, None))
+        self.now += 31
+        limited = feed.snapshot()
+        self.now += 60
+        feed.snapshot()
+        self.assertEqual(limited["status"], "rate_limited")
+        self.assertEqual(len(limited["aircraft"]), 1)
+        self.assertEqual(len(self.requests), 2)
+
+    def test_track_is_fetched_on_request_cached_and_keeps_reported_points(self):
+        payload = {"icao24": "4b1801", "callsign": "CSA827  ", "startTime": 900, "endTime": 1000,
+                   "path": [[900, 50.1, 14.26, 0, 240, True], [960, 50.2, 14.0, None, 250, False], [990, None, 14.0, 900, 250, False]]}
+        feed = OpenSkyFeed("Czech airspace", opener=self.opener(payload), clock=lambda: self.now)
+        track = feed.track("4b1801")
+        feed.track("4b1801")
+        self.assertEqual(len(self.requests), 1)
+        self.assertIn("icao24=4b1801", self.requests[0].full_url)
+        self.assertEqual(track["callsign"], "CSA827")
+        self.assertEqual(len(track["path"]), 2)
+        self.assertIsNone(track["path"][1]["baro_altitude_m"])
+
+    def test_missing_track_is_reported_not_invented(self):
+        feed = OpenSkyFeed("Czech airspace", opener=self.opener(error=HTTPError("u", 404, "Not Found", Message(), None)),
+                           clock=lambda: self.now)
+        self.assertEqual(feed.track("4b1801"), {"status": "not_found"})
+
+    def test_unknown_region_is_refused(self):
+        with self.assertRaises(ValueError):
+            OpenSkyFeed("Somewhere unmapped")
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\ufeff" + text, encoding="utf-8")
+
+
+class StandingDataTests(unittest.TestCase):
+    """Synthetic rows in the Virtual Radar Server standing-data layout."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        write(root / "routes/schema-01/W/WZZ-all.csv",
+              "Callsign,Code,Number,AirlineCode,AirportCodes\nWZZ86JJ,WZZ,86JJ,WZZ,LPPR-EPKT\nWZZ7,WZZ,7,WZZ,LKPR-XXXX\n")
+        write(root / "airports/schema-01/L/LP.csv",
+              "Code,Name,ICAO,IATA,Location,CountryISO2,Latitude,Longitude,AltitudeFeet\n"
+              "LPPR,Porto Airport,LPPR,OPO,Porto,PT,41.2481,-8.68139,228\n")
+        write(root / "airports/schema-01/E/EP.csv",
+              "Code,Name,ICAO,IATA,Location,CountryISO2,Latitude,Longitude,AltitudeFeet\n"
+              "EPKT,Katowice Airport,EPKT,KTW,Katowice,PL,50.4743,19.08,995\n")
+        write(root / "airlines/schema-01/W.csv",
+              "Code,Name,ICAO,IATA,PositioningFlightPattern,CharterFlightPattern\nWZZ,Wizz Air,WZZ,W6,,\n")
+        write(root / "aircraft/schema-01/4/47/471.csv",
+              "ICAO,Registration,ModelICAO,Manufacturer,Model,ManufacturerAndModel,IsPrivateOperator,Operator,"
+              "AirlineCode,SerialNumber,YearBuilt\n471F5C,HA-TST,A320,Airbus,A320,Airbus A320,0,Wizz Air,WZZ,1,2019\n")
+        self.data = StandingData(root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_callsigns_normalise_as_the_repository_documents(self):
+        self.assertEqual(self.data.normalize("WZZ86JJ  "), "WZZ86JJ")
+        self.assertEqual(self.data.normalize("W686JJ"), "WZZ86JJ")
+        self.assertEqual(self.data.normalize("WZZ007"), "WZZ7")
+        self.assertIsNone(self.data.normalize("00000000"))
+        self.assertIsNone(self.data.normalize(None))
+
+    def test_route_airline_and_airframe_come_only_from_matching_rows(self):
+        found = self.data.lookup("471f5c", "WZZ86JJ")
+        self.assertEqual([stop["code"] for stop in found["route"]["airports"]], ["LPPR", "EPKT"])
+        self.assertEqual(found["route"]["airports"][0]["location"], "Porto")
+        self.assertEqual(found["route"]["airline"]["name"], "Wizz Air")
+        self.assertEqual(found["aircraft"]["registration"], "HA-TST")
+        self.assertIsNone(self.data.route("WZZ999"))
+        self.assertIsNone(self.data.aircraft("abcdef"))
+
+    def test_unknown_airports_keep_their_code_without_a_position(self):
+        stops = self.data.route("WZZ7")["airports"]
+        self.assertEqual(stops[1], {"code": "XXXX"})
+
+
+class LiveChannelTests(IntakeCase):
+    def setUp(self):
+        super().setUp()
+        self.build()
+        self.heard_frames = []
+
+        def recognize(path):
+            with wave.open(str(path), "rb") as audio:
+                self.heard_frames.append(audio.getnframes())
+            return {"text": "DAL 412 descend to 4,000 feet.",
+                    "segments": [{"avg_logprob": -0.2, "no_speech_prob": 0.01}]}
+
+        self.demo = RecordingDemo(self.root, MANIFEST, recognize)
+        self.clock = 0.0
+
+    def sleep(self, seconds):
+        self.clock += seconds
+
+    def test_partial_transcribes_only_the_audio_heard_so_far(self):
+        channel = LiveChannel(self.demo)
+        row = next(iter(self.demo.clips.values()))
+        self.assertEqual(channel.partial(row, 0.05), "DAL 412 descend to 4,000 feet.")
+        self.assertEqual(self.heard_frames, [400])
+
+    def test_transmission_is_labeled_simulated_and_ends_with_the_saved_result(self):
+        channel = LiveChannel(self.demo, clock=lambda: self.clock, sleep=self.sleep)
+        events = []
+        channel._publish = events.append
+        clip_id = next(iter(self.demo.clips))
+        channel.transmit(clip_id)
+        self.assertEqual([event["type"] for event in events], ["start", "final"])
+        self.assertEqual(events[0]["origin"], "simulated_live")
+        final = events[-1]
+        self.assertEqual(final["origin"], "simulated_live")
+        self.assertEqual(final["result"]["status"], "explained")
+        self.assertTrue((self.demo.run_dir / f"{final['result']['run_id']}.json").exists())
+
+
+class WebRouteTests(IntakeCase):
+    def setUp(self):
+        super().setUp()
+        self.build()
+        demo = RecordingDemo(self.root, MANIFEST, lambda path: {"text": "", "segments": []})
+        self.server = DemoServer(("127.0.0.1", 0), demo)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_port
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        super().tearDown()
+
+    def get(self, path):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("GET", path, headers={"Host": f"127.0.0.1:{self.port}"})
+        response = connection.getresponse()
+        body = response.read()
+        connection.close()
+        return response, body
+
+    def test_every_asset_is_served_same_origin_with_the_content_policy(self):
+        for path in ASSETS:
+            response, body = self.get(path)
+            self.assertEqual(response.status, 200, path)
+            self.assertTrue(body, path)
+            self.assertEqual(response.getheader("Content-Security-Policy"),
+                             "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+
+    def test_aircraft_positions_are_off_unless_enabled(self):
+        response, body = self.get("/api/aircraft")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(body), {"status": "disabled", "aircraft": []})
+
+    def test_flight_details_need_an_aircraft_in_the_position_feed(self):
+        self.assertEqual(self.get("/api/flight/4b1801")[0].status, 404)
+        self.assertEqual(self.get("/api/flight/NOT-HEX")[0].status, 404)
+
+    def test_unknown_paths_stay_closed(self):
+        for path in ("/fonts/OFL.txt", "/demo_assets/app.js", "/../pyproject.toml"):
+            self.assertEqual(self.get(path)[0].status, 404, path)
+
+
+if __name__ == "__main__":
+    unittest.main()

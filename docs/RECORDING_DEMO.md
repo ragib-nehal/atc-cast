@@ -41,6 +41,56 @@ measure model accuracy.
 | `clip_995d08393022b98d172e43ff` | Uncertain. The machine transcription of the heading instruction is incomplete. |
 | `clip_c8d562e45a8b9657b6d6f273` | Unsupported. The clip contains a direct-to instruction outside the demo grammar. |
 
+## Views
+
+The app opens on **Live** with the world map and a simulated channel.
+**Listen live** focuses the recording region and replays the approved clips on a
+timeline. While each clip plays, the local model transcribes the audio heard
+so far and the page shows the partial transcript. Each transmission then ends
+with the normal saved result. Partial transcripts are not saved or explained.
+**Recordings** has the single-clip player described above. The design rules
+are in [DESIGN.md](../DESIGN.md).
+
+Aircraft positions are off by default. To show OpenSky Network positions for
+the region, set `ATC_OPENSKY=1` in `.env`, or pass `--opensky` to `atc-demo`.
+The server then requests one bounding box from OpenSky and keeps the result in
+memory only. It polls every 30 s anonymously, or every 10 s when
+`OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` hold OAuth2 client credentials.
+Read and keep OpenSky's terms before you enable this. A transmission is linked
+to an aircraft only when it was heard live and its verified callsign exactly
+matches. Replayed recordings are never linked.
+
+Select an aircraft on the map, or in **Find an aircraft**, to open its flight.
+The map zooms to fit the route. It shows the path flown since takeoff from
+OpenSky's track endpoint, a dashed line from the aircraft to its planned
+destination, and the planned airports. The card shows the airline and
+aircraft type when known, an altitude profile, and whether the flown track
+starts at the planned origin. Planned routes come from a local, pinned clone
+of [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data)
+(CC0). Clone it into `$ATC_DATA_ROOT/01_source_downloads/vrs_standing_data`,
+or pass `--standing-data`. Without it, the card shows only the flown track.
+
+### Live feeds
+
+Live feeds are listed in a private file,
+`$ATC_DATA_ROOT/00_governance/live_feeds.json` (or pass `--live-feeds`). It is
+never committed. [`data/samples/live_feeds.example.json`](../data/samples/live_feeds.example.json)
+shows the format. Each feed must name its permission evidence; a feed without
+it is refused. `kind` is `live` for a stream URL and `standin` for a local
+file. Only `live` transmissions can be linked to aircraft. NYC feeds use
+`"phraseology": "faa"` and `"region": "New York area"`.
+
+Choose the feed in the Live view and press **Listen live**. The server opens
+one ffmpeg connection to the source, splits the audio into transmissions, and
+transcribes and explains each one on this computer. Each transmission's clip
+and record, including the raw model output, are saved under
+`06_pipeline_runs/live/<feed>/<date>/`. The audio is relayed only to the
+browser on this machine. The connection closes 60 s after the last listener
+leaves.
+
+To rebuild the basemap, download the two Natural Earth files listed in
+`scripts/build_basemap.py` and run `python3 scripts/build_basemap.py <dir>`.
+
 ## Scope and outputs
 
 The first rules cover one controller instruction using a compact, uppercase

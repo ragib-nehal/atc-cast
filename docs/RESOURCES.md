@@ -146,6 +146,58 @@ These services change. Recheck official terms, pricing, quotas, model availabili
 - Training an ASR model from scratch. LoRA fine-tuning of a pinned pretrained Whisper checkpoint is an optional ASR experiment (see [PROJECT_PLAN.md](PROJECT_PLAN.md), November 26 scope decision); the MVP does not depend on it.
 - A large newly recorded radio corpus.
 - A generative model for explanations.
-- Live feeds, arbitrary uploads, or continuous streaming.
+- Live feeds, arbitrary uploads, or continuous streaming. A simulated-live prototype that replays approved clips is under review; see section 8.
 - Paid cloud infrastructure.
 - A public URL before the local/private demo and redistribution review pass.
+
+## 8. Live-mode and frontend resources (verified November 27, 2026)
+
+These support the live-mode prototype proposal in
+[PROJECT_PLAN.md](PROJECT_PLAN.md). Each entry gives the current decision. Terms
+change, so check them again before relying on any entry.
+
+### Bundled with the demo frontend
+
+| Resource | Use | Terms | Decision |
+| --- | --- | --- | --- |
+| [Natural Earth v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson) 1:110m land, 1:50m admin-0 countries | World basemap. Built by `scripts/build_basemap.py` into `demo_assets/world.json` | Public domain | **In use.** Credited in the app footer |
+| [Atkinson Hyperlegible Next and Mono](https://github.com/googlefonts/atkinson-hyperlegible-next) | Interface text. The mono face sets callsigns, values, and raw machine text, and distinguishes 0/O and 1/l/I | SIL OFL 1.1, licences in `demo_assets/fonts/` | **In use.** Latin subset, WOFF2, served same-origin |
+
+### Aircraft positions
+
+| Resource | What it offers | Terms found | Decision |
+| --- | --- | --- | --- |
+| [OpenSky Network REST API](https://openskynetwork.github.io/opensky-api/rest.html) | `/states/all` for a bounding box. Anonymous: 400 credits a day at 10 s resolution. OAuth2 client credentials: 4,000 credits a day at 5 s resolution. A box under 25 sq° costs 1 credit | Free for research and non-commercial use according to secondary sources. The [terms page](https://opensky-network.org/about/terms-of-use) returned 403 to automated access | **Prototype source, opt-in.** The team keeps a copy of the accepted terms |
+| [adsb.fi open data](https://github.com/adsbfi/opendata) | Free community ADS-B API, about 1 request/s | Personal, non-commercial use only. No resale or sublicensing. Attribution with a link | Candidate alternative |
+| [adsb.lol](https://github.com/adsblol) | Community ADS-B API and history | Data described as ODbL, API code BSD-3-Clause. An API key may become required | Candidate alternative. Check the current terms first |
+| [airplanes.live](https://airplanes.live/) | Free community ADS-B API, about 1 request/s | Not verified | Not reviewed |
+| Team ADS-B receiver (readsb, dump1090, tar1090) | Local positions with no third-party terms | Hardware and local law | Candidate for an independent live setup |
+| Flightradar24, FlightAware | Commercial flight tracking | Terms forbid scraping, and API access is commercial | **Not used** |
+
+### Routes, airlines, and airframes
+
+| Resource | What it offers | Terms found | Decision |
+| --- | --- | --- | --- |
+| [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data), commit `bd5f5d5a` | Planned routes per callsign, airports, airlines, and about 17,800 airframes | CC0 1.0 | **In use.** A local pinned clone under `01_source_downloads/vrs_standing_data` in the data root. Not committed. Routes are planned per callsign and can be stale, so the app compares them with the flown track |
+| OpenSky `/tracks/all` | The flown path of the aircraft's current flight. Worked anonymously on 2026-11-27 | Same as OpenSky above. The endpoint is documented as experimental | **In use, opt-in.** Fetched only when a flight is opened, cached for 2 min |
+| [adsbdb](https://github.com/mrjackwills/adsbdb) | Route and airframe lookup API | Its README says the route data "may not be copied, published, or incorporated into other databases without the explicit permission of David J Taylor" | **Not used** |
+
+### Live ATC audio
+
+| Resource | What it offers | Terms found | Decision |
+| --- | --- | --- | --- |
+| [LiveATC.net](https://www.liveatc.net/legal/) NYC feeds (JFK, LGA, EWR: tower, approach, departure, ground, and related) | Live streams from volunteer receivers | Written permission received on 2026-11-27 and kept in `00_governance/permissions/`. It covers direct connection, automated transcription, local processing, and keeping short clips and transcripts. Conditions: credit LiveATC.net, no rebroadcast or public redistribution, non-commercial use only, no excessive connections | **Approved for NYC with conditions.** Stream URLs are pending: the stream servers challenge automated clients, so LiveATC must supply the URLs and an access method. All other LiveATC feeds stay blocked |
+| [RTLSDR-Airband](https://github.com/szpajder/RTLSDR-Airband) | Open-source multichannel AM airband receiver for RTL-SDR and other SDRs, with Icecast or file output | Software is open source. Recording and transcribing radio depends on local law | **Candidate** for a team-run live feed after a legal check |
+| [ATCO2 one-hour test set](https://www.atco2.org/data) | Free real ATC audio with transcripts | Research use. The full corpus is paid through ELDA | Existing candidate. It could also drive the simulated channel |
+
+### On-device streaming speech recognition
+
+| Resource | Notes | Decision |
+| --- | --- | --- |
+| mlx-whisper (in use) | The prototype re-transcribes the audio heard so far about once a second with the pinned large-v3-turbo-4bit model. This is simple and reuses the verified model, but costs one model pass per update | **In use** for the prototype |
+| [WhisperLiveKit](https://github.com/QuentinFuxa/WhisperLiveKit) | Self-hosted streaming server with LocalAgreement, Silero VAD, and an MLX backend | Candidate for continuous audio |
+| [whisper.cpp stream example](https://github.com/ggml-org/whisper.cpp) | C/C++ streaming with Core ML encoder and VAD | Candidate if moving off Python |
+| [WhisperKit](https://github.com/argmaxinc/WhisperKit) | On-device streaming for Apple platforms | Candidate for a native app |
+
+Performance figures quoted in these projects' READMEs have not been measured
+by this project.

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "kjfk-twr",
+    "kind": "live",
+    "name": "JFK Tower",
+    "airport": "KJFK",
+    "airports": ["KJFK"],
+    "frequencies": [],
+    "source": "<stream URL provided by LiveATC>",
+    "region": "New York area",
+    "phraseology": "faa",
+    "permission": "00_governance/permissions/liveatc_nyc_2026-11-27.txt",
+    "credit": "LiveATC.net"
+  },
+  {
+    "id": "ny-app",
+    "kind": "live",
+    "name": "New York Approach",
+    "airport": null,
+    "airports": ["KJFK", "KLGA", "KEWR"],
+    "frequencies": [],
+    "source": "<stream URL provided by LiveATC>",
+    "region": "New York area",
+    "phraseology": "faa",
+    "permission": "00_governance/permissions/liveatc_nyc_2026-11-27.txt",
+    "credit": "LiveATC.net"
+  },
+  {
+    "id": "standin",
+    "kind": "standin",
+    "name": "Stand-in feed: approved UWB-ATCC recordings",
+    "airport": null,
+    "airports": [],
+    "frequencies": [],
+    "source": "02_working/live_standin/standin.wav",
+    "region": "Czech airspace",
+    "phraseology": "icao",
+    "permission": "00_governance/permissions/uwb_atcc.json",
+    "credit": "UWB-ATCC (CC BY-NC-SA 4.0)"
+  }
+]
