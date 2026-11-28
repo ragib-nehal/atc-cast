@@ -87,3 +87,37 @@ Every movement answers a user action or shows real data:
 - Phone, Recordings: a world locator strip with **Change recording**, then the player, then the result.
 - Phone, Live: a 46 vh map with controls inside it, then the channel, aircraft card, and log.
 - Surfaces are plain white panels with a 0.75 rem radius and no shadows. Lines separate related items. Space alone groups everything else.
+
+## ATCCast Recordings
+
+The [React prototype](src/frontend/flightradar_test/README.md) keeps the player
+and result first. The [recording player](src/frontend/flightradar_test/src/recordings/RecordingPlayer.jsx)
+uses **Play recording** as the filled action and drives its seek control from the
+audio element. The [result](src/frontend/flightradar_test/src/recordings/RecordingResult.jsx)
+keeps the backend reason visible. **Read transcript** and **Run details** each
+open in one action. Selecting a callsign or value opens the transcript and
+highlights its source span. The world map and accessible clip list sit alongside
+the player on desktop. On phones, **Change recording** jumps to them below the result.
+
+| Role | ATCCast treatment |
+| --- | --- |
+| Basemap | Slate water and land. Borders become visible on zoom. Regions come from supported manifest contexts |
+| Text, values, and time | System sans for interface labels, monospace for raw transcript and identifiers, tabular numerals for playback time |
+| Selection and focus | Blue for selection and evidence. Amber for keyboard focus |
+| Result state | Green, amber, and slate pair with explicit Explained, Uncertain, and Unsupported labels |
+| Spacing and motion | A divider separates results from playback. The responsive column gap is 24–64 px. Map zoom replaces animation with a direct view change when reduced motion is requested |
+
+Both React layouts used the same synthetic test clips and Python endpoints.
+Measurements are pixels from the top of the page after the explained result
+was shown, rounded to the nearest pixel.
+
+| Viewport | Layout | Play recording | Explained result |
+| --- | --- | ---: | ---: |
+| 1440 × 900 | Listening first | 305 | 483 |
+| 1440 × 900 | Map first | 1062 | 1240 |
+| 390 × 844 | Listening first | 228 | 406 |
+| 390 × 844 | Map first | 804 | 982 |
+
+Listening first keeps playback and the result within the first screen at both sizes.
+The React comparison used synthetic recordings. The real-clip comparison above
+was done in the Python frontend.

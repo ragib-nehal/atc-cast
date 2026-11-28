@@ -9,7 +9,35 @@ npm run dev
 ```
 
 `npm run build` creates the static bundle. `npm test` checks the bundled
-tower coverage and search. The app bundles the FAA tower data and loads
+tower coverage, search, and transcript evidence.
+
+## Recordings
+
+Start the [local Python recording demo](../../../docs/RECORDING_DEMO.md) with
+`./scripts/dev demo --port 8770` from the repository root, then start Vite.
+`ATC_RECORDING_PORT` can select a different Python server port. Vite forwards
+the recorded clip list, WAV requests, and transcription requests on loopback.
+It uses the Python demo's approved manifest and pinned local recognizer.
+
+ATCCast opens on **Recordings**. Playback and results lead, with the world map
+and recording list alongside on desktop and below on phones. This carries
+forward the [listening-first comparison](../../../DESIGN.md) from the Python demo.
+The world map uses the demo's bundled Natural Earth asset and shows only regions
+recognized from the returned clip contexts. The **U.S. towers** view remains
+available in the top navigation.
+
+For handoff review, use the three approved clips listed in the local demo guide.
+Append `?layout=map-first` to the Vite dev URL to compare the same clips in
+map-first order. The [design comparison](../../../DESIGN.md#atccast-recordings) records
+the choice and review measurements.
+In the explained result, select the callsign and instruction value to check their
+highlighted transcript spans. The uncertain and unsupported results should
+show the backend's reason with the raw transcript available for inspection.
+Check keyboard playback, seeking and recording selection at phone width.
+
+## U.S. towers
+
+The app bundles the FAA tower data and loads
 [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/)
 in the browser, so the basemap requires internet access.
 

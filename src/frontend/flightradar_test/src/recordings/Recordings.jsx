@@ -1,0 +1,159 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
+import { RecordingPlayer } from './RecordingPlayer.jsx';
+import { RecordingResult } from './RecordingResult.jsx';
+import './recordings.css';
+
+const roles = { controller: 'Controller', pilot: 'Pilot', mixed: 'Mixed speakers', other: 'Other speaker', unknown: 'Unknown speaker' };
+const mapFirst = import.meta.env.DEV && new URLSearchParams(location.search).get('layout') === 'map-first';
+
+async function requestJson(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error('Recording service unavailable');
+  return response.json();
+}
+
+export default function Recordings() {
+  const [clips, setClips] = useState(null);
+  const [catalogError, setCatalogError] = useState(false);
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
+  const [selectedId, setSelectedId] = useState(null);
+  const [mapFocus, setMapFocus] = useState(null);
+  const [results, setResults] = useState({});
+  const [job, setJob] = useState(null);
+  const [failedId, setFailedId] = useState(null);
+  const request = useRef(null);
+  const playerSection = useRef(null);
+  const browseSection = useRef(null);
+  const selected = clips?.find((clip) => clip.clip_id === selectedId) ?? clips?.[0];
+  const selectedRegion = selected ? recordingRegion(selected) : null;
+  const sourceContext = selected?.context.split(';').slice(1).join(';').trim();
+  const selectedNumber = selected ? clips.indexOf(selected) + 1 : null;
+  const result = selected && results[selected.clip_id];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setCatalogError(false);
+    requestJson('/api/clips', { signal: controller.signal })
+      .then((rows) => {
+        if (!Array.isArray(rows)) throw new Error('Invalid clip list');
+        if (!controller.signal.aborted) setClips(rows);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalogError(true);
+      });
+    return () => controller.abort();
+  }, [catalogAttempt]);
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  const regionCounts = useMemo(() => {
+    const counts = new Map();
+    for (const clip of clips ?? []) {
+      const region = recordingRegion(clip);
+      counts.set(region, (counts.get(region) ?? 0) + 1);
+    }
+    return counts;
+  }, [clips]);
+
+  function selectClip(clip) {
+    setSelectedId(clip.clip_id);
+    setMapFocus(null);
+    playerSection.current?.focus();
+  }
+
+  const selectRegion = useCallback((region) => {
+    const first = clips?.find((clip) => recordingRegion(clip) === region);
+    if (first) setSelectedId((current) => clips.some((clip) =>
+      clip.clip_id === current && recordingRegion(clip) === region) ? current : first.clip_id);
+    // Keep focus on the activated map region. The adjacent list offers the same recordings.
+  }, [clips]);
+
+  async function transcribe() {
+    if (!selected || request.current) return;
+    const clipId = selected.clip_id;
+    const controller = new AbortController();
+    request.current = controller;
+    setJob(clipId);
+    setFailedId(null);
+    try {
+      const output = await requestJson(`/api/clips/${encodeURIComponent(clipId)}/process`, {
+        method: 'POST',
+        signal: controller.signal,
+      });
+      if (output.clip?.clip_id !== clipId || !['explained', 'uncertain', 'unsupported'].includes(output.status)) {
+        throw new Error('Invalid recording result');
+      }
+      if (!controller.signal.aborted) setResults((current) => ({ ...current, [clipId]: output }));
+    } catch {
+      if (!controller.signal.aborted) setFailedId(clipId);
+    } finally {
+      if (!controller.signal.aborted) setJob(null);
+      request.current = null;
+    }
+  }
+
+  const player = (
+    <section className="listen-panel" ref={playerSection} tabIndex={-1} aria-labelledby="recordings-title">
+      <h1 id="recordings-title">ATC recordings</h1>
+      {!clips && !catalogError && <p role="status">Loading approved recordings…</p>}
+      {catalogError && (
+        <div className="recordings-empty">
+          <p role="alert">The recording service is unavailable. Start the local ATC demo, then try again.</p>
+          <button type="button" className="recording-action" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
+        </div>
+      )}
+      {clips?.length === 0 && <p role="status">There are no approved recordings in this demo manifest.</p>}
+      {selected && (
+        <>
+          <div className="recording-context">
+            <p>Recording {selectedNumber} · {selectedRegion}</p>
+            <p>{roles[selected.speaker_role] ?? roles.unknown}{selected.role_source === 'curated' && ' · Curated speaker role'}</p>
+            {sourceContext && <p>{sourceContext}</p>}
+          </div>
+          <RecordingPlayer key={selected.clip_id} clip={selected} onListen={() => setMapFocus({ region: selectedRegion })} />
+          <button className="recording-action" type="button" disabled={job !== null} onClick={transcribe}>
+            {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
+          </button>
+          <a className="change-recording" href="#browse-recordings" onClick={(event) => {
+            event.preventDefault();
+            browseSection.current.focus({ preventScroll: true });
+            browseSection.current.scrollIntoView({ block: 'start' });
+          }}>Change recording</a>
+          <p className="sr-only" aria-live="polite">
+            {job === selected.clip_id ? 'Transcribing recording.' : result && !job ? `Result: ${result.status}.` : ''}
+          </p>
+          {job && job !== selected.clip_id && <p className="recording-feedback" role="status">Another recording is being transcribed.</p>}
+          {failedId === selected.clip_id && <p className="recording-error" role="alert">Transcription failed. Try again or choose another recording.</p>}
+          {result && <RecordingResult key={result.run_id} result={result} />}
+        </>
+      )}
+    </section>
+  );
+  const browser = (
+    <aside className="recordings-browser" id="browse-recordings" ref={browseSection} tabIndex={-1} aria-labelledby="browse-recordings-title">
+      <h2 id="browse-recordings-title">Browse recordings</h2>
+      <RecordingMap regions={regionCounts} selectedRegion={selectedRegion} focus={mapFocus} onRegion={selectRegion} />
+      {Boolean(clips?.length) && (
+        <ul className="recording-list">
+          {clips.map((clip, index) => (
+            <li key={clip.clip_id}>
+              <button type="button" aria-current={selected?.clip_id === clip.clip_id ? 'true' : undefined} onClick={() => selectClip(clip)}>
+                <span><strong>Recording {index + 1}</strong><small>{recordingRegion(clip)}</small></span>
+                <span className="recording-duration">{clip.duration_s.toFixed(1)} s</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
+  );
+  return (
+    <main className="recordings">
+      <div className={mapFirst ? 'recordings-layout map-first' : 'recordings-layout'}>
+        {mapFirst ? <>{browser}{player}</> : <>{player}{browser}</>}
+      </div>
+    </main>
+  );
+}
