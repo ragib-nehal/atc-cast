@@ -74,6 +74,9 @@ with `--resume`. The run receipt checks that the setup matches.
 
 ## Decide whether the model improved
 
+See the [completed UWB-ATCC v0.1 validation report](../reports/whisper-turbo-uwb-v0.1.md)
+for the first full Turbo run and its critical-field comparison.
+
 Use `metrics.json` for word error rate on the same validation set. Join
 `baseline_predictions.jsonl` and `validation_predictions.jsonl` by
 `clip_id` to inspect both outputs alongside the source transcript. Check
