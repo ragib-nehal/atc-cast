@@ -1,0 +1,379 @@
+"""Live ATC feeds: one upstream connection per feed, split into transmissions, transcribed locally.
+
+A feed is configured in a private JSON file inside the data root (see
+`load_feeds`). Every feed names a permission file that must exist; without it
+the feed is refused. ffmpeg opens the source once and writes two outputs:
+16 kHz PCM for transmission detection and MP3 for the operator's own browser on
+the loopback server. Nothing is rebroadcast beyond this machine.
+
+The feed starts when the first listener connects and stops a minute after the
+last one leaves, so the upstream service sees no idle connections.
+"""
+
+import array
+import json
+import math
+import os
+import queue
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+import wave
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+from atc_contracts import resolve_file, sha256_file
+
+from .explain import CALLSIGN, SPOKEN_CALLSIGN, explain
+from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
+
+RATE = 16000
+FRAME = 320  # 20 ms of 16-bit mono samples
+IDLE_STOP_S = 60.0
+PARTIAL_EVERY_S = 1.2
+USER_AGENT = "ATC-Plain-English/0.1 (non-commercial student research; LiveATC permission on file)"
+FEED_ID = re.compile(r"[a-z0-9][a-z0-9_-]{1,40}")
+
+
+def load_feeds(root: Path, config: Path) -> list[dict]:
+    """Read the private feed list. Each feed must point to retained permission evidence."""
+    feeds = json.loads(config.read_text(encoding="utf-8"))
+    checked = []
+    for feed in feeds:
+        missing = {"id", "kind", "name", "airport", "source", "region", "phraseology", "permission", "credit"} - feed.keys()
+        if missing:
+            raise ValueError(f"Feed is missing {sorted(missing)}")
+        if not FEED_ID.fullmatch(feed["id"]) or feed["phraseology"] not in {"icao", "faa"}:
+            raise ValueError(f"Feed {feed['id']!r} has an invalid id or phraseology")
+        resolve_file(root, feed["permission"])  # Fails closed when the evidence is absent.
+        source = feed["source"]
+        remote = source.startswith(("http://", "https://"))
+        # Only a real stream is "live". A local file is a stand-in and is never linked to aircraft.
+        if feed["kind"] != ("live" if remote else "standin"):
+            raise ValueError(f"Feed {feed['id']!r}: kind must be 'live' for stream URLs and 'standin' for files")
+        if not remote:
+            feed = {**feed, "source": str(resolve_file(root, source))}
+        checked.append(feed)
+    return checked
+
+
+class Segmenter:
+    """Energy-based transmission detector for squelched airband audio.
+
+    The noise floor adapts while the channel is quiet. A transmission starts
+    after 60 ms above the threshold (keeping 300 ms of pre-roll) and ends after
+    0.8 s below it. Less than 0.4 s between the first and last loud frame is
+    treated as a squelch burst and ignored; anything longer than
+    30 s is cut so a stuck carrier cannot hold the queue.
+    """
+
+    def __init__(self, on_start: Callable, on_audio: Callable, on_end: Callable):
+        self.on_start, self.on_audio, self.on_end = on_start, on_audio, on_end
+        self.floor = 200.0
+        self.active = False
+        self.loud = 0
+        self.quiet = 0
+        self.preroll: list[bytes] = []
+        self.frames: list[bytes] = []
+        self.pending = b""
+        self.position = 0  # samples seen
+
+    @staticmethod
+    def rms(frame: bytes) -> float:
+        samples = array.array("h", frame)
+        return math.sqrt(sum(s * s for s in samples) / max(1, len(samples)))
+
+    def feed(self, data: bytes) -> None:
+        self.pending += data
+        size = FRAME * 2
+        while len(self.pending) >= size:
+            frame, self.pending = self.pending[:size], self.pending[size:]
+            self._frame(frame)
+
+    def _frame(self, frame: bytes) -> None:
+        self.position += FRAME
+        level = self.rms(frame)
+        threshold = max(self.floor * 3.0, 350.0)
+        if not self.active:
+            self.floor = 0.98 * self.floor + 0.02 * min(level, threshold)
+            self.preroll = (self.preroll + [frame])[-15:]
+            self.loud = self.loud + 1 if level > threshold else 0
+            if self.loud >= 3:
+                self.active, self.quiet = True, 0
+                self.frames = list(self.preroll)
+                self.speech_from = len(self.frames) - 3
+                self.speech_to = len(self.frames)
+                self.on_start(self.position / RATE)
+            return
+        self.frames.append(frame)
+        self.on_audio(lambda: b"".join(self.frames))
+        self.quiet = self.quiet + 1 if level <= threshold else 0
+        if level > threshold:
+            self.speech_to = len(self.frames)
+        seconds = len(self.frames) * FRAME / RATE
+        if self.quiet >= 40 or seconds >= 30:
+            audio = b"".join(self.frames[: len(self.frames) - min(self.quiet, 30)])
+            voiced = (self.speech_to - self.speech_from) * FRAME / RATE
+            self.active, self.loud, self.preroll, self.frames = False, 0, [], []
+            self.on_end(audio if voiced >= 0.4 else None)
+
+
+def phrasing_role(text: str, phraseology: str) -> str:
+    """Disclosed, unverified rule: a transmission that opens with a callsign is treated as the controller.
+
+    Pilots usually end with their callsign ("descend and maintain 4,000, Delta 412").
+    Anything else is `unknown`, which the explanation step withholds as uncertain.
+    """
+    callsign = CALLSIGN if phraseology == "icao" else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN})"
+    return "controller" if re.match(rf"[ \t]*{callsign}(?:,|[ \t])", text) else "unknown"
+
+
+def write_wav(path: Path, pcm: bytes) -> None:
+    with wave.open(str(path), "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(RATE)
+        writer.writeframes(pcm)
+
+
+class LiveFeed:
+    """One upstream feed shared by every local listener."""
+
+    def __init__(self, feed: dict, run_root: Path, recognize: Callable, lock: threading.Lock,
+                 ffmpeg: str | None = None):
+        self.config = feed
+        self.id = feed["id"]
+        self.run_root = run_root / self.id
+        self.recognize = recognize
+        self.inference_lock = lock
+        self.ffmpeg = ffmpeg or shutil.which("ffmpeg")
+        self.lock = threading.Lock()
+        self.subscribers: set[queue.Queue] = set()
+        self.listeners: set[queue.Queue] = set()
+        self.process: subprocess.Popen | None = None
+        self.idle_since: float | None = None
+        self.jobs: queue.Queue = queue.Queue(maxsize=32)
+        self.state = "stopped"
+        self.sequence = 0
+        self.current: dict | None = None
+
+    def describe(self) -> dict:
+        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
+        return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state}
+
+    # ---- listeners ----
+    def subscribe(self) -> queue.Queue:
+        inbox: queue.Queue = queue.Queue(maxsize=128)
+        with self.lock:
+            self.subscribers.add(inbox)
+            inbox.put({"type": "status", "feed": self.id, "state": self.state})
+            if self.current:
+                inbox.put(self.current)
+            self._ensure_running()
+        return inbox
+
+    def unsubscribe(self, inbox: queue.Queue) -> None:
+        with self.lock:
+            self.subscribers.discard(inbox)
+            self.listeners.discard(inbox)
+            if not self.subscribers and not self.listeners:
+                self.idle_since = time.monotonic()
+
+    def listen(self) -> queue.Queue:
+        """MP3 bytes for the operator's own browser on this machine."""
+        inbox: queue.Queue = queue.Queue(maxsize=256)
+        with self.lock:
+            self.listeners.add(inbox)
+            self._ensure_running()
+        return inbox
+
+    def _publish(self, event: dict) -> None:
+        with self.lock:
+            if event["type"] == "start":
+                self.current = event
+            elif event["type"] in {"final", "dropped"}:
+                self.current = None
+            for inbox in list(self.subscribers):
+                try:
+                    inbox.put_nowait(event)
+                except queue.Full:
+                    self.subscribers.discard(inbox)
+
+    def _status(self, state: str, detail: str | None = None) -> None:
+        self.state = state
+        self._publish({"type": "status", "feed": self.id, "state": state, "detail": detail})
+
+    # ---- upstream ----
+    def _ensure_running(self) -> None:
+        self.idle_since = None
+        if self.state in {"starting", "on", "reconnecting"}:
+            return
+        if not self.ffmpeg:
+            self.state = "error"
+            return
+        self.state = "starting"
+        threading.Thread(target=self._run, name=f"feed-{self.id}", daemon=True).start()
+        threading.Thread(target=self._work, name=f"asr-{self.id}", daemon=True).start()
+
+    def _command(self, mp3_fd: int) -> list[str]:
+        source = self.config["source"]
+        command = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        if source.startswith(("http://", "https://")):
+            command += ["-user_agent", USER_AGENT, "-reconnect", "1", "-reconnect_streamed", "1",
+                        "-reconnect_delay_max", "30"]
+        else:
+            command += ["-re", "-stream_loop", "-1"]  # Stand-in files play in real time.
+        return command + ["-i", source, "-ac", "1", "-ar", str(RATE), "-f", "s16le", "pipe:1",
+                          "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
+
+    def _stopped_by_idle(self) -> bool:
+        with self.lock:
+            return self.idle_since is not None and time.monotonic() - self.idle_since > IDLE_STOP_S
+
+    def _run(self) -> None:
+        backoff = 5.0
+        while True:
+            read_fd, write_fd = os.pipe()
+            try:
+                process = subprocess.Popen(self._command(write_fd), stdout=subprocess.PIPE,
+                                           stderr=subprocess.PIPE, pass_fds=(write_fd,))
+            except OSError as error:
+                os.close(read_fd)
+                os.close(write_fd)
+                self._status("error", str(error))
+                return
+            os.close(write_fd)
+            self.process = process
+            self._status("on")
+            mp3 = threading.Thread(target=self._fan_out, args=(read_fd,), daemon=True)
+            mp3.start()
+            segmenter = Segmenter(self._on_start, self._on_audio, self._on_end)
+            while chunk := process.stdout.read(4096):
+                segmenter.feed(chunk)
+                if self._stopped_by_idle():
+                    process.terminate()
+                    break
+            process.wait()
+            error = process.stderr.read().decode(errors="replace").strip()[-300:]
+            if self._stopped_by_idle():
+                self._status("stopped")
+                self.jobs.put(None)
+                return
+            self._status("reconnecting", error or "The stream ended.")
+            time.sleep(backoff)
+            backoff = min(backoff * 2, 120.0)
+
+    def _fan_out(self, fd: int) -> None:
+        with os.fdopen(fd, "rb") as stream:
+            while chunk := stream.read(2048):
+                with self.lock:
+                    for inbox in list(self.listeners):
+                        try:
+                            inbox.put_nowait(chunk)
+                        except queue.Full:
+                            pass
+
+    # ---- transmissions ----
+    def _on_start(self, at_s: float) -> None:
+        self.sequence += 1
+        self.last_partial = time.monotonic()
+        self._publish({"type": "start", "feed": self.id, "sequence": self.sequence, "origin": self.config["kind"],
+                       "started_at": time.time()})
+
+    def _on_audio(self, heard: Callable[[], bytes]) -> None:
+        if time.monotonic() - self.last_partial >= PARTIAL_EVERY_S and self.jobs.empty():
+            self.last_partial = time.monotonic()
+            try:
+                self.jobs.put_nowait(("partial", self.sequence, heard()))
+            except queue.Full:
+                pass
+
+    def _on_end(self, pcm: bytes | None) -> None:
+        if pcm is None:
+            self._publish({"type": "dropped", "feed": self.id, "sequence": self.sequence})
+            return
+        try:
+            self.jobs.put_nowait(("final", self.sequence, pcm))
+        except queue.Full:
+            self._publish({"type": "dropped", "feed": self.id, "sequence": self.sequence,
+                           "detail": "Transcription fell behind; this transmission was skipped."})
+
+    def _work(self) -> None:
+        while (job := self.jobs.get()) is not None:
+            kind, sequence, pcm = job
+            if kind == "partial":
+                if not self.inference_lock.acquire(blocking=False):
+                    continue
+                try:
+                    with tempfile.TemporaryDirectory() as temp:
+                        path = Path(temp) / "partial.wav"
+                        write_wav(path, pcm)
+                        text = self.recognize(path)["text"]
+                    self._publish({"type": "partial", "feed": self.id, "sequence": sequence,
+                                   "heard_s": round(len(pcm) / 2 / RATE, 2), "text": text})
+                except (OSError, RuntimeError, ValueError):
+                    pass
+                finally:
+                    self.inference_lock.release()
+                continue
+            try:
+                result = self.transcribe(pcm)
+            except (OSError, RuntimeError, ValueError):
+                self._publish({"type": "dropped", "feed": self.id, "sequence": sequence,
+                               "detail": "This transmission could not be transcribed."})
+                continue
+            self._publish({"type": "final", "feed": self.id, "sequence": sequence, "origin": self.config["kind"],
+                           "result": result})
+
+    def transcribe(self, pcm: bytes) -> dict:
+        """Save the clip, transcribe it, explain it, and keep the raw output with the record."""
+        started = datetime.now(timezone.utc)
+        run_id = uuid.uuid4().hex
+        folder = self.run_root / started.strftime("%Y-%m-%d")
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        audio = folder / f"{run_id}.wav"
+        write_wav(audio, pcm)
+        with self.inference_lock:
+            began = time.perf_counter()
+            raw = self.recognize(audio)
+            asr_seconds = round(time.perf_counter() - began, 3)
+        role = phrasing_role(raw["text"], self.config["phraseology"])
+        began = time.perf_counter()
+        analysis = explain(raw["text"], role, raw.get("segments", []), self.config["phraseology"])
+        result = {
+            "pipeline_revision": "live-demo-v1", "run_id": run_id, "created_at": started.isoformat(),
+            "output_origin": self.config["kind"], "feed": {k: self.config.get(k) for k in ("id", "name", "airport", "credit")},
+            "audio_sha256": sha256_file(audio), "duration_s": round(len(pcm) / 2 / RATE, 2),
+            "speaker_role": role, "role_source": "phrasing_rule_unverified",
+            "transcript_raw": raw["text"], "model": DEMO_MODEL, "model_revision": DEMO_REVISION,
+            "decoding": DECODING,
+            "timings_s": {"transcription": asr_seconds, "explanation": round(time.perf_counter() - began, 3)},
+            **analysis,
+        }
+        record = folder / f"{run_id}.json"
+        record.write_text(json.dumps({**result, "raw_asr": _plain(raw)}, ensure_ascii=False, indent=2) + "\n",
+                          encoding="utf-8")
+        record.chmod(0o600)
+        audio.chmod(0o600)
+        return result
+
+    def clip(self, day: str, run_id: str) -> Path | None:
+        if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and re.fullmatch(r"[0-9a-f]{32}", run_id)):
+            return None
+        path = self.run_root / day / f"{run_id}.wav"
+        return path if path.is_file() else None
+
+
+def _plain(value):
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value

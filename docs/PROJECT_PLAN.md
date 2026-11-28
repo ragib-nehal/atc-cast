@@ -43,6 +43,54 @@ tiny.en profile is a local pipeline check.
   recording group. A fine-tuned result on it measures performance on unseen
   UWB-ATCC recordings, not other airports or phraseology. Report it as such.
 
+### November 27 proposal: live-mode prototype (pending team review)
+
+Mohamed asked for a live, map-led experience: aircraft on a clickable map,
+live ATC audio with on-device transcription, and per-aircraft history. The
+`mohamed/frontend-listening-map` branch adds a **prototype** that stays inside
+current permissions. The MVP scope in PRODUCT.md is unchanged until the team
+approves this proposal.
+
+- **The default channel simulates live audio.** It replays approved `uwb-v0.1` app
+  clips on a wall-clock timeline. The pinned local Whisper model transcribes
+  the audio heard so far about once a second, then the normal recorded-clip
+  pipeline produces and saves the result. A real feed needs a source with
+  retained terms that allow capture and machine transcription. The NYC
+  exception and pending access are documented below. A team-run SDR receiver
+  (RTLSDR-Airband) remains a candidate, subject to local law.
+- **Aircraft positions come from OpenSky Network, off by default.** They are
+  enabled with `ATC_OPENSKY=1`. Requests send only a bounding box. Positions
+  stay in memory and are not stored. Mohamed confirmed the team accepts
+  OpenSky's research and non-commercial terms. The terms page refused
+  automated reading on 2026-11-27, so the team should keep a copy of the
+  accepted terms in `00_governance/` before relying on this.
+- **Linking rule.** A transmission is linked to an aircraft only when it was
+  heard live and its validated callsign exactly matches the broadcast
+  callsign after removing spaces. Simulated replays are never linked to
+  aircraft flying now. Partial transcripts are never explained or linked.
+- **Flight view.** Opening an aircraft shows its flown track from OpenSky and
+  its *planned* route from CC0 Virtual Radar Server standing data. The app
+  checks the planned origin against where the flown track starts and says
+  when they disagree. Live ATC for a flight stays empty until a permitted
+  live audio source exists.
+- **Live NYC audio (permission received 2026-11-27).** LiveATC gave written
+  permission to connect to its JFK, LGA, and EWR feeds, transcribe them
+  locally, and keep short clips and transcripts. The conditions: credit
+  LiveATC.net, no public redistribution, non-commercial use only, no
+  excessive connections. The engine (`atc_input.live_stream`) opens one
+  upstream connection per feed, only while someone listens, and closes it
+  after 60 s idle. It splits the audio into transmissions by energy, then
+  transcribes and explains each one locally using US phraseology (spoken
+  airline names, bare altitudes in feet). The speaker role comes from a
+  disclosed, unverified rule: a transmission that opens with a callsign is
+  treated as the controller. That rule needs evaluation before any accuracy
+  claim. The stream URLs are still pending from LiveATC. Stand-in feeds built
+  from approved recordings use the same engine and are never linked to
+  aircraft.
+- **Out of scope until approved.** Sector or frequency assignment per
+  aircraft, stored position history, public deployment, and any claim about
+  live accuracy.
+
 ## 2. Team model
 
 The letters are placeholders. Add names, weekly availability, and relevant strengths at kickoff.

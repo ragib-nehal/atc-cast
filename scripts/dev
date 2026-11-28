@@ -28,6 +28,10 @@ case "$action" in
         for clip_id in ${ATC_DEMO_CLIPS:-}; do
             set -- "$@" --clip-id "$clip_id"
         done
+        if [ "${ATC_OPENSKY:-0}" = 1 ]; then
+            set -- "$@" --opensky
+            export OPENSKY_CLIENT_ID="${OPENSKY_CLIENT_ID:-}" OPENSKY_CLIENT_SECRET="${OPENSKY_CLIENT_SECRET:-}"
+        fi
         exec "${ATC_DEMO_PYTHON:-python3}" -m atc_input.demo --data-root "$ATC_DATA_ROOT" \
             --manifest "${ATC_DEMO_MANIFEST:-app/development.jsonl}" --model-dir "$ATC_DEMO_MODEL_DIR" "$@"
         ;;

@@ -36,7 +36,11 @@
     "callsign": {
       "type": ["object", "null"],
       "required": ["raw", "span"],
-      "properties": {"raw": {"type": "string"}, "span": {"$ref": "#/$defs/span"}}
+      "properties": {
+        "raw": {"type": "string"},
+        "span": {"$ref": "#/$defs/span"},
+        "designator": {"type": "string", "description": "Normalized callsign, when available."}
+      }
     },
     "commands": {
       "type": "array",
