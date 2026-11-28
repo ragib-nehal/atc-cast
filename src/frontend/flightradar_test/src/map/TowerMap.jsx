@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 
-import { towerName } from '../data/towers.js';
 import { addBaseMap } from './BaseMap.js';
 import { REGIONS } from './regions.js';
 import { TowerLayer } from './TowerLayer.jsx';
@@ -22,11 +21,10 @@ export function TowerMap({ towers, selected, reveal, onSelect, children }) {
 
   useEffect(() => {
     const instance = L.map(node.current, {
-      attributionControl: false,
       zoomControl: false,
       zoomSnap: 0.25,
       minZoom: 1,
-      maxZoom: 13,
+      maxZoom: 19,
       maxBounds: [[-75, -200], [83, 200]],
       maxBoundsViscosity: 0.65,
     });
@@ -38,7 +36,7 @@ export function TowerMap({ towers, selected, reveal, onSelect, children }) {
       setRegion(null);
     });
     const resize = new ResizeObserver(() => {
-      instance.invalidateSize({ pan: false });
+      instance.invalidateSize();
       if (activeRegion.current) fitRegion(instance, activeRegion.current, fitting);
     });
     resize.observe(node.current);
@@ -54,7 +52,7 @@ export function TowerMap({ towers, selected, reveal, onSelect, children }) {
     activeRegion.current = null;
     setRegion(null);
     map.stop();
-    map.setView(reveal.tower.position, Math.max(map.getZoom(), 9));
+    map.setView(reveal.position, Math.max(map.getZoom(), 10));
   }, [map, reveal]);
 
   function goToRegion(next) {
@@ -83,15 +81,14 @@ export function TowerMap({ towers, selected, reveal, onSelect, children }) {
           </button>
         ))}
       </nav>
-      <div className="map-caption" role="status">
+      <div className="map-caption">
         <span className="map-legend-icon" aria-hidden="true"><span className="tower-art" /></span>
-        {selected ? <span><strong>{selected.id}</strong> {towerName(selected)}</span> : <span>Airport control tower</span>}
+        <span>Airport control tower</span>
       </div>
       <div className="map-zoom" aria-label="Zoom">
         <button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>−</button>
       </div>
-      <div className="map-credit">Natural Earth · U.S. Census Bureau</div>
     </section>
   );
 }

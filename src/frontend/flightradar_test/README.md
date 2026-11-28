@@ -1,4 +1,4 @@
-# U.S. control tower map
+# ATCCast
 
 Run this standalone React and Vite prototype from this directory with Node
 20.19+ or 22.12+.
@@ -9,16 +9,17 @@ npm run dev
 ```
 
 `npm run build` creates the static bundle. `npm test` checks the bundled
-tower coverage and search. The map uses bundled boundaries and facility
-data, so it does not make requests to a map tile provider.
+tower coverage and search. The app bundles the FAA tower data and loads
+[OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/)
+in the browser, so the basemap requires internet access.
 
 ## Components
 
-`App.jsx` owns tower selection. `TowerDirectory` renders the searchable list,
-and `TowerMap` owns the Leaflet viewport and controls. `TowerLayer` renders
-markers and calls `onSelect(tower)` on activation. A future menu can consume
-the selected tower in `App.jsx`. Add other overlays, such as planes, as sibling
-layers through `TowerMap`'s render child, which receives the Leaflet map.
+`App.jsx` owns tower selection. `TowerDirectory` keeps the search state while
+`TowerDetails` is open. `TowerMap` owns the Leaflet viewport and controls.
+`TowerLayer` renders the sprites and reports activation to `App.jsx`.
+Add other overlays, such as planes, as sibling layers through `TowerMap`'s
+render child, which receives the Leaflet map.
 
 ## Data and coverage
 
@@ -33,6 +34,3 @@ To refresh the snapshot, download the FAA's ATC and APT CSV ZIPs from the
 same cycle and run `python tools/import_towers.py <ATC ZIP> <APT ZIP>`.
 The importer joins the base tables by FAA site number and site type, and
 records both archive SHA-256 values. Keep the original downloads outside Git.
-
-The basemap bundles Natural Earth boundaries from [world-atlas](https://github.com/topojson/world-atlas)
-and U.S. Census Bureau boundaries from [us-atlas](https://github.com/topojson/us-atlas).

@@ -12,10 +12,7 @@
   "dependencies": {
     "leaflet": "1.9.4",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "topojson-client": "3.1.0",
-    "us-atlas": "3.0.1",
-    "world-atlas": "2.0.2"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "vite": "^7.2.2"

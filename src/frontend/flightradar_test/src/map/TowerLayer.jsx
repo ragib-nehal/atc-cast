@@ -21,14 +21,19 @@ export function TowerLayer({ map, towers, selected, onSelect }) {
       const tooltip = document.createElement('span');
       tooltip.textContent = label;
       marker.bindTooltip(tooltip, { direction: 'top', offset: [0, -13], opacity: 1 });
-      marker.on('click', () => onSelect(tower));
       marker.addTo(layer);
-      marker.getElement().setAttribute('aria-label', label);
-      marker.getElement().setAttribute('aria-pressed', 'false');
-      marker.getElement().addEventListener('keydown', (event) => {
+      const element = marker.getElement();
+      marker.on('click', () => {
+        marker.closeTooltip();
+        onSelect(tower, element);
+      });
+      element.setAttribute('aria-label', label);
+      element.setAttribute('aria-pressed', 'false');
+      element.addEventListener('keydown', (event) => {
         if (event.key !== ' ') return;
         event.preventDefault();
-        onSelect(tower);
+        marker.closeTooltip();
+        onSelect(tower, element);
       });
       entries.set(tower.id, marker);
     }
