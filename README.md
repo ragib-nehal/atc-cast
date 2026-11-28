@@ -1,5 +1,4 @@
-# ATC Plain English
-
+# ATC CAST
 An uncertainty-aware educational demo that turns approved recorded air-traffic-control transmissions into a machine transcript, structured instructions, and a faithful plain-English explanation. The project is for retrospective learning and research, not operational aviation use.
 
 ## Start here
