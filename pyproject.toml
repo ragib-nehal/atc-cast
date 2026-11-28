@@ -32,4 +32,5 @@ atc-demo = "atc_input.demo:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-atc_input = ["demo_assets/*.html", "demo_assets/*.css", "demo_assets/*.js"]
+atc_input = ["demo_assets/*.html", "demo_assets/*.css", "demo_assets/*.js", "demo_assets/*.json", "demo_assets/*.svg",
+             "demo_assets/fonts/*.woff2", "demo_assets/fonts/*.txt"]
