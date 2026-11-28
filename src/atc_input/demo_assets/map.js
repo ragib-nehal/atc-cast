@@ -57,7 +57,8 @@ export function createMap({ figure, svg, world, regions, onRegion, regionFocusWi
     label.textContent = place;
     const sub = svgEl("text", { class: "region-count" });
     sub.textContent = `${count} ${noun}`;
-    group.append(svgEl("circle", { class: "region-pulse" }), svgEl("circle", { class: "region-pulse" }),
+    group.append(svgEl("circle", { class: "region-target", fill: "transparent" }),
+                 svgEl("circle", { class: "region-pulse" }), svgEl("circle", { class: "region-pulse" }),
                  svgEl("path", { class: "region-shape", d: data.d }), svgEl("circle", { class: "region-halo" }),
                  label, sub);
     const activate = (event) => {
@@ -164,7 +165,7 @@ export function createMap({ figure, svg, world, regions, onRegion, regionFocusWi
       for (const circle of node.querySelectorAll("circle")) {
         circle.setAttribute("cx", cx);
         circle.setAttribute("cy", cy);
-        circle.setAttribute("r", ring);
+        circle.setAttribute("r", circle.classList.contains("region-target") ? Math.max(ring, 22 * upp) : ring);
       }
       const size = 14 * upp;
       const lx = zoomed() ? x + w + 6 * upp : cx + ring + 6 * upp;
@@ -231,10 +232,11 @@ export function createMap({ figure, svg, world, regions, onRegion, regionFocusWi
     zoomAround(Math.pow(1.0018, event.deltaY), toMap(event.clientX, event.clientY));
   }, { passive: false });
 
-  new ResizeObserver(() => {
+  const resize = new ResizeObserver(() => {
     if (!view) return;
     set(fit([view[0] + view[2] / 2, view[1] + view[3] / 2], view[2]));
-  }).observe(svg);
+  });
+  resize.observe(svg);
 
   set(worldView());
 
@@ -247,6 +249,11 @@ export function createMap({ figure, svg, world, regions, onRegion, regionFocusWi
 
   return {
     svg, overlay, project, fitBox, unitsPerPixel, zoomed, zoomTo, showWorld, animate, toMap,
+    destroy() {
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      listeners.clear();
+    },
     view: () => view,
     zoomIn: () => zoomAround(1 / 1.8, null, true),
     zoomOut: () => zoomAround(1.8, null, true),
