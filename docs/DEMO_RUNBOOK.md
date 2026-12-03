@@ -46,9 +46,11 @@ If the venue network fails, stay on **Recordings**. Everything there runs on the
    The numbers: on 32 recordings the training never saw, word error fell from 70.7%
    to 12.2%, and altitude and heading values went from 2 to 13 of 13 correct. Each
    clip takes under a second on this Mac.
-3. **Recording 3, honest limits.** "Proceed direct BUMIL" is heard correctly but is
-   **Unsupported**: the demo explains altitude and heading instructions only, and it
-   says so instead of guessing.
+3. **Recording 3, the whole transmission.** "Lufthansa 09H, proceed direct BUMIL"
+   is explained part by part: aircraft, then route. Select a part to see its exact
+   words. Words outside standard phraseology appear as **Not understood** instead of
+   being guessed, and problems (mayday, emergency squawks, "unable") are flagged in
+   their own words.
 4. **Live.** About 50 real aircraft over Czech airspace from OpenSky. Click one: the
    path it flew since takeoff, the planned destination, whether the flown track
    matches the planned origin, and an altitude profile.

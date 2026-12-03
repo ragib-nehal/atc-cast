@@ -2,6 +2,10 @@ const spanIsValid = (span, size) => Array.isArray(span) && span.length === 2 &&
   span.every(Number.isInteger) && span[0] >= 0 && span[0] < span[1] && span[1] <= size;
 
 export function transcriptPieces(result, selected) {
+  // A selected clause from the understanding layer highlights its own span.
+  if (selected && typeof selected === 'object' && Array.isArray(selected.span)) {
+    return piecesFor(result.transcript_raw, [selected.span]);
+  }
   const text = Array.from(result.transcript_raw);
   const command = result.commands[0];
   const spans = result.status !== 'explained' ? [] : {
@@ -17,6 +21,16 @@ export function transcriptPieces(result, selected) {
       text: text.slice(start, end).join(''),
       highlighted: usable.some(([from, to]) => from <= start && end <= to),
     };
+  });
+}
+
+function piecesFor(raw, spans) {
+  const text = Array.from(raw);
+  const usable = spans.filter((span) => spanIsValid(span, text.length));
+  const boundaries = [...new Set([0, text.length, ...usable.flat()])].sort((a, b) => a - b);
+  return boundaries.slice(1).map((end, index) => {
+    const start = boundaries[index];
+    return { text: text.slice(start, end).join(''), highlighted: usable.some(([from, to]) => from <= start && end <= to) };
   });
 }
 

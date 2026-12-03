@@ -17,6 +17,51 @@ export function modelName(result, models) {
   return tuned ? 'Fine-tuned for ATC' : 'Untuned Whisper';
 }
 
+const KIND_LABELS = {
+  callsign: 'Aircraft', facility: 'Station', altitude: 'Altitude', heading: 'Heading', speed: 'Speed',
+  direct: 'Route', contact: 'Frequency change', frequency: 'Frequency', squawk: 'Transponder', pressure: 'Pressure',
+  runway: 'Runway', approach: 'Approach', ground: 'Ground', report: 'Report', expect: 'Expect', traffic: 'Traffic',
+  radar_contact: 'Radar', acknowledgement: 'Reply', greeting: 'Greeting', farewell: 'Goodbye', thanks: 'Thanks',
+  dialogue: 'Radio talk', request: 'Request', question: 'Question', instruction_other: 'Instruction', reason: 'Reason',
+  condition: 'Condition', correction: 'Correction', negative: 'Negative', problem: 'Check this', say_again: 'Say again',
+  unclear: 'Unclear',
+};
+
+/** Clause-by-clause reading: every part of the transmission, its words, and what is not understood. */
+export function Understanding({ result, selected, onSelect }) {
+  const understanding = result.understanding;
+  if (!understanding || !understanding.clauses.length) return null;
+  return (
+    <section className="understanding" aria-label="What was said, part by part">
+      {understanding.flags.length > 0 && (
+        <ul className="flags" role="alert">
+          {understanding.flags.map((flag) => <li key={flag.span.join('-')}>{flag.line}</li>)}
+        </ul>
+      )}
+      <h3 className="understanding-title">Part by part</h3>
+      <ol className="clauses">
+        {understanding.clauses.map((clause) => (
+          <li key={clause.span.join('-')} className={`clause ${clause.flag ? 'flagged' : ''}`}>
+            <button type="button" aria-pressed={selected === clause} aria-controls="recording-transcript"
+              onClick={() => onSelect(clause)}>
+              <span className="clause-kind">{KIND_LABELS[clause.kind] ?? clause.kind}</span>
+              <span className="clause-line">{clause.line}</span>
+            </button>
+          </li>
+        ))}
+        {understanding.unmatched.map((part) => (
+          <li key={`u${part.span.join('-')}`} className="clause unmatched">
+            <button type="button" aria-pressed={selected === part} aria-controls="recording-transcript" onClick={() => onSelect(part)}>
+              <span className="clause-kind">Not understood</span>
+              <span className="clause-line">“{part.words}” is outside standard phraseology. Listen to the recording.</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function RecordingResult({ result, models, compact = false }) {
   const [evidence, setEvidence] = useState(null);
   const disclosure = useRef(null);
@@ -56,6 +101,10 @@ export function RecordingResult({ result, models, compact = false }) {
           ) : result.explanation}
         </p>
       ) : <p className="recording-reason">{result.reason}</p>}
+      <Understanding result={result} selected={evidence} onSelect={(clause) => {
+        disclosure.current.open = true;
+        setEvidence((current) => current === clause ? null : clause);
+      }} />
       <details className="recording-disclosure" ref={disclosure}>
         <summary>Read transcript</summary>
         <p className="transcript-label">Machine transcript</p>

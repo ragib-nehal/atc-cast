@@ -111,3 +111,21 @@
 @media (prefers-reduced-motion: reduce) {
   .coverage-map .map-detail { transition: none; }
 }
+
+/* Clause-by-clause reading */
+.understanding { margin: 4px 0 14px; }
+.understanding-title { margin: 0 0 6px; font-size: .875rem; color: var(--ink-2); }
+.clauses { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.clause button {
+  display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 10px; align-items: baseline; width: 100%;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-align: left;
+}
+.clause button:hover { border-color: var(--coast); }
+.clause button[aria-pressed="true"] { border-color: var(--signal); background: var(--signal-wash); }
+.clause-kind { font-size: .8125rem; font-weight: 700; color: var(--ink-2); }
+.clause-line { line-height: 1.4; }
+.clause.unmatched button { border-style: dashed; background: var(--page); }
+.clause.unmatched .clause-kind { color: var(--uncertain); }
+.clause.flagged button { border-color: #c98b00; background: var(--uncertain-wash); }
+.flags { margin: 0 0 10px; padding: 10px 12px 10px 30px; border-radius: 8px; background: var(--uncertain-wash); color: var(--uncertain); font-weight: 650; }
+@media (max-width: 760px) { .clause button { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
