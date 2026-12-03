@@ -207,13 +207,16 @@ class WebRouteTests(IntakeCase):
         super().setUp()
         self.build()
         demo = RecordingDemo(self.root, MANIFEST, lambda path: {"text": "", "segments": []})
-        self.server = DemoServer(("127.0.0.1", 0), demo)
+        from atc_input.chatgpt import ChatGPTPlan
+        self.plan_dir = tempfile.TemporaryDirectory()
+        self.server = DemoServer(("127.0.0.1", 0), demo, plan=ChatGPTPlan(Path(self.plan_dir.name) / "c.json"))
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.port = self.server.server_port
 
     def tearDown(self):
         self.server.shutdown()
         self.server.server_close()
+        self.plan_dir.cleanup()
         super().tearDown()
 
     def get(self, path):
@@ -240,6 +243,17 @@ class WebRouteTests(IntakeCase):
     def test_flight_details_need_an_aircraft_in_the_position_feed(self):
         self.assertEqual(self.get("/api/flight/4b1801")[0].status, 404)
         self.assertEqual(self.get("/api/flight/NOT-HEX")[0].status, 404)
+
+    def test_chatgpt_reading_fails_closed_without_external_processing_approval(self):
+        clip = next(iter(self.server.demo.clips))
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("POST", f"/api/clips/{clip}/interpret?run={'a' * 32}",
+                           headers={"Host": f"127.0.0.1:{self.port}"})
+        response = connection.getresponse()
+        body = json.loads(response.read())
+        connection.close()
+        self.assertEqual(response.status, 403)
+        self.assertIn("not approved", body["error"])
 
     def test_unknown_paths_stay_closed(self):
         for path in ("/fonts/OFL.txt", "/demo_assets/app.js", "/../pyproject.toml"):

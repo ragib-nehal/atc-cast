@@ -201,3 +201,10 @@ change, so check them again before relying on any entry.
 
 Performance figures quoted in these projects' READMEs have not been measured
 by this project.
+
+### Language model reading (verified December 3, 2026)
+
+| Resource | Use | Terms found | Decision |
+| --- | --- | --- | --- |
+| [Sign in with ChatGPT, open-source path](https://developers.openai.com/siwc/token-sharing-open-source) | Each listener signs in with their own ChatGPT account (Go, Plus, Pro, or Business), and the app spends that plan's included usage through `POST /v1/responses` | Self-serve for open-source and locally hosted apps. Apps hosted for others (website, phones) need OpenAI's interest form and review. The pages don't say whether plan-token requests follow API or consumer data rules | **Built for the local app, behind a permission gate.** Each recording's source must be approved for external processing |
+| Driving chatgpt.com with a user's login | Not used | OpenAI's terms forbid automated or programmatic extraction of output "except through the API" | **Not used** |

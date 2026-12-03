@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 
 import { explanationParts, instructionValueParts, transcriptPieces } from './evidence.js';
+import { ChatGPTReading } from './ChatGPTReading.jsx';
 
 const LABELS = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 const CLIP_ORIGIN = { fresh: 'Fresh local transcription', cached: 'Cached transcription', corrected: 'Corrected transcription' };
@@ -105,6 +106,10 @@ export function RecordingResult({ result, models, compact = false }) {
         disclosure.current.open = true;
         setEvidence((current) => current === clause ? null : clause);
       }} />
+      {!compact && <ChatGPTReading result={result} selected={evidence} onSelect={(part) => {
+        disclosure.current.open = true;
+        setEvidence((current) => current === part ? null : part);
+      }} />}
       <details className="recording-disclosure" ref={disclosure}>
         <summary>Read transcript</summary>
         <p className="transcript-label">Machine transcript</p>

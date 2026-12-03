@@ -1,13 +1,16 @@
 """Serve a RecordingDemo over HTTP on the loopback interface."""
 
+import html
 import json
 import queue
 import re
+from urllib.error import HTTPError, URLError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from urllib.parse import parse_qs, urlsplit
 
 from .app import RecordingDemo
+from .chatgpt import ChatGPTPlan
 from .flight import StandingData
 from .live import REGION_BOXES, LiveChannel, OpenSkyFeed, event_bytes
 from .live_stream import LiveFeed
@@ -30,8 +33,9 @@ class DemoServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, address, demo: RecordingDemo, aircraft: dict[str, OpenSkyFeed] | OpenSkyFeed | None = None,
-                 standing: StandingData | None = None, feeds: list[LiveFeed] = ()):
+                 standing: StandingData | None = None, feeds: list[LiveFeed] = (), plan: ChatGPTPlan | None = None):
         self.demo = demo
+        self.plan = plan or ChatGPTPlan()
         self.live = LiveChannel(demo)
         if isinstance(aircraft, OpenSkyFeed):
             aircraft = {aircraft.region: aircraft}
@@ -147,6 +151,63 @@ class DemoHandler(BaseHTTPRequestHandler):
             "reference": standing.lookup(icao24, callsign) if standing else {"status": "missing"},
         })
 
+    def _body(self) -> dict:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > 4096:
+            raise ValueError("Request too large")
+        return json.loads(self.rfile.read(length) or b"{}") if length else {}
+
+    def _chatgpt_post(self, parts) -> None:
+        plan, demo = self.server.plan, self.server.demo
+        if parts.path == "/api/chatgpt/signout":
+            plan.sign_out()
+            self._json(200, plan.status())
+            return
+        if parts.path == "/api/chatgpt/model":
+            slug = str(self._body().get("model", ""))
+            if not re.fullmatch(r"[A-Za-z0-9._:-]{1,80}", slug):
+                self._json(400, {"error": "Choose a model from the list."})
+                return
+            plan.choose_model(slug)
+            self._json(200, plan.status())
+            return
+        match = re.fullmatch(r"/api/clips/([A-Za-z0-9_-]+)/interpret", parts.path)
+        run = parse_qs(parts.query).get("run", [""])[0]
+        if not match or match[1] not in demo.clips or not re.fullmatch(r"[0-9a-f]{32}", run):
+            self._json(404, {"error": "Transcribe the recording first."})
+            return
+        row = demo.clips[match[1]]
+        if row.get("external_processing_status") != "approved":
+            # Fail closed: the source's review must approve sending its content to an outside service.
+            self._json(403, {"error": "This recording's source is not approved for processing outside this computer. "
+                                      "Record the approval in its source review first."})
+            return
+        record_path = demo.run_dir / f"{run}.json"
+        try:
+            record = json.loads(record_path.read_text())
+        except (OSError, ValueError):
+            self._json(404, {"error": "Transcribe the recording first."})
+            return
+        if record.get("clip", {}).get("clip_id") != match[1]:
+            self._json(404, {"error": "Transcribe the recording first."})
+            return
+        try:
+            reading = plan.interpret(record["transcript_raw"], record.get("understanding") or {},
+                                     record["clip"]["speaker_role"])
+        except PermissionError as error:
+            self._json(401, {"error": str(error)})
+            return
+        except (RuntimeError, ValueError) as error:
+            self._json(502, {"error": str(error)})
+            return
+        except (HTTPError, URLError, OSError):
+            self._json(502, {"error": "ChatGPT could not be reached. Check the connection and try again."})
+            return
+        saved = demo.run_dir / f"{run}.chatgpt.json"  # Raw model output, kept apart from the run record.
+        saved.write_text(json.dumps({"run_id": run, **reading}, ensure_ascii=False, indent=2) + "\n")
+        saved.chmod(0o600)
+        self._json(200, {key: reading[key] for key in ("model", "seconds", "parts", "dropped")})
+
     def do_GET(self) -> None:
         if not self._trusted_host():
             self._json(403, {"error": "Open the demo from its loopback address."})
@@ -157,6 +218,27 @@ class DemoHandler(BaseHTTPRequestHandler):
             filename, content_type = ASSETS[path]
             asset = files("atc_input").joinpath("demo_assets", *filename.split("/"))
             self._send(200, asset.read_bytes(), content_type)
+        elif path == "/auth/chatgpt/start":
+            # OpenAI requires the exact loopback address; never substitute localhost.
+            url = self.server.plan.start(f"http://127.0.0.1:{self.server.server_port}/auth/callback")
+            self._send(302, b"", "text/plain; charset=utf-8", [("Location", url)])
+        elif path == "/auth/callback":
+            try:
+                self.server.plan.finish({key: values[0] for key, values in query.items()})
+                message = "Signed in with ChatGPT. You can close this tab and return to ATCCast."
+            except (ValueError, HTTPError, URLError, OSError, KeyError) as error:
+                message = str(error) if isinstance(error, ValueError) else "Sign-in failed. Close this tab and try again."
+            page = f"<!doctype html><meta charset=utf-8><title>ATC Cast</title><p>{html.escape(message)}</p>"
+            self._send(200, page.encode(), "text/html; charset=utf-8")
+        elif path == "/api/chatgpt/status":
+            self._json(200, self.server.plan.status())
+        elif path == "/api/chatgpt/models":
+            try:
+                self._json(200, self.server.plan.models())
+            except PermissionError as error:
+                self._json(401, {"error": str(error)})
+            except (HTTPError, URLError, OSError, ValueError):
+                self._json(502, {"error": "ChatGPT models could not be listed."})
         elif path == "/api/model":
             self._json(200, self.server.demo.model_info())
         elif path == "/api/clips":
@@ -213,6 +295,9 @@ class DemoHandler(BaseHTTPRequestHandler):
             self._json(403, {"error": "Run transcription from the local demo."})
             return
         parts = urlsplit(self.path)
+        if parts.path.startswith("/api/chatgpt/") or parts.path.endswith("/interpret"):
+            self._chatgpt_post(parts)
+            return
         match = re.fullmatch(r"/api/clips/([A-Za-z0-9_-]+)/process", parts.path)
         model = parse_qs(parts.query).get("model", [None])[0]
         if not match or match[1] not in self.server.demo.clips:

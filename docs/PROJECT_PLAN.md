@@ -68,6 +68,29 @@ Each clause keeps its exact span and gets a plain-English line.
   controller and 31% of pilot transmissions are fully covered, and 73% of words
   overall. These are rule-development numbers, not an evaluation.
 
+### December 3 decision: a second reading from the listener's ChatGPT plan
+
+Mohamed chose to let each listener use their own ChatGPT plan, with no paid API,
+for a second, language-model reading of a transmission. `atc_input.chatgpt`
+implements OpenAI's open-source "Sign in with ChatGPT" flow:
+- **Sign-in:** PKCE, loopback callback, `urn:uuid` host ID.
+- **Tokens:** stored in `~/.config/atc-cast/` with owner-only permissions.
+- **Requests:** go only to `/v1/responses`.
+
+Guardrails:
+
+- **Fails closed.** Nothing is sent unless the recording's manifest row says
+  `external_processing_status: approved`. UWB-ATCC rows currently say
+  `not_approved`, so the team must update and retain that source review before
+  the reading works on recordings. LiveATC audio stays local unless LiveATC extends
+  its permission.
+- **Validated.** A part is dropped if its quoted words aren't in the transcript,
+  if it has a number the words don't contain, or if it states a reason, mood, or
+  intent. The raw reply is saved next to the run record. The rule-based clause
+  reading stays the primary explanation.
+- **Scope.** The self-serve path covers the local app. Phones and a hosted website
+  need OpenAI's interest form and review.
+
 ### November 27 proposal: live-mode prototype (pending team review)
 
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,

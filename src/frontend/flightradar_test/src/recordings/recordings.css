@@ -129,3 +129,12 @@
 .clause.flagged button { border-color: #c98b00; background: var(--uncertain-wash); }
 .flags { margin: 0 0 10px; padding: 10px 12px 10px 30px; border-radius: 8px; background: var(--uncertain-wash); color: var(--uncertain); font-weight: 650; }
 @media (max-width: 760px) { .clause button { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+
+/* Second reading from the listener's ChatGPT plan */
+.chatgpt { margin: 4px 0 14px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.chatgpt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.chatgpt-note { color: var(--ink-2); font-size: .875rem; }
+.chatgpt-model select { min-height: 40px; padding: 0 8px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); }
+.chatgpt-result { margin-top: 10px; }
+.chatgpt-head { margin-bottom: 6px !important; font-size: .875rem; font-weight: 650; color: var(--ink-2); }
+.chatgpt-dropped { margin-top: 6px !important; font-size: .875rem; color: var(--uncertain); }
