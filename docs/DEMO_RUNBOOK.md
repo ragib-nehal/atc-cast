@@ -54,13 +54,23 @@ If the venue network fails, stay on **Recordings**. Everything there runs on the
 4. **Live.** About 50 real aircraft over Czech airspace from OpenSky. Click one: the
    path it flew since takeoff, the planned destination, whether the flown track
    matches the planned origin, and an altitude profile.
-5. **Listen live.** The stand-in feed runs approved recordings through the real
-   live engine. Transmissions are detected automatically, partial text appears while
-   they're spoken, and each one becomes a flight strip with **Replay**. Point out the
-   label: stand-ins are never linked to aircraft flying now.
-6. **U.S. towers.** Search "JFK". Live NYC audio is the next step: LiveATC has given
-   written permission for JFK, LGA, and EWR, and the engine is ready once they
-   provide server access (see [the plan](DEMO_PLAN.md)).
+5. **Live New York, from the Raspberry Pi.** Choose "New York (LiveATC, via the
+   Raspberry Pi)" and press **Listen live**. Real JFK traffic plays in the page and
+   becomes a conversation: **Tower → JetBlue 58** or the reverse, what was said
+   (taxiways as letters), and what it means. A plane named on the radio pulses on
+   the map; **Show on map** opens its route. Open **Details** for the exact transcript.
+6. **JFK tower.** In **U.S. towers**, search "JFK", open it, and press **Listen live**
+   in "Live from this tower": the same conversation, in the tower's panel.
+7. **Optional: ChatGPT.** Under **Details**, **Read with ChatGPT** gives a second
+   reading and possible mishearings, checked against the transcript. Internal
+   testing only for LiveATC text; skip it if time is short.
+
+## Before the live part
+
+- The Pi's Chromium is playing a LiveATC JFK feed (Screen Sharing to
+  `vnc://192.168.12.213`). Its sound goes to ATCCast, not the Pi's speaker.
+- The Mac's own output can be anything (AirPods, Zoom); BlackHole is not used.
+- Wait for live traffic: quiet stretches of a minute or two are normal at JFK.
 
 ## If something goes wrong
 
@@ -71,9 +81,16 @@ If the venue network fails, stay on **Recordings**. Everything there runs on the
 | No aircraft, "request limit was reached" | OpenSky quota. Talk through Recordings, or add OpenSky client credentials to `.env` and restart. |
 | Grey map with no tiles | No internet. Use Recordings. |
 | No sound | Check the Mac's output device. Audio plays only in this browser, from this Mac. |
+| Live NYC says "Quiet" for minutes | Check the Pi tab is still playing (it can pause or ask for a human check). Otherwise talk through Recordings. |
+| Live audio silent but text appears | Press Stop listening, then Listen live (the browser needs a click to start audio). |
 
 ## Claims to avoid
 
 - Don't say the model "understands ATC" in general. It was adapted to one corpus, UWB-ATCC in Czech airspace, and checked on 32 development clips.
 - Don't present the stand-in or simulated channel as live radio.
+- Don't present the New York transcription as our model. It is an open-source US ATC
+  model (Thomas Eibner, MIT licence) inside our pipeline; our fine-tuned model is the
+  Czech one. Our work on the live side: turn splitting, who is speaking, the
+  understanding, aircraft linking, the Pi relay, and the interface.
+- Who is speaking is a rule, not a measured result: say "the app's best reading".
 - Don't present measured numbers as final results. The locked test set has not been opened.
