@@ -80,9 +80,10 @@ implements OpenAI's open-source "Sign in with ChatGPT" flow:
 Guardrails:
 
 - **Fails closed.** Nothing is sent unless the recording's manifest row says
-  `external_processing_status: approved`. UWB-ATCC rows currently say
-  `not_approved`, so the team must update and retain that source review before
-  the reading works on recordings. LiveATC audio stays local unless LiveATC extends
+  `external_processing_status: approved`. On December 3 Mohamed approved this for UWB-ATCC
+  transcripts only (never audio). The source review was updated, the old one
+  kept in `permissions/history/`, and the app honours a later approved review
+  when its evidence checksum is intact. LiveATC audio stays local unless LiveATC extends
   its permission.
 - **Validated.** A part is dropped if its quoted words aren't in the transcript,
   if it has a number the words don't contain, or if it states a reason, mood, or

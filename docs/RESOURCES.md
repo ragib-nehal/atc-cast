@@ -33,7 +33,7 @@ and external-processing uses separately.
 
 On November 25, 2026, the team approved noncommercial redistribution of
 UWB-ATCC clips and adaptations with attribution under CC BY-NC-SA 4.0.
-External API processing remains not approved.
+External API processing was not approved then. On December 3, 2026 Mohamed approved one use: sending UWB-ATCC transcripts and parsed text (never audio) to OpenAI through each listener's own ChatGPT plan, for non-commercial reading. The decision record is in `00_governance/source_terms/`.
 
 The ATCO2 official page still offers the one-hour research subset and updated
 XML entity tags. The ATCOSIM original license remains available and permits

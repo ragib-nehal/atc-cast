@@ -75,6 +75,26 @@ class RecordingDemo:
                     "label": getattr(recognize, "label", None)}
         return {**describe(self.recognize), "alternates": [describe(r) for r in self.alternates.values()]}
 
+    def external_processing_approved(self, clip_id: str) -> bool:
+        """True when this clip's source allows sending its text to an outside service.
+
+        The manifest records the status at intake. A later source review can approve it;
+        that review counts only for the same source revision and with intact evidence.
+        """
+        row = self.clips[clip_id]
+        if row.get("external_processing_status") == "approved":
+            return True
+        try:
+            path = resolve_file(self.root, f"00_governance/permissions/{row['source_id']}.json")
+            review = json.loads(path.read_text(encoding="utf-8"))
+            evidence = resolve_file(self.root, review["evidence_relpath"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+        return (review.get("source_id") == row["source_id"] and review.get("source_version") == row["source_version"]
+                and review.get("external_processing") == "approved"
+                and evidence.is_relative_to(self.root / "00_governance" / "source_terms")
+                and sha256_file(evidence) == review.get("evidence_sha256"))
+
     def list_clips(self) -> list[dict]:
         return [{key: row[key] for key in UI_FIELDS} for row in self.clips.values()]
 

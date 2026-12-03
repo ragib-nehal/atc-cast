@@ -176,8 +176,7 @@ class DemoHandler(BaseHTTPRequestHandler):
         if not match or match[1] not in demo.clips or not re.fullmatch(r"[0-9a-f]{32}", run):
             self._json(404, {"error": "Transcribe the recording first."})
             return
-        row = demo.clips[match[1]]
-        if row.get("external_processing_status") != "approved":
+        if not demo.external_processing_approved(match[1]):
             # Fail closed: the source's review must approve sending its content to an outside service.
             self._json(403, {"error": "This recording's source is not approved for processing outside this computer. "
                                       "Record the approval in its source review first."})
