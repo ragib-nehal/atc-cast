@@ -21,7 +21,7 @@ TELEPHONY = {
     "Qatari": "QTR", "Turkish": "THY", "Elal": "ELY", "FedEx": "FDX", "UPS": "UPS",
     "Giant": "GTI", "Jazz": "JZA", "Lindbergh": "GJS", "Moxy": "MXY",
     # Carriers common in the UWB-ATCC (Czech airspace) recordings.
-    "Austrian": "AUA", "Sky Travel": "TVS", "Easy": "EZY",
+    "Austrian": "AUA", "Sky Travel": "TVS", "Easy": "EZY", "Speed Bird": "BAW",
 }
 SPOKEN = "|".join(re.escape(name).replace(r"\ ", " +") for name in sorted(TELEPHONY, key=len, reverse=True))
 SPOKEN_CALLSIGN = rf"(?i:{SPOKEN}) +(?-i:[0-9]{{1,4}}[A-Z]{{0,2}})"

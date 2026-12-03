@@ -43,6 +43,31 @@ tiny.en profile is a local pipeline check.
   recording group. A fine-tuned result on it measures performance on unseen
   UWB-ATCC recordings, not other airports or phraseology. Report it as such.
 
+### December 3 scope decision: clause-level understanding
+
+Mohamed asked for the app to understand whole transmissions, not only altitude
+and heading. `atc_input.understand` now splits every transcript into clauses:
+- callsign and station
+- altitude, heading, speed, direct-to, contact and frequency
+- squawk, QNH, runway and approach clearances, ground
+- report, expect, and request
+- radar contact, acknowledgements, greetings, and dialogue
+
+Each clause keeps its exact span and gets a plain-English line.
+
+- **Nothing is dropped.** Words that match no clause are listed as "not matched
+  to standard phraseology". Tone, jokes, and intent are not inferred.
+- **Problems are flagged in their own words.** Mayday, pan-pan, emergency
+  squawks, go-around, "unable", engine or fuel issues, and "negative" are flagged.
+  Severity and cause are never guessed.
+- **A full explanation is given only when** every word is covered, a controller
+  addresses a callsign, there is at least one instruction, and nothing is flagged.
+  Otherwise the strict altitude and heading status stands, and the clauses are still shown.
+- **Bare altitudes count as feet only in US phraseology.**
+- **Development coverage.** On the 5,593 development reference transcripts, 53% of
+  controller and 31% of pilot transmissions are fully covered, and 73% of words
+  overall. These are rule-development numbers, not an evaluation.
+
 ### November 27 proposal: live-mode prototype (pending team review)
 
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,

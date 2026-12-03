@@ -30,6 +30,7 @@ from typing import Callable
 from atc_contracts import resolve_file, sha256_file
 
 from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain
+from .understand import combine, understand
 from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
 
 RATE = 16000
@@ -346,6 +347,7 @@ class LiveFeed:
         role = phrasing_role(raw["text"], self.config["phraseology"])
         began = time.perf_counter()
         analysis = explain(raw["text"], role, raw.get("segments", []), self.config["phraseology"])
+        analysis = combine(analysis, understand(raw["text"], role, self.config["phraseology"]), role)
         result = {
             "pipeline_revision": "live-demo-v1", "run_id": run_id, "created_at": started.isoformat(),
             "output_origin": self.config["kind"], "feed": {k: self.config.get(k) for k in ("id", "name", "airport", "credit")},

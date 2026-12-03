@@ -3,93 +3,396 @@
   "title": "ATC recording demo result",
   "type": "object",
   "required": [
-    "pipeline_revision", "run_id", "created_at", "output_origin", "clip",
-    "audio_sha256", "manifest_sha256", "transcript_raw", "model", "model_revision",
-    "decoding", "timings_s", "status", "reason_code", "reason", "callsign",
-    "commands", "explanation", "glossary"
+    "pipeline_revision",
+    "run_id",
+    "created_at",
+    "output_origin",
+    "clip",
+    "audio_sha256",
+    "manifest_sha256",
+    "transcript_raw",
+    "model",
+    "model_revision",
+    "decoding",
+    "timings_s",
+    "status",
+    "reason_code",
+    "reason",
+    "callsign",
+    "commands",
+    "explanation",
+    "glossary"
   ],
   "properties": {
-    "pipeline_revision": {"const": "recording-demo-v1"},
-    "run_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
-    "created_at": {"type": "string", "format": "date-time"},
-    "output_origin": {"const": "fresh"},
+    "pipeline_revision": {
+      "const": "recording-demo-v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "output_origin": {
+      "const": "fresh"
+    },
     "clip": {
       "type": "object",
-      "required": ["clip_id", "source_id", "source_version", "session_id", "manifest_version",
-                   "speaker_role", "role_source", "split", "source_review_sha256"],
-      "properties": {"split": {"enum": ["development", "demo"]}}
+      "required": [
+        "clip_id",
+        "source_id",
+        "source_version",
+        "session_id",
+        "manifest_version",
+        "speaker_role",
+        "role_source",
+        "split",
+        "source_review_sha256"
+      ],
+      "properties": {
+        "split": {
+          "enum": [
+            "development",
+            "demo"
+          ]
+        }
+      }
     },
-    "audio_sha256": {"$ref": "#/$defs/sha256"},
-    "manifest_sha256": {"$ref": "#/$defs/sha256"},
-    "transcript_raw": {"type": "string"},
-    "model": {"type": "string"},
-    "model_revision": {"type": "string"},
-    "decoding": {"type": "object"},
+    "audio_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "manifest_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "transcript_raw": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "model_revision": {
+      "type": "string"
+    },
+    "decoding": {
+      "type": "object"
+    },
     "timings_s": {
       "type": "object",
-      "required": ["transcription", "explanation"],
-      "additionalProperties": {"type": "number", "minimum": 0}
+      "required": [
+        "transcription",
+        "explanation"
+      ],
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
     },
-    "status": {"enum": ["explained", "uncertain", "unsupported"]},
-    "reason_code": {"type": ["string", "null"]},
-    "reason": {"type": ["string", "null"]},
+    "status": {
+      "enum": [
+        "explained",
+        "uncertain",
+        "unsupported"
+      ]
+    },
+    "reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "callsign": {
-      "type": ["object", "null"],
-      "required": ["raw", "span"],
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "raw",
+        "span"
+      ],
       "properties": {
-        "raw": {"type": "string"},
-        "span": {"$ref": "#/$defs/span"},
-        "designator": {"type": "string", "description": "Normalized callsign, when available."}
+        "raw": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "designator": {
+          "type": "string",
+          "description": "Normalized callsign, when available."
+        }
       }
     },
     "commands": {
       "type": "array",
-      "maxItems": 1,
       "items": {
         "type": "object",
-        "required": ["kind", "action", "value", "unit", "direction", "maintain_after",
-                     "value_raw", "value_span", "span"],
+        "required": [
+          "kind",
+          "action",
+          "value",
+          "unit",
+          "direction",
+          "maintain_after",
+          "value_raw",
+          "value_span",
+          "span"
+        ],
         "properties": {
-          "kind": {"enum": ["altitude", "heading"]},
-          "action": {"enum": ["climb", "descend", "maintain", "turn", "fly"]},
-          "value": {"type": "integer", "minimum": 1},
-          "unit": {"enum": ["flight_level", "feet", "degrees"]},
-          "direction": {"enum": ["left", "right", null]},
-          "maintain_after": {"type": "boolean"},
-          "value_raw": {"type": "string"},
-          "value_span": {"$ref": "#/$defs/span"},
-          "span": {"$ref": "#/$defs/span"}
+          "kind": {
+            "enum": [
+              "altitude",
+              "heading"
+            ]
+          },
+          "action": {
+            "enum": [
+              "climb",
+              "descend",
+              "maintain",
+              "turn",
+              "fly"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unit": {
+            "enum": [
+              "flight_level",
+              "feet",
+              "degrees"
+            ]
+          },
+          "direction": {
+            "enum": [
+              "left",
+              "right",
+              null
+            ]
+          },
+          "maintain_after": {
+            "type": "boolean"
+          },
+          "value_raw": {
+            "type": "string"
+          },
+          "value_span": {
+            "$ref": "#/$defs/span"
+          },
+          "span": {
+            "$ref": "#/$defs/span"
+          }
         }
       }
     },
-    "explanation": {"type": ["string", "null"]},
+    "explanation": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "glossary": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["term", "definition", "source"],
+        "required": [
+          "term",
+          "definition",
+          "source"
+        ],
         "properties": {
-          "term": {"type": "string"}, "definition": {"type": "string"}, "source": {"type": "string", "format": "uri"}
+          "term": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "format": "uri"
+          }
         }
       }
     },
-    "raw_asr": {"type": "object"}
+    "raw_asr": {
+      "type": "object"
+    },
+    "understanding": {
+      "type": "object",
+      "description": "Clause-by-clause reading of the transcript. Each clause keeps the span of its words; words that match no clause are listed, never dropped.",
+      "required": [
+        "clauses",
+        "unmatched",
+        "flags",
+        "callsign",
+        "coverage",
+        "complete",
+        "summary",
+        "instruction_count"
+      ],
+      "properties": {
+        "clauses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "span",
+              "words",
+              "line"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "span": {
+                "$ref": "#/$defs/span"
+              },
+              "words": {
+                "type": "string"
+              },
+              "line": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "unmatched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "span",
+              "words"
+            ],
+            "properties": {
+              "span": {
+                "$ref": "#/$defs/span"
+              },
+              "words": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "flags": {
+          "type": "array"
+        },
+        "callsign": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "instruction_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
   },
-  "if": {"properties": {"status": {"const": "explained"}}},
+  "if": {
+    "properties": {
+      "status": {
+        "const": "explained"
+      }
+    }
+  },
   "then": {
     "properties": {
-      "reason": {"type": "null"}, "reason_code": {"type": "null"},
-      "callsign": {"type": "object"}, "commands": {"minItems": 1}, "explanation": {"type": "string"}
+      "reason": {
+        "type": "null"
+      },
+      "reason_code": {
+        "type": "null"
+      },
+      "callsign": {
+        "type": "object"
+      },
+      "commands": {
+        "type": "array"
+      },
+      "explanation": {
+        "type": "string"
+      }
+    },
+    "if": {
+      "properties": {
+        "commands": {
+          "maxItems": 0
+        }
+      }
+    },
+    "then": {
+      "required": [
+        "understanding"
+      ],
+      "properties": {
+        "understanding": {
+          "type": "object",
+          "required": [
+            "complete"
+          ],
+          "properties": {
+            "complete": {
+              "const": true
+            }
+          }
+        }
+      }
     }
   },
   "else": {
     "properties": {
-      "reason": {"type": "string"}, "reason_code": {"type": "string"},
-      "callsign": {"type": "null"}, "commands": {"maxItems": 0}, "explanation": {"type": "null"}
+      "reason": {
+        "type": "string"
+      },
+      "reason_code": {
+        "type": "string"
+      },
+      "callsign": {
+        "type": "null"
+      },
+      "commands": {
+        "maxItems": 0
+      },
+      "explanation": {
+        "type": "null"
+      }
     }
   },
   "$defs": {
-    "span": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 0}},
-    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    "span": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
   }
 }
