@@ -132,6 +132,74 @@ def capture_helper(source: Path = CAPTURE_SOURCE, cache: Path = CAPTURE_CACHE) -
     return binary
 
 
+class Monitor:
+    """Plays a feed's 16 kHz PCM on headphones or speakers in its own ffmpeg process.
+
+    Playback never blocks transcription: audio goes through a bounded queue, and a
+    playback process that stalls (an AirPods route change hung it, and with it the
+    whole capture) is killed and restarted on the current device.
+    """
+
+    QUEUE_CHUNKS = 40  # about 5 s of 4 KiB chunks
+
+    def __init__(self, ffmpeg: str, preference: str | None):
+        self.ffmpeg, self.preference = ffmpeg, preference
+        self.chunks: queue.Queue = queue.Queue(maxsize=self.QUEUE_CHUNKS)
+        self.process: subprocess.Popen | None = None
+        self.device: tuple[int, str] | None = audio_output(ffmpeg, preference)
+        self.running = True
+        threading.Thread(target=self._play, name="monitor", daemon=True).start()
+
+    def feed(self, chunk: bytes) -> None:
+        try:
+            self.chunks.put_nowait(chunk)
+        except queue.Full:
+            self._restart()  # Playback is stuck; drop it, never the capture.
+
+    def stop(self) -> None:
+        self.running = False
+        self._restart()
+        try:
+            self.chunks.put_nowait(None)  # Wake the player thread so it exits.
+        except queue.Full:
+            pass
+
+    def _restart(self) -> None:
+        process = self.process
+        if process and process.poll() is None:
+            process.kill()
+        while not self.chunks.empty():
+            try:
+                self.chunks.get_nowait()
+            except queue.Empty:
+                break
+
+    def _play(self) -> None:
+        while self.running:
+            self.device = audio_output(self.ffmpeg, self.preference)
+            if not self.device:
+                time.sleep(3)
+                continue
+            try:
+                self.process = subprocess.Popen(
+                    [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1",
+                     "-i", "pipe:0", "-f", "audiotoolbox", "-audio_device_index", str(self.device[0]), "-"],
+                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                time.sleep(3)
+                continue
+            try:
+                while self.running and (chunk := self.chunks.get()) is not None:
+                    self.process.stdin.write(chunk)
+                    self.process.stdin.flush()
+            except (BrokenPipeError, OSError, ValueError):
+                pass
+            if self.process.poll() is None:
+                self.process.kill()
+            self.process.wait()
+            time.sleep(0.5)
+
+
 class Segmenter:
     """Energy-based transmission detector for airband audio, squelched or hissy.
 
@@ -254,7 +322,8 @@ class LiveFeed:
         keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
         capture = "device" if self.config["source"].startswith("device:") else "stream"
         helper = "native" if getattr(self, "capture", None) else "ffmpeg"
-        monitor = getattr(self, "monitor", None)
+        player = getattr(self, "player", None)
+        monitor = player.device if player else None
         return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
                 "capture": capture, "capture_with": helper if capture == "device" else None, "plays_on": monitor[1] if monitor else None,
                 "chatgpt": self.chatgpt_allowed()}
@@ -340,11 +409,6 @@ class LiveFeed:
                 command += ["-nostdin", "-f", "avfoundation", "-i", f":{index}"]
             command += ["-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
                         "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
-            # The app plays the feed itself on a real output; the browser tab is feeding BlackHole.
-            self.monitor = audio_output(self.ffmpeg, os.environ.get("ATC_MONITOR_OUTPUT")) \
-                if self.config.get("monitor", True) else None
-            if self.monitor:
-                command += ["-f", "audiotoolbox", "-audio_device_index", str(self.monitor[0]), "-"]
             return command
         command.append("-nostdin")
         if source.startswith(("http://", "https://")):
@@ -386,12 +450,20 @@ class LiveFeed:
             mp3 = threading.Thread(target=self._fan_out, args=(read_fd,), daemon=True)
             mp3.start()
             segmenter = Segmenter(self._on_start, self._on_audio, self._on_end)
+            # The app plays device feeds itself on a real output; the browser tab is feeding BlackHole.
+            self.player = Monitor(self.ffmpeg, os.environ.get("ATC_MONITOR_OUTPUT")) \
+                if self.config["source"].startswith("device:") and self.config.get("monitor", True) else None
             while chunk := process.stdout.read(4096):
                 segmenter.feed(chunk)
+                if self.player:
+                    self.player.feed(chunk)
                 if self._stopped_by_idle():
                     process.terminate()
                     break
             process.wait()
+            if self.player:
+                self.player.stop()
+                self.player = None
             error = process.stderr.read().decode(errors="replace").strip()[-300:]
             if helper:
                 helper.terminate()

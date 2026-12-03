@@ -6,6 +6,7 @@ import math
 import tempfile
 import subprocess
 import threading
+import time
 import unittest
 import wave
 from pathlib import Path
@@ -174,3 +175,20 @@ class CaptureHelperTests(unittest.TestCase):
                 first = capture_helper(source, Path(temp) / "cache")
                 self.assertEqual(capture_helper(source, Path(temp) / "cache"), first)
             self.assertEqual(len(calls), 1)
+
+
+class MonitorTests(unittest.TestCase):
+    def test_a_frozen_player_never_blocks_the_capture(self):
+        from unittest import mock
+        from atc_input.live_stream import Monitor
+        with tempfile.TemporaryDirectory() as temp:
+            frozen = Path(temp) / "frozen-ffmpeg"
+            frozen.write_text("#!/bin/sh\nsleep 30\n")  # Never reads its input, like a hung audio device.
+            frozen.chmod(0o755)
+            with mock.patch("atc_input.live_stream.audio_output", return_value=(0, "Test output")):
+                player = Monitor(str(frozen), None)
+                started = time.monotonic()
+                for _ in range(2000):  # about 4 minutes of audio
+                    player.feed(b"\0" * 4096)
+                self.assertLess(time.monotonic() - started, 2.0)
+                player.stop()
