@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  MAX_ESTIMATE_S, distanceKm, estimatePosition, greatCircle, linkedTransmissions, routeCheck, verticalLabel,
+  MAX_ESTIMATE_S, distanceKm, estimatePosition, foldRepeats, greatCircle, linkedTransmissions, routeCheck, verticalLabel,
 } from '../src/live/flight.js';
 
 const eastbound = { latitude: 50, longitude: 14, time_position: 1000, velocity_ms: 200, true_track_deg: 90, on_ground: false };
@@ -44,4 +44,12 @@ test('vertical rate reads as words', () => {
   assert.equal(verticalLabel(null), 'Not reported');
   assert.equal(verticalLabel(0.4), 'Level');
   assert.equal(verticalLabel(-5.1), 'Descending 1000 ft/min');
+});
+
+test('recognizer loops are folded for display only', () => {
+  const loop = `Kennedy Tower, runway 22 left, ${'32 right, '.repeat(40)}32`;
+  const { text, folded } = foldRepeats(loop);
+  assert.ok(folded);
+  assert.equal(text, 'Kennedy Tower, runway 22 left, 32 right [repeated 40 times], 32');
+  assert.deepEqual(foldRepeats('Delta 231, cross 22 right, cross 22 right.'), { text: 'Delta 231, cross 22 right, cross 22 right.', folded: false });
 });

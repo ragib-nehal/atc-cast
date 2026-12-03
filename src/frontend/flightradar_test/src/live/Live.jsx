@@ -6,7 +6,7 @@ import { modelName } from '../recordings/RecordingResult.jsx';
 import { ChatGPTReading } from '../recordings/ChatGPTReading.jsx';
 import { LiveMap } from './LiveMap.jsx';
 import {
-  clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraft, verticalLabel,
+  clock, distanceKm, feet, foldRepeats, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraft, verticalLabel,
 } from './flight.js';
 import './live.css';
 
@@ -53,6 +53,7 @@ function TransmissionStrip({ entry, onReplay, onLocate, chatgpt }) {
   const { result } = entry;
   const parts = (result.understanding?.clauses || []).filter((c) => KIND_SHORT[c.kind] !== null);
   const unmatched = result.understanding?.unmatched || [];
+  const shown = foldRepeats(result.transcript_raw.trim());
   return (
     <li className={`strip ${result.status}`}>
       <div className="strip-meta">
@@ -67,13 +68,14 @@ function TransmissionStrip({ entry, onReplay, onLocate, chatgpt }) {
         {result.status !== 'explained' && parts.length > 0 && (
           <ul className="strip-parts">
             {parts.map((c) => <li key={c.span.join('-')} className={c.flag ? 'flagged' : undefined}>{c.line}</li>)}
-            {unmatched.length > 0 && <li className="unmatched">Not understood: {unmatched.map((u) => `\u201c${u.words}\u201d`).join(', ')}</li>}
+            {unmatched.length > 0 && <li className="unmatched">Not understood: {unmatched.map((u) => `\u201c${foldRepeats(u.words).text}\u201d`).join(', ')}</li>}
           </ul>
         )}
-        <p className="strip-transcript">{result.transcript_raw.trim() || 'No speech was transcribed.'}</p>
+        <p className="strip-transcript">{shown.text || 'No speech was transcribed.'}</p>
+        {shown.folded && <p className="strip-source">Repeated words were folded here; they are likely a recognition loop, not speech. The saved transcript is unchanged.</p>}
         <p className="strip-source">{entry.source}{modelName(result) ? `. ${modelName(result)}` : ''}</p>
         {chatgpt && result.transcript_raw.trim() && (
-          <ChatGPTReading result={result}
+          <ChatGPTReading result={result} compact
             endpoint={`/api/live/feeds/${encodeURIComponent(result.feed.id)}/interpret?day=${result.created_at.slice(0, 10)}&run=${result.run_id}`} />
         )}
       </div>

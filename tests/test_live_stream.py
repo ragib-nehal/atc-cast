@@ -117,7 +117,7 @@ class FeedTests(unittest.TestCase):
         self.assertTrue(LiveFeed(opted, self.root, lambda p: {}, threading.Lock()).chatgpt_allowed())
 
     def test_a_transmission_is_saved_privately_with_its_raw_output(self):
-        def recognize(path):
+        def recognize(path, prompt=None, decoding=None):
             with wave.open(str(path), "rb") as audio:
                 self.assertEqual(audio.getframerate(), RATE)
             return {"text": "Delta 412, descend and maintain 4,000.",

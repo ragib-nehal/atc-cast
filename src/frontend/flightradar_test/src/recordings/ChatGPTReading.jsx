@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+import './recordings.css';
+
 const KIND = { instruction: 'Instruction', report: 'Report', question: 'Question', readback: 'Readback',
   problem: 'Check this', social: 'Social', other: 'Other talk' };
 
@@ -14,7 +16,7 @@ async function json(url, options) {
  * A second reading from the listener's own ChatGPT plan. Only parts whose words are in the
  * transcript and whose numbers come from those words are shown; the rule-based reading stays primary.
  */
-export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint }) {
+export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint, compact = false }) {
   const [status, setStatus] = useState(null);
   const [models, setModels] = useState([]);
   const [reading, setReading] = useState(null);
@@ -61,8 +63,14 @@ export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint
   }
 
   if (!status) return null;
+  if (compact && !reading && !busy && !error) {
+    // In a live strip: one quiet action; sign-in and model choice live on Recordings.
+    return status.signed_in
+      ? <button type="button" className="strip-replay" onClick={read}>Read with ChatGPT</button>
+      : null;
+  }
   return (
-    <section className="chatgpt" aria-label="Reading with your ChatGPT plan">
+    <section className={`chatgpt${compact ? ' compact' : ''}`} aria-label="Reading with your ChatGPT plan">
       {!status.signed_in ? (
         <div className="chatgpt-row">
           <button type="button" className="recording-action quiet" onClick={signIn}>Continue with ChatGPT</button>
@@ -70,7 +78,7 @@ export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint
         </div>
       ) : (
         <>
-          <div className="chatgpt-row">
+          <div className="chatgpt-row" hidden={compact && !busy}>
             <button type="button" className="recording-action quiet" disabled={busy} onClick={read}>
               {busy ? 'Reading…' : 'Read with ChatGPT'}
             </button>

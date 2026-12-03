@@ -65,6 +65,29 @@ export function transmissionAircraft(result) {
   return normalizeCallsign(result?.direction?.aircraft || result?.callsign?.designator);
 }
 
+/**
+ * Display only: fold a recognizer loop ("32 right, 32 right, ...") into one copy and a count.
+ * The saved transcript is never changed. Pieces are split on commas and full stops.
+ */
+export function foldRepeats(text, min = 4) {
+  const pieces = (text || '').split(/(?<=[,.])\s+/);
+  const out = [];
+  let folded = false;
+  for (let i = 0; i < pieces.length;) {
+    const key = pieces[i].replace(/[,.]$/, '').trim().toLowerCase();
+    let j = i + 1;
+    while (j < pieces.length && pieces[j].replace(/[,.]$/, '').trim().toLowerCase() === key) j += 1;
+    if (j - i >= min && key) {
+      out.push(`${pieces[i].replace(/[,.]$/, '')} [repeated ${j - i} times]${/[.,]$/.test(pieces[j - 1]) ? pieces[j - 1].slice(-1) : ''}`);
+      folded = true;
+    } else {
+      out.push(...pieces.slice(i, j));
+    }
+    i = j;
+  }
+  return { text: out.join(' '), folded };
+}
+
 /** Compare the planned origin with where the flown track starts. */
 export function routeCheck(track, origin) {
   const first = track?.status === 'ok' ? track.path[0] : null;

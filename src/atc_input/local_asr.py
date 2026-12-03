@@ -76,6 +76,11 @@ DECODING = {
     "language": "en", "task": "transcribe", "temperature": 0.0,
     "condition_on_previous_text": False, "fp16": True,
 }
+# Live audio only: Whisper's standard fallback. A window whose text compresses too well
+# (a loop such as "32 right, 32 right, ...") or has low confidence is decoded again at a
+# higher temperature. Recordings keep greedy DECODING so frozen comparisons stay reproducible.
+LIVE_DECODING = {**DECODING, "temperature": (0.0, 0.2, 0.4, 0.6), "compression_ratio_threshold": 2.4,
+                 "logprob_threshold": -1.0, "no_speech_threshold": 0.6}
 
 
 def _digest(values) -> str:
@@ -89,7 +94,9 @@ class Recognizer:
         self.name, self.model, self.revision, self.label = name, model, revision, label
         self._transcribe = transcribe
 
-    def __call__(self, audio: Path, prompt: str | None = None) -> dict:
+    def __call__(self, audio: Path, prompt: str | None = None, decoding: dict | None = None) -> dict:
+        if decoding:
+            return self._transcribe(audio, prompt, decoding)
         return self._transcribe(audio, prompt) if prompt else self._transcribe(audio)
 
 
@@ -126,12 +133,13 @@ def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callabl
     loaded = MLX_THREAD.submit(load_model, str(model_dir),
                                dtype=mx.float16 if DECODING.get("fp16", True) else mx.float32).result()
 
-    def run(audio: Path, prompt: str | None) -> dict:
+    def run(audio: Path, prompt: str | None, decoding: dict | None) -> dict:
         ModelHolder.model, ModelHolder.model_path = loaded, str(model_dir)
-        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), initial_prompt=prompt, **DECODING)
+        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), initial_prompt=prompt,
+                                      **(decoding or DECODING))
 
-    def recognize(audio: Path, prompt: str | None = None) -> dict:
-        return MLX_THREAD.submit(run, audio, prompt).result()
+    def recognize(audio: Path, prompt: str | None = None, decoding: dict | None = None) -> dict:
+        return MLX_THREAD.submit(run, audio, prompt, decoding).result()
 
     return recognize
 

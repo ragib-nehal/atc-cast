@@ -31,7 +31,7 @@ from atc_contracts import resolve_file, sha256_file
 
 from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain, spoken_callsign
 from .understand import combine, direction, understand
-from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
+from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION, LIVE_DECODING
 
 RATE = 16000
 FRAME = 320  # 20 ms of 16-bit mono samples
@@ -551,7 +551,7 @@ class LiveFeed:
         with self.inference_lock:
             began = time.perf_counter()
             prompt = self._prompt()
-            raw = self.recognize(audio, *prompt)
+            raw = self.recognize(audio, prompt[0] if prompt else None, LIVE_DECODING)
             asr_seconds = round(time.perf_counter() - began, 3)
         understanding = understand(raw["text"], "unknown", self.config["phraseology"])
         heading = direction(understanding)
@@ -567,7 +567,8 @@ class LiveFeed:
             "speaker_role": role, "role_source": "phrasing_rule_unverified",
             "transcript_raw": raw["text"], "model": getattr(self.recognize, "model", DEMO_MODEL),
             "model_revision": getattr(self.recognize, "revision", DEMO_REVISION),
-            "decoding": {**DECODING, "initial_prompt": prompt[0] if prompt else None},
+            "decoding": {**LIVE_DECODING, "temperature": list(LIVE_DECODING["temperature"]),
+                         "initial_prompt": prompt[0] if prompt else None},
             "timings_s": {"transcription": asr_seconds, "explanation": round(time.perf_counter() - began, 3)},
             **analysis,
         }

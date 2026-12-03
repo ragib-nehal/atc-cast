@@ -87,3 +87,11 @@ class DirectionTests(unittest.TestCase):
         self.assertEqual(self.who("Kennedy tower, Delta 405 heavy, ready runway 22R"), ("pilot", "DAL405"))
         self.assertEqual(self.who("yeah that's fine, Delta 405, we'll take it"), ("unknown", "DAL405"))
         self.assertEqual(self.who("hold short of runway 22R"), ("unknown", None))
+
+
+class UsTaxiwayAndDesignatorTests(unittest.TestCase):
+    def test_taxiway_letters_and_unknown_written_codes_are_not_aircraft(self):
+        self.assertIsNone(understand("Juliet, Zulu, Hotel, hold short, 22 right.", "unknown", "faa")["callsign"])
+        self.assertIsNone(understand("Tower, Bridgeport, 4759, LST2L.", "unknown", "faa")["callsign"])
+        self.assertEqual(understand("DAL412, hold short runway 22R.", "unknown", "faa")["callsign"]["designator"], "DAL412")
+        self.assertEqual(understand("sierra papa sierra climb flight level 100", "controller", "icao")["callsign"]["designator"], "SPS")

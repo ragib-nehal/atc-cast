@@ -14,7 +14,9 @@ seven descend to flight level one two zero").
 import re
 from dataclasses import dataclass
 
-from .explain import CALLSIGN, DIGITS, PHONETIC, SPOKEN_CALLSIGN, SPOKEN_FORM, designator, written
+from .explain import CALLSIGN, DIGITS, PHONETIC, SPOKEN_CALLSIGN, SPOKEN_FORM, TELEPHONY, designator, written
+
+KNOWN_DESIGNATORS = set(TELEPHONY.values())
 
 TOKEN = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?|\d+(?:[.,]\d+)*")
 FACILITY_TYPES = {"radar", "control", "approach", "tower", "ground", "information", "director", "delivery",
@@ -135,7 +137,9 @@ class Parser:
         j = i
         while j < len(self.units) and self.units[j].text in PHONETIC and j - i < 5:
             j += 1
-        if j - i < 3 or i != 0:  # Taxiways ("kilo echo") are short; registrations open a call.
+        if j - i < 3 or i != 0 or self.phraseology == "faa":
+            # Taxiways ("kilo echo", "juliet zulu hotel") are phonetic too. Registrations must open
+            # the call, and US registrations start with "November" and digits, never letters alone.
             return None
         letters = "".join(self.units[k].text[0].upper() for k in range(i, j))
         text = self.raw[self.units[i].start:self.units[j - 1].end]
@@ -157,6 +161,8 @@ class Parser:
         if j == i or self.units[j - 1].end != end:
             return None
         text = match.group()
+        if self.phraseology == "faa" and re.fullmatch(CALLSIGN, text) and text[:3] not in KNOWN_DESIGNATORS:
+            return None  # A written "LST2L" is not a known airline; don't invent an aircraft from it.
         self.callsign = {"raw": text, "span": [start, end], "written": written(text), "designator": designator(text)}
         return self.add("callsign", i, j, f"Addressed to {written(text)}", written=written(text),
                         designator=designator(text))
