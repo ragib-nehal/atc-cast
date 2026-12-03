@@ -35,6 +35,25 @@ highlighted transcript spans. The uncertain and unsupported results should
 show the backend's reason with the raw transcript available for inspection.
 Check keyboard playback, seeking and recording selection at phone width.
 
+## Live
+
+**Live** shows OpenSky aircraft for the selected channel's area, moving between
+updates by dead reckoning from their reported speed and track. Selecting an
+aircraft opens its flight:
+- the path flown since takeoff and a dashed line to the planned destination
+- the airports, and whether the flown track starts at the planned origin
+- an altitude profile and the reported values
+
+**Listen live** plays the selected channel: a live feed, a stand-in feed, or the
+simulated replay. Partial transcripts appear while each transmission is still being
+heard. Each finished transmission becomes a strip in the log with **Replay**. A
+transmission is linked to an aircraft only when it came from a real live feed and
+its explained callsign exactly matches the aircraft's broadcast callsign.
+
+The Live tab needs the Python demo running with `ATC_OPENSKY=1` (see the
+[demo guide](../../../docs/RECORDING_DEMO.md)). Vite forwards `/api/model`,
+`/api/aircraft`, `/api/flight/*`, and `/api/live/*`.
+
 ## U.S. towers
 
 The app bundles the FAA tower data and loads

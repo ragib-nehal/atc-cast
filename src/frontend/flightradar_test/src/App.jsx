@@ -6,6 +6,9 @@ import { TowerMap } from './map/TowerMap.jsx';
 import snapshot from './data/towers.json';
 
 const Recordings = lazy(() => import('./recordings/Recordings.jsx'));
+const Live = lazy(() => import('./live/Live.jsx'));
+const VIEWS = ['recordings', 'live', 'towers'];
+const viewFromHash = () => VIEWS.find((view) => location.hash === `#${view}`) ?? 'recordings';
 
 function Towers() {
   const [selection, setSelection] = useState(null);
@@ -66,10 +69,10 @@ function Towers() {
 }
 
 export default function App() {
-  const [view, setView] = useState(() => location.hash === '#towers' ? 'towers' : 'recordings');
+  const [view, setView] = useState(viewFromHash);
 
   React.useEffect(() => {
-    const updateView = () => setView(location.hash === '#towers' ? 'towers' : 'recordings');
+    const updateView = () => setView(viewFromHash());
     window.addEventListener('hashchange', updateView);
     return () => window.removeEventListener('hashchange', updateView);
   }, []);
@@ -83,12 +86,13 @@ export default function App() {
         </div>
         <nav className="app-nav" aria-label="Views">
           <a href="#recordings" aria-current={view === 'recordings' ? 'page' : undefined}>Recordings</a>
+          <a href="#live" aria-current={view === 'live' ? 'page' : undefined}>Live</a>
           <a href="#towers" aria-current={view === 'towers' ? 'page' : undefined}>U.S. towers</a>
         </nav>
       </header>
       {view === 'towers' ? <Towers /> : (
-        <Suspense fallback={<main className="recordings-loading" role="status">Loading recordings…</main>}>
-          <Recordings />
+        <Suspense fallback={<main className="recordings-loading" role="status">Loading…</main>}>
+          {view === 'live' ? <Live /> : <Recordings />}
         </Suspense>
       )}
     </div>

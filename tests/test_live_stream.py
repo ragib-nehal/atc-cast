@@ -48,6 +48,9 @@ class RoleRuleTests(unittest.TestCase):
         self.assertEqual(phrasing_role("Descend and maintain 4,000, Delta 412.", "faa"), "unknown")
         self.assertEqual(phrasing_role("New York approach, Delta 412 with you.", "faa"), "unknown")
         self.assertEqual(phrasing_role("Delta 412 descend.", "icao"), "unknown")
+        # The fine-tuned recognizer's spoken form also counts as opening with a callsign.
+        self.assertEqual(phrasing_role("csa eight two seven descend to flight level one two zero", "icao"), "controller")
+        self.assertEqual(phrasing_role("descend flight level one two zero csa eight two seven", "icao"), "unknown")
 
 
 class FeedTests(unittest.TestCase):

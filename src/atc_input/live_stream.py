@@ -29,7 +29,7 @@ from typing import Callable
 
 from atc_contracts import resolve_file, sha256_file
 
-from .explain import CALLSIGN, SPOKEN_CALLSIGN, explain
+from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain
 from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
 
 RATE = 16000
@@ -129,7 +129,8 @@ def phrasing_role(text: str, phraseology: str) -> str:
     Pilots usually end with their callsign ("descend and maintain 4,000, Delta 412").
     Anything else is `unknown`, which the explanation step withholds as uncertain.
     """
-    callsign = CALLSIGN if phraseology == "icao" else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN})"
+    callsign = (f"(?:{CALLSIGN}|{SPOKEN_FORM})" if phraseology == "icao"
+                else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN}|{SPOKEN_FORM})")
     return "controller" if re.match(rf"[ \t]*{callsign}(?:,|[ \t])", text) else "unknown"
 
 
