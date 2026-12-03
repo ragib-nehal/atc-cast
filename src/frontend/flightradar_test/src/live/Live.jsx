@@ -14,6 +14,7 @@ const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Tra
 const ROLE_RULE = 'The speaker counts as the controller only when a transmission opens with a callsign. This rule is not verified.';
 
 function feedNote(feed) {
+  if (feed.kind === 'live' && feed.capture === 'device') return `Live audio from ${feed.credit}, playing in your browser on this Mac and captured through BlackHole. Keep the LiveATC tab playing; audio is not played twice here. ${ROLE_RULE}`;
   if (feed.kind === 'live') return `Live audio from ${feed.credit}, used with permission. Transmissions are detected and transcribed on this computer. ${ROLE_RULE}`;
   if (feed.kind === 'standin') return `Stand-in feed. Approved recordings stream in real time through the live engine. This is not a radio feed. ${ROLE_RULE}`;
   return 'Simulated live. Approved recordings play on a timeline and are transcribed on this computer as they play. This is not a radio feed.';
@@ -240,7 +241,9 @@ export default function Live() {
     setAir(feed.kind === 'simulated' ? 'quiet' : 'connecting');
     setNow({ label: feed.kind === 'simulated' ? 'Waiting for the next transmission.' : 'Connecting to the feed…' });
     const player = audio.current;
-    if (feed.kind !== 'simulated') {
+    // A device feed captures audio already playing on this Mac (the LiveATC tab via BlackHole);
+    // playing it again here would echo back into the capture.
+    if (feed.kind !== 'simulated' && feed.capture !== 'device') {
       player.src = `/api/live/feeds/${encodeURIComponent(feed.id)}/audio`;
       player.play().catch(() => setNow({ label: 'Your browser blocked playback. Press Stop listening, then Listen live.' }));
     }

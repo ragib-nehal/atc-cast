@@ -88,6 +88,24 @@ and record, including the raw model output, are saved under
 browser on this machine. The connection closes 60 s after the last listener
 leaves.
 
+#### Live audio from this Mac (BlackHole)
+
+A feed whose `source` is `device:<audio input name>` (for example
+`device:BlackHole 2ch`) records a macOS audio input instead of a stream. Use it
+for LiveATC NYC while server access is pending:
+
+1. Set the Mac's sound output to a Multi-Output Device that contains both your
+   speakers or headphones and BlackHole 2ch, so you hear the feed while BlackHole
+   gets a copy.
+2. Play the JFK, LGA, or EWR feed on liveatc.net in your browser as a normal listener.
+3. In ATCCast **Live**, choose "New York (LiveATC, played on this Mac)" and press
+   **Listen live**.
+
+There is one ordinary connection to LiveATC, and nothing is relayed beyond this
+Mac. LiveATC's November 27 permission covers transcription and local processing.
+The device is found by name each time, and its level is raised by about 12 dB,
+because loopback audio arrives quieter than a stream.
+
 To rebuild the basemap, download the two Natural Earth files listed in
 `scripts/build_basemap.py` and run `python3 scripts/build_basemap.py <dir>`.
 

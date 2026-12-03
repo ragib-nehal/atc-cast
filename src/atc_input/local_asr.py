@@ -10,6 +10,7 @@ import tempfile
 from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 from atc_contracts import load_manifest, resolve_file, sha256_file
@@ -27,6 +28,9 @@ DEMO_FILES = {
     "config.json": "538e24557b8f9bc504700add5e7bbe32087c2353001ff563e64772ad4398671a",
     "weights.safetensors": "e2d6146b49644c13ed7467060d3c43c402bbdfca1f01f1c21f6fbeda23b6567e",
 }
+# One thread owns every MLX call; see load_local_recognizer.
+MLX_THREAD = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx")
+
 # Named app recognizers. Directories are relative to 05_model_cache in the data root.
 # Each entry pins the files the app loads; checksums are verified before loading.
 RECOGNIZERS = {
@@ -114,14 +118,20 @@ def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callabl
     from mlx_whisper.load_models import load_model
     from mlx_whisper.transcribe import ModelHolder
 
-    # mlx-whisper 0.4.3 keeps one model in ModelHolder and reloads on every switch.
-    # Hold this model ourselves and install it before each call, so several
-    # verified recognizers can stay loaded and alternate without reloading.
-    loaded = load_model(str(model_dir), dtype=mx.float16 if DECODING.get("fp16", True) else mx.float32)
+    # MLX binds GPU streams to the thread that created them, so a model loaded on one
+    # thread fails on another ("There is no Stream(gpu, N) in current thread"). Every
+    # MLX call therefore runs on the one shared inference thread.
+    # mlx-whisper 0.4.3 also keeps a single model in ModelHolder and reloads on every
+    # switch, so each recognizer holds its own model and installs it before each call.
+    loaded = MLX_THREAD.submit(load_model, str(model_dir),
+                               dtype=mx.float16 if DECODING.get("fp16", True) else mx.float32).result()
 
-    def recognize(audio: Path) -> dict:
+    def run(audio: Path) -> dict:
         ModelHolder.model, ModelHolder.model_path = loaded, str(model_dir)
         return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), **DECODING)
+
+    def recognize(audio: Path) -> dict:
+        return MLX_THREAD.submit(run, audio).result()
 
     return recognize
 

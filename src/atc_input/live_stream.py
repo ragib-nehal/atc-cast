@@ -35,6 +35,8 @@ from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
 
 RATE = 16000
 FRAME = 320  # 20 ms of 16-bit mono samples
+MIN_LEVEL = 150.0  # RMS floor for "speech"; the adaptive noise floor raises it on noisy feeds
+DEVICE_GAIN = "volume=4"  # Loopback devices such as BlackHole arrive about 12 dB quieter than streams
 IDLE_STOP_S = 60.0
 PARTIAL_EVERY_S = 1.2
 USER_AGENT = "ATC-Plain-English/0.1 (non-commercial student research; LiveATC permission on file)"
@@ -54,13 +56,27 @@ def load_feeds(root: Path, config: Path) -> list[dict]:
         resolve_file(root, feed["permission"])  # Fails closed when the evidence is absent.
         source = feed["source"]
         remote = source.startswith(("http://", "https://"))
-        # Only a real stream is "live". A local file is a stand-in and is never linked to aircraft.
-        if feed["kind"] != ("live" if remote else "standin"):
-            raise ValueError(f"Feed {feed['id']!r}: kind must be 'live' for stream URLs and 'standin' for files")
-        if not remote:
+        # "device:<name>" records a Mac audio input, e.g. BlackHole carrying a feed the operator is listening to.
+        device = source.startswith("device:")
+        # Only real radio is "live". A local file is a stand-in and is never linked to aircraft.
+        if feed["kind"] != ("live" if remote or device else "standin"):
+            raise ValueError(f"Feed {feed['id']!r}: kind must be 'live' for stream URLs and devices, 'standin' for files")
+        if not remote and not device:
             feed = {**feed, "source": str(resolve_file(root, source))}
         checked.append(feed)
     return checked
+
+
+def audio_device_index(ffmpeg: str, name: str) -> int:
+    """Find a macOS audio input by name; indexes change when headphones or apps add devices."""
+    listing = subprocess.run([ffmpeg, "-hide_banner", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
+                             capture_output=True, text=True).stderr
+    audio = listing.split("audio devices:", 1)[-1]
+    for line in audio.splitlines():
+        match = re.search(r"\[(\d+)\] (.+)$", line)
+        if match and match[2].strip() == name:
+            return int(match[1])
+    raise OSError(f"Audio device {name!r} was not found")
 
 
 class Segmenter:
@@ -99,7 +115,7 @@ class Segmenter:
     def _frame(self, frame: bytes) -> None:
         self.position += FRAME
         level = self.rms(frame)
-        threshold = max(self.floor * 3.0, 350.0)
+        threshold = max(self.floor * 3.0, MIN_LEVEL)
         if not self.active:
             self.floor = 0.98 * self.floor + 0.02 * min(level, threshold)
             self.preroll = (self.preroll + [frame])[-15:]
@@ -166,7 +182,9 @@ class LiveFeed:
 
     def describe(self) -> dict:
         keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
-        return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state}
+        capture = "device" if self.config["source"].startswith("device:") else "stream"
+        return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
+                "capture": capture}
 
     # ---- listeners ----
     def subscribe(self) -> queue.Queue:
@@ -225,6 +243,10 @@ class LiveFeed:
     def _command(self, mp3_fd: int) -> list[str]:
         source = self.config["source"]
         command = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        if source.startswith("device:"):
+            index = audio_device_index(self.ffmpeg, source.removeprefix("device:"))
+            return command + ["-f", "avfoundation", "-i", f":{index}", "-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
+                              "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
         if source.startswith(("http://", "https://")):
             command += ["-user_agent", USER_AGENT, "-reconnect", "1", "-reconnect_streamed", "1",
                         "-reconnect_delay_max", "30"]
