@@ -20,16 +20,32 @@ TELEPHONY = {
     "KLM": "KLM", "Shamrock": "EIN", "Iberia": "IBE", "Swiss": "SWR", "Emirates": "UAE",
     "Qatari": "QTR", "Turkish": "THY", "Elal": "ELY", "FedEx": "FDX", "UPS": "UPS",
     "Giant": "GTI", "Jazz": "JZA", "Lindbergh": "GJS", "Moxy": "MXY",
+    # Carriers common in the UWB-ATCC (Czech airspace) recordings.
+    "Austrian": "AUA", "Sky Travel": "TVS", "Easy": "EZY",
 }
 SPOKEN = "|".join(re.escape(name).replace(r"\ ", " +") for name in sorted(TELEPHONY, key=len, reverse=True))
 SPOKEN_CALLSIGN = rf"(?i:{SPOKEN}) +(?-i:[0-9]{{1,4}}[A-Z]{{0,2}})"
 END = r"[.!]?[ \t]*"
+PHONETIC = ("alpha alfa bravo charlie delta echo foxtrot golf hotel india juliet juliett kilo lima mike "
+            "november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu").split()
+# Words that start an instruction or a number can never be part of an airline name.
+NOT_NAME = "|".join([*DIGITS, *PHONETIC, "climb", "descend", "maintain", "turn", "fly", "heading",
+                     "flight", "level", "radar", "contact", "hello", "good"])
+# The fine-tuned recognizer writes the corpus's spoken form: "csa eight two seven".
+SPOKEN_FORM = (rf"(?-i:(?!(?:{NOT_NAME})\b)[a-z]+(?: (?!(?:{NOT_NAME})\b)[a-z]+)?"
+               rf" (?:{DIGIT})(?: (?:{DIGIT})){{0,3}}(?: (?:{'|'.join(PHONETIC)})){{0,2}})")
+# Non-instructional openings allowed between the callsign and the instruction.
+# "Radar contact" is stated in the explanation; greetings and the facility name carry no instruction.
+OPENING = (r"(?:(?:praha|prague) +radar +contact|(?:praha|prague) +(?:radar|approach|tower|ground|information)|hello|ahoj|"
+           r"good +(?:day|morning|afternoon|evening)|radar +contact)")
 
 
 def _patterns(phraseology: str) -> tuple[re.Pattern, re.Pattern]:
     """ICAO: designator callsigns and explicit units. FAA adds spoken airline names and bare altitudes."""
-    callsign = CALLSIGN if phraseology == "icao" else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN})"
-    address = rf"[ \t]*(?P<callsign>{callsign})(?:,[ \t]*|[ \t]+)"
+    callsign = (f"(?:{CALLSIGN}|{SPOKEN_FORM})" if phraseology == "icao"
+                else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN}|{SPOKEN_FORM})")
+    address = (rf"[ \t]*(?P<callsign>{callsign})(?:,[ \t]*|[ \t]+)"
+               rf"(?P<opening>(?:{OPENING}(?:,[ \t]*|[ \t]+))*)")
     feet = rf"(?P<feet>{NUMBER}) +(?P<feet_unit>feet)" if phraseology == "icao" else rf"(?P<feet>{NUMBER})(?: +(?P<feet_unit>feet))?"
     altitude = re.compile(
         address + rf"(?P<command>(?P<action>climb|descend|maintain)"
@@ -49,17 +65,46 @@ PATTERNS = {name: _patterns(name) for name in ("icao", "faa")}
 ALTITUDE, HEADING = PATTERNS["icao"]
 
 
+def _parts(callsign: str) -> tuple[str, str]:
+    """Split a callsign into its airline name and its flight number, writing spoken digits and letters."""
+    words = callsign.split()
+    name, number = [], ""
+    for word in words:
+        lower = word.lower()
+        if word[0].isdigit():
+            number += word.upper()
+        elif lower in DIGITS and (number or name):
+            number += DIGITS[lower]
+        elif lower in PHONETIC and number:
+            number += lower[0].upper()
+        elif not number:
+            name.append(word)
+        else:
+            number += word.upper()
+    return " ".join(name), number
+
+
+def written(callsign: str) -> str:
+    """Display form: "csa eight two seven" -> "CSA 827", "lufthansa zero nine hotel" -> "Lufthansa 09H"."""
+    if not callsign.islower():
+        return callsign  # Already written by the recognizer; keep it exactly.
+    name, number = _parts(callsign)
+    known = next((spoken for spoken in TELEPHONY if spoken.lower() == name), None)
+    shown = known or (name.upper() if len(name) == 3 else name.title())
+    return f"{shown} {number}"
+
+
 def designator(callsign: str) -> str:
     """The ICAO form used by ADS-B: spoken airline names map through TELEPHONY; spacing is removed."""
-    words = callsign.split()
-    for size in (2, 1):
-        name = " ".join(words[:size])
-        for spoken, code in TELEPHONY.items():
-            if spoken.lower() == name.lower() and len(words) > size:
-                return code + "".join(words[size:]).upper()
-    return "".join(words).upper()
+    name, number = _parts(callsign)
+    for spoken, code in TELEPHONY.items():
+        if spoken.lower() == name.lower() and number:
+            return code + number
+    if not number:
+        return "".join(callsign.split()).upper()
+    return (name.upper() if len(name.replace(" ", "")) == 3 else name.replace(" ", "").upper()) + number
 COMMAND_WORD = re.compile(r"\b(climb|descend|maintain|heading|turn)\b", re.IGNORECASE)
-EXTRA_CLAUSE = re.compile(r"\b(contact|cleared|correction|negative|disregard|expect|until|after|proceed|"
+EXTRA_CLAUSE = re.compile(r"\b((?<!radar )contact|cleared|correction|negative|disregard|expect|until|after|proceed|"
                           r"runway|cross|traffic|qnh|knots|report|if|at least)\b", re.IGNORECASE)
 GLOSSARY = {
     "flight_level": {
@@ -140,14 +185,17 @@ def explain(text: str, speaker_role: str, segments: list[dict], phraseology: str
         return _withhold("unsupported", "no_supported_command", "No supported altitude or heading instruction was found.")
 
     callsign = match["callsign"]
+    shown = written(callsign)
+    opening = "confirms radar contact and tells" if re.search(r"radar +contact", match["opening"] or "", re.I) else "tells"
     return {
         "status": "explained", "reason_code": None, "reason": None,
-        "callsign": {"raw": callsign, "span": list(match.span("callsign")), "designator": designator(callsign)},
+        "callsign": {"raw": callsign, "span": list(match.span("callsign")), "written": shown,
+                     "designator": designator(callsign)},
         "commands": [{
             "kind": kind, "action": action, "value": value, "unit": unit, "direction": direction,
             "maintain_after": maintain, "value_raw": match[value_group],
             "value_span": list(match.span(value_group)), "span": list(match.span("command")),
         }],
-        "explanation": f"The controller tells {callsign} to {phrase}.",
+        "explanation": f"The controller {opening} {shown} to {phrase}.",
         "glossary": [GLOSSARY[unit]] if unit in GLOSSARY else [],
     }

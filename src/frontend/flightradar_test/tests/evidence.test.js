@@ -35,3 +35,17 @@ test('only explained results expose verified evidence and original explanation w
     assert.equal(transcriptPieces(withheld, 'callsign').some(({ highlighted }) => highlighted), false);
   }
 });
+
+test('spoken-form callsigns match the written form in the sentence and the raw span in the transcript', () => {
+  const spoken = {
+    status: 'explained',
+    transcript_raw: 'csa two nine six praha radar radar contact climb to flight level three three zero',
+    explanation: 'The controller confirms radar contact and tells CSA 296 to climb to flight level 330.',
+    callsign: { raw: 'csa two nine six', written: 'CSA 296', span: [0, 16] },
+    commands: [{ span: [43, 81], value: 330, value_span: [66, 81] }],
+  };
+  assert.equal(explanationParts(spoken).join(''), spoken.explanation);
+  assert.equal(explanationParts(spoken)[1], 'CSA 296');
+  const highlighted = transcriptPieces(spoken, 'callsign').filter(({ highlighted }) => highlighted);
+  assert.equal(highlighted.map(({ text }) => text).join(''), 'csa two nine six');
+});

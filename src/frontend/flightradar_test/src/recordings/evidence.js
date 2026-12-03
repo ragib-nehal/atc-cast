@@ -22,8 +22,10 @@ export function transcriptPieces(result, selected) {
 
 export function explanationParts(result) {
   if (result.status !== 'explained' || result.commands.length !== 1) return null;
-  const parts = /^(The controller tells )(.+?)( to )(.+)(\.)$/.exec(result.explanation || '');
-  return parts?.[2] === result.callsign?.raw ? parts.slice(1) : null;
+  const parts = /^(The controller (?:confirms radar contact and )?tells )(.+?)( to )(.+)(\.)$/.exec(result.explanation || '');
+  // The sentence uses the written callsign ("CSA 827"); the transcript keeps the spoken raw text.
+  const shown = result.callsign?.written ?? result.callsign?.raw;
+  return parts?.[2] === shown ? parts.slice(1) : null;
 }
 
 export function instructionValueParts(instruction, command) {

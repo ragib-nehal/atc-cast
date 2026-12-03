@@ -2,10 +2,11 @@
 
 import argparse
 import os
+import time
 from pathlib import Path
 
 from .app import RecordingDemo
-from .local_asr import DEMO_FILES, load_local_recognizer
+from .local_asr import RECOGNIZERS, load_named_recognizer
 from .flight import StandingData
 from .live import REGION_BOXES, OpenSkyFeed
 from .live_stream import LiveFeed, load_feeds
@@ -18,7 +19,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, required=True)
     parser.add_argument("--manifest", required=True, help="Development or demo manifest relative to ATC_DATA_ROOT")
-    parser.add_argument("--model-dir", type=Path, required=True)
+    parser.add_argument("--model", default="base-4bit", choices=sorted(RECOGNIZERS),
+                        help="Registered recognizer to load from 05_model_cache (default: base-4bit)")
+    parser.add_argument("--model-dir", type=Path, help="Override the registered model's directory")
+    parser.add_argument("--compare-model", choices=sorted(RECOGNIZERS),
+                        help="Also load this recognizer so listeners can compare it on the same clip")
+    parser.add_argument("--no-warmup", action="store_true", help="Skip the warm-up transcription at startup")
     parser.add_argument("--clip-id", action="append", help="Limit the app to specific clip IDs, in this order")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--opensky", action="store_true",
@@ -30,8 +36,16 @@ def main() -> None:
                              "defaults to 01_source_downloads/vrs_standing_data in the data root when present")
     args = parser.parse_args()
     try:
-        recognize = load_local_recognizer(args.model_dir, DEMO_FILES)
-        demo = RecordingDemo(args.data_root, args.manifest, recognize, args.clip_id)
+        recognize = load_named_recognizer(args.data_root, args.model, args.model_dir)
+        alternates = {}
+        if args.compare_model and args.compare_model != args.model:
+            alternates[args.compare_model] = load_named_recognizer(args.data_root, args.compare_model)
+        demo = RecordingDemo(args.data_root, args.manifest, recognize, args.clip_id, alternates)
+        if not args.no_warmup:
+            # The first MLX call compiles kernels; do it before an audience presses a button.
+            started = time.perf_counter()
+            demo.warm_up()
+            print(f"Model {args.model} ready in {time.perf_counter() - started:.1f} s", flush=True)
         feeds_path = args.live_feeds or args.data_root / "00_governance" / "live_feeds.json"
         feeds = []
         if feeds_path.is_file():

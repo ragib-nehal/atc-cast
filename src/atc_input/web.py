@@ -157,6 +157,8 @@ class DemoHandler(BaseHTTPRequestHandler):
             filename, content_type = ASSETS[path]
             asset = files("atc_input").joinpath("demo_assets", *filename.split("/"))
             self._send(200, asset.read_bytes(), content_type)
+        elif path == "/api/model":
+            self._json(200, self.server.demo.model_info())
         elif path == "/api/clips":
             self._json(200, self.server.demo.list_clips())
         elif path == "/api/live/feeds":
@@ -210,12 +212,17 @@ class DemoHandler(BaseHTTPRequestHandler):
         if not self._trusted_host() or (origin and origin != f"http://{self.headers.get('Host')}"):
             self._json(403, {"error": "Run transcription from the local demo."})
             return
-        match = re.fullmatch(r"/api/clips/([A-Za-z0-9_-]+)/process", urlsplit(self.path).path)
+        parts = urlsplit(self.path)
+        match = re.fullmatch(r"/api/clips/([A-Za-z0-9_-]+)/process", parts.path)
+        model = parse_qs(parts.query).get("model", [None])[0]
         if not match or match[1] not in self.server.demo.clips:
             self._json(404, {"error": "Clip unavailable."})
             return
         try:
-            result = self.server.demo.process(match[1])
+            result = self.server.demo.process(match[1], model)
+        except KeyError:
+            self._json(404, {"error": "That model is not loaded in this demo."})
+            return
         except (OSError, RuntimeError, ValueError):
             self._json(500, {"error": "Could not process this recording. Check the model and audio files, then retry."})
         else:

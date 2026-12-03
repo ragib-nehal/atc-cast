@@ -24,22 +24,30 @@ case "$action" in
         ;;
     demo)
         : "${ATC_DATA_ROOT:?Set ATC_DATA_ROOT in .env or your shell}"
-        : "${ATC_DEMO_MODEL_DIR:?Set ATC_DEMO_MODEL_DIR to the pinned MLX model directory}"
         for clip_id in ${ATC_DEMO_CLIPS:-}; do
             set -- "$@" --clip-id "$clip_id"
         done
+        if [ -n "${ATC_DEMO_COMPARE_MODEL:-}" ]; then
+            set -- "$@" --compare-model "$ATC_DEMO_COMPARE_MODEL"
+        fi
         if [ "${ATC_OPENSKY:-0}" = 1 ]; then
             set -- "$@" --opensky
             export OPENSKY_CLIENT_ID="${OPENSKY_CLIENT_ID:-}" OPENSKY_CLIENT_SECRET="${OPENSKY_CLIENT_SECRET:-}"
         fi
         exec "${ATC_DEMO_PYTHON:-python3}" -m atc_input.demo --data-root "$ATC_DATA_ROOT" \
-            --manifest "${ATC_DEMO_MANIFEST:-app/development.jsonl}" --model-dir "$ATC_DEMO_MODEL_DIR" "$@"
+            --manifest "${ATC_DEMO_MANIFEST:-app/development.jsonl}" --model "${ATC_DEMO_MODEL:-base-4bit}" "$@"
+        ;;
+    doctor)
+        : "${ATC_DATA_ROOT:?Set ATC_DATA_ROOT in .env or your shell}"
+        exec "${ATC_DEMO_PYTHON:-python3}" -m atc_input.doctor --data-root "$ATC_DATA_ROOT" \
+            --manifest "${ATC_DEMO_MANIFEST:-app/development.jsonl}" --model "${ATC_DEMO_MODEL:-base-4bit}" \
+            --clips "${ATC_DEMO_CLIPS:-}" "$@"
         ;;
     train)
         exec "${ATC_TRAIN_PYTHON:-python3}" -m atc_train "$@"
         ;;
     *)
-        printf 'Usage: %s {check|test|demo|train} [arguments]\n' "$0" >&2
+        printf 'Usage: %s {check|test|demo|doctor|train} [arguments]\n' "$0" >&2
         exit 2
         ;;
 esac

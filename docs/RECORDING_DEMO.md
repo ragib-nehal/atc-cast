@@ -91,6 +91,18 @@ leaves.
 To rebuild the basemap, download the two Natural Earth files listed in
 `scripts/build_basemap.py` and run `python3 scripts/build_basemap.py <dir>`.
 
+## Demo day
+
+Run `./scripts/dev doctor` first. It checks the Python environment, MLX, every
+registered model's checksums, the demo clips, ffmpeg, the feed list, route data,
+the port, and Node, and names the fix for anything that fails.
+
+`ATC_DEMO_MODEL` selects the recognizer (default `base-4bit`; the demo uses the
+fine-tuned `uwb-lora-fp16`). `ATC_DEMO_COMPARE_MODEL` keeps a second recognizer
+loaded so a listener can run the same clip on both. The server loads and warms
+both at startup. Measurements are in
+[the app model comparison](../reports/app-model-comparison-2026-12-03.md).
+
 ## Scope and outputs
 
 The first rules cover one controller instruction using a compact, uppercase
