@@ -129,6 +129,18 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(result["parts"], [])
         self.assertEqual(len(result["dropped"]), 3)
 
+    def test_possible_mishearings_point_at_real_words_and_add_no_numbers(self):
+        reply = json.dumps({"parts": [], "possible_mishearings": [
+            {"heard": "csa two nine six", "could_be": "CSA 296", "evidence": "Airline name."},
+            {"heard": "praha radar", "could_be": "Prague Radar", "evidence": "Facility name."},
+            {"heard": "csa two nine six", "could_be": "CSA 297", "evidence": "Nearby traffic."},
+            {"heard": "lufthansa four", "could_be": "Lufthansa 4", "evidence": "Not in the transcript."},
+            {"heard": "the weather", "could_be": "the wind", "evidence": "Probably meant wind."},
+        ]})
+        result = validate(reply, self.transcript)
+        self.assertEqual([m["could_be"] for m in result["mishearings"]], ["CSA 296", "Prague Radar"])
+        self.assertEqual(validate(reply, self.transcript, ["CSA297"])["mishearings"][2]["could_be"], "CSA 297")
+
     def test_a_reply_that_is_not_json_yields_nothing(self):
         self.assertEqual(validate("Sure! Here's what it means...", self.transcript)["parts"], [])
 

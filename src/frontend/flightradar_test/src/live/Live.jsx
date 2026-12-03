@@ -5,7 +5,7 @@ import { explanationParts } from '../recordings/evidence.js';
 import { modelName } from '../recordings/RecordingResult.jsx';
 import { LiveMap } from './LiveMap.jsx';
 import {
-  clock, distanceKm, feet, knots, linkedTransmissions, routeCheck, trackLabel, verticalLabel,
+  clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraft, verticalLabel,
 } from './flight.js';
 import './live.css';
 
@@ -14,7 +14,7 @@ const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Tra
 const ROLE_RULE = 'The speaker counts as the controller only when a transmission opens with a callsign. This rule is not verified.';
 
 function feedNote(feed) {
-  if (feed.kind === 'live' && feed.capture === 'device') return `Live audio from ${feed.credit}, playing in your browser on this Mac and captured through BlackHole. Keep the LiveATC tab playing; audio is not played twice here. ${ROLE_RULE}`;
+  if (feed.kind === 'live' && feed.capture === 'device') return `Live audio from ${feed.credit}, captured from your LiveATC tab through BlackHole${feed.plays_on ? ` and played by the app on ${feed.plays_on}` : ''}. Keep the LiveATC tab playing with the Mac's output set to BlackHole. ${ROLE_RULE}`;
   if (feed.kind === 'live') return `Live audio from ${feed.credit}, used with permission. Transmissions are detected and transcribed on this computer. ${ROLE_RULE}`;
   if (feed.kind === 'standin') return `Stand-in feed. Approved recordings stream in real time through the live engine. This is not a radio feed. ${ROLE_RULE}`;
   return 'Simulated live. Approved recordings play on a timeline and are transcribed on this computer as they play. This is not a radio feed.';
@@ -32,18 +32,43 @@ function Statement({ result }) {
   );
 }
 
+const KIND_SHORT = {
+  callsign: null, facility: null, greeting: null, farewell: null, thanks: null,
+};
+
+function Direction({ result }) {
+  const d = result.direction;
+  if (!d || !d.aircraft_written) return null;
+  const station = d.station || 'the controller';
+  const text = d.speaker === 'controller' ? `Controller to ${d.aircraft_written}`
+    : d.speaker === 'pilot' ? `${d.aircraft_written} to ${station}`
+    : `Mentions ${d.aircraft_written}; speaker unclear`;
+  const possible = d.possible?.length ? ` · Not on the map; possibly ${d.possible.join(' or ')}` : '';
+  return <p className="strip-direction">{text}<span className="strip-possible">{possible}</span></p>;
+}
+
 /** A transmission as a flight progress strip: time and source on the left, what was said on the right. */
-function TransmissionStrip({ entry, onReplay }) {
+function TransmissionStrip({ entry, onReplay, onLocate }) {
   const { result } = entry;
+  const parts = (result.understanding?.clauses || []).filter((c) => KIND_SHORT[c.kind] !== null);
+  const unmatched = result.understanding?.unmatched || [];
   return (
     <li className={`strip ${result.status}`}>
       <div className="strip-meta">
         <time className="strip-time" dateTime={entry.at.toISOString()}>{entry.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })}</time>
         <span className={`strip-state ${result.status}`}>{LABELS[result.status]}</span>
         {onReplay && <button type="button" className="strip-replay" onClick={onReplay}>Replay</button>}
+        {onLocate && <button type="button" className="strip-replay" onClick={onLocate}>Show on map</button>}
       </div>
       <div className="strip-body">
+        <Direction result={result} />
         <Statement result={result} />
+        {result.status !== 'explained' && parts.length > 0 && (
+          <ul className="strip-parts">
+            {parts.map((c) => <li key={c.span.join('-')} className={c.flag ? 'flagged' : undefined}>{c.line}</li>)}
+            {unmatched.length > 0 && <li className="unmatched">Not understood: {unmatched.map((u) => `\u201c${u.words}\u201d`).join(', ')}</li>}
+          </ul>
+        )}
         <p className="strip-transcript">{result.transcript_raw.trim() || 'No speech was transcribed.'}</p>
         <p className="strip-source">{entry.source}{modelName(result) ? `. ${modelName(result)}` : ''}</p>
       </div>
@@ -147,6 +172,7 @@ export default function Live() {
   const [selectedId, setSelectedId] = useState(null);
   const [flights, setFlights] = useState({});
   const [loadingFlight, setLoadingFlight] = useState(false);
+  const [talking, setTalking] = useState({});
   const audio = useRef(null);
   const replay = useRef(null);
   const source = useRef(null);
@@ -291,6 +317,9 @@ export default function Live() {
       const data = JSON.parse(e.data);
       const entry = { ...data, at: new Date(), source: sourceName(data) };
       setLog((all) => [entry, ...all].slice(0, 30));
+      // A live transmission that names an aircraft on the map makes that aircraft pulse.
+      const named = data.origin === 'live' ? transmissionAircraft(data.result) : null;
+      if (named) setTalking((all) => ({ ...all, [named]: Date.now() + 15000 }));
       if (current.current?.sequence === data.sequence) {
         current.current = null;
         setAir('quiet');
@@ -321,7 +350,8 @@ export default function Live() {
   return (
     <main className="live">
       <div className="live-map-wrap">
-        <LiveMap box={feed?.box} aircraft={aircraft} selectedId={selectedId} flight={flights[selectedId]?.data} towers={towers} onSelect={selectAircraft} />
+        <LiveMap box={feed?.box} aircraft={aircraft} selectedId={selectedId} flight={flights[selectedId]?.data} towers={towers}
+          talking={talking} onSelect={selectAircraft} />
         <p className="live-status" role="status">{status}</p>
       </div>
       <div className="live-side">
@@ -361,8 +391,11 @@ export default function Live() {
             <ul className="strips">
               {log.map((entry) => {
                 const url = clipUrl(entry);
+                const named = entry.origin === 'live' ? transmissionAircraft(entry.result) : null;
+                const plane = named && aircraft.find((a) => normalizeCallsign(a.callsign) === named);
                 return <TransmissionStrip key={entry.result.run_id} entry={entry}
-                  onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null} />;
+                  onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
+                  onLocate={plane ? () => selectAircraft(plane.icao24) : null} />;
               })}
             </ul>
           )}

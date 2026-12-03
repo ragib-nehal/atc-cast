@@ -101,6 +101,22 @@ for LiveATC NYC while server access is pending:
 3. In ATCCast **Live**, choose "New York (LiveATC, played on this Mac)" and press
    **Listen live**.
 
+Each live transmission is labelled with who is talking to whom, from where the
+callsign sits: controllers open with it, pilots end a readback with it or call a
+station first ("Kennedy tower, Delta 405"). This is a disclosed phrasing rule
+(`phrasing_rule_unverified`); anything else stays "speaker unclear". A heard
+callsign that exactly matches an aircraft OpenSky reports near the feed links to
+it on the map, and that aircraft pulses for 15 s. A one-digit near miss is shown
+only as "possibly", and the heard callsign is never replaced.
+
+Device feeds are played by the app itself on headphones or speakers (never
+BlackHole); set `ATC_MONITOR_OUTPUT` to a device name to choose. Capture uses
+dynamic normalisation instead of a fixed gain, which clipped LiveATC audio.
+
+A feed may set `"prompt"`: fixed station and runway names passed to Whisper as
+context. Nearby callsigns are not passed, because Whisper recombined them into
+callsigns nobody said.
+
 A feed may set `"model"` to a loaded recognizer. The NYC feed uses `base-4bit`:
 on real JFK audio the untuned model gave correct US callsigns and plain English,
 while the UWB-tuned model, trained only on Czech airspace, invented words. Load

@@ -24,11 +24,12 @@ test('great circles start and end at the given airports', () => {
   assert.deepEqual(path.at(-1).map((v) => v.toFixed(4)), ['26.2700', '50.6300']);
 });
 
-test('only explained live transmissions with an exact designator match are linked', () => {
+test('only live transmissions whose identified callsign exactly matches are linked', () => {
   const explained = (designator, origin = 'live') => ({ origin, result: { status: 'explained', callsign: { designator } } });
+  const named = { origin: 'live', result: { status: 'uncertain', callsign: null, direction: { aircraft: 'DAL412' } } };
   const log = [explained('DAL412'), explained('DAL412', 'standin'), explained('DAL412', 'simulated_live'),
-    explained('DAL4120'), { origin: 'live', result: { status: 'uncertain', callsign: null } }];
-  assert.equal(linkedTransmissions(log, { callsign: 'DAL412  ' }).length, 1);
+    explained('DAL4120'), { origin: 'live', result: { status: 'uncertain', callsign: null } }, named];
+  assert.equal(linkedTransmissions(log, { callsign: 'DAL412  ' }).length, 2);
   assert.equal(linkedTransmissions(log, { callsign: null }).length, 0);
 });
 

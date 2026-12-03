@@ -106,3 +106,19 @@
 @media (prefers-reduced-motion: reduce) {
   .on-air.on::before, .channel-partial::after { animation: none; }
 }
+
+/* A plane named in a live transmission pulses for 15 s and shows its callsign. */
+.aircraft-marker.talking .aircraft-tag { display: block; color: var(--signal-ink); }
+.aircraft-marker.talking svg { fill: var(--signal); }
+.aircraft-marker.talking::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border: 2px solid var(--signal); border-radius: 50%; animation: talk 1.2s ease-out infinite; pointer-events: none;
+}
+.map-surface.has-selection .aircraft-marker.talking { opacity: 1; }
+@keyframes talk { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aircraft-marker.talking::after { animation: none; opacity: .8; } }
+.strip-direction { font-size: .8125rem; font-weight: 700; color: var(--signal-ink); }
+.strip-parts { margin: 2px 0 0; padding-left: 18px; font-size: .875rem; line-height: 1.4; }
+.strip-parts li.flagged { color: var(--uncertain); font-weight: 650; }
+.strip-parts li.unmatched { color: var(--ink-2); }
+.strip-possible { font-weight: 400; color: var(--ink-2); }

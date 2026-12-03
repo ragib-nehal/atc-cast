@@ -19,6 +19,12 @@ TELEPHONY = {
     "Air Canada": "ACA", "Speedbird": "BAW", "Virgin": "VIR", "Lufthansa": "DLH", "Airfrans": "AFR",
     "KLM": "KLM", "Shamrock": "EIN", "Iberia": "IBE", "Swiss": "SWR", "Emirates": "UAE",
     "Qatari": "QTR", "Turkish": "THY", "Elal": "ELY", "FedEx": "FDX", "UPS": "UPS",
+    "Scandinavian": "SAS", "Dynasty": "CAL", "Saudia": "SVA", "Air India": "AIC", "Japan Air": "JAL",
+    "Korean Air": "KAL", "Cathay": "CPA", "Aeromexico": "AMX", "Avianca": "AVA", "Copa": "CMP",
+    "Etihad": "ETD", "Air China": "CCA", "Asiana": "AAR", "Kalitta": "CKS", "Atlas": "GTI",
+    "Aer Lingus": "EIN", "Ethiopian": "ETH", "Egyptair": "MSR", "Royal Air Maroc": "RAM", "Kuwaiti": "KAC",
+    "Pakistan": "PIA", "Polish": "LOT", "Alitalia": "ITY", "Itarrow": "ITY", "Finnair": "FIN", "Icelandair": "ICE",
+    "Caribbean": "BWA", "Westjet": "WJA", "Sun Country": "SCX", "Breeze": "MXY", "Hawaiian": "HAL",
     "Giant": "GTI", "Jazz": "JZA", "Lindbergh": "GJS", "Moxy": "MXY",
     # Carriers common in the UWB-ATCC (Czech airspace) recordings.
     "Austrian": "AUA", "Sky Travel": "TVS", "Easy": "EZY", "Speed Bird": "BAW",
@@ -73,6 +79,15 @@ def _patterns(phraseology: str) -> tuple[re.Pattern, re.Pattern]:
 
 PATTERNS = {name: _patterns(name) for name in ("icao", "faa")}
 ALTITUDE, HEADING = PATTERNS["icao"]
+
+
+def spoken_callsign(designator: str) -> str | None:
+    """ADS-B "DAL405" -> spoken "Delta 405"; None when the airline's radio name isn't known."""
+    match = re.fullmatch(r"([A-Z]{3})(\d{1,4}[A-Z]{0,2})", (designator or "").strip())
+    if not match:
+        return None
+    name = next((spoken for spoken, code in TELEPHONY.items() if code == match[1]), None)
+    return f"{name} {match[2]}" if name else None
 
 
 def _parts(callsign: str) -> tuple[str, str]:

@@ -332,8 +332,9 @@ class Parser:
         return self.add("frequency", i, freq[1], f"Frequency {freq[0]}", frequency=freq[0])
 
     def facility(self, i: int) -> int | None:
-        j = self.name_until(i, limit=2)
-        k = j if j < len(self.units) and self.units[j].text in FACILITY_TYPES else None
+        # A station is up to two name words followed by its type: "Kennedy tower", "New York approach".
+        k = next((i + n for n in (1, 2) if i + n < len(self.units) and self.units[i + n].text in FACILITY_TYPES
+                  and all(not u.number and u.text not in KEYWORDS for u in self.units[i:i + n])), None)
         if k is None and i < len(self.units) and self.units[i].text in FACILITY_TYPES:
             k = i
         if k is None:
@@ -391,7 +392,7 @@ class Parser:
             (("cleared", "for", "takeoff"), "Cleared for takeoff"), (("cleared", "take", "off"), "Cleared for takeoff"),
             (("line", "up", "and", "wait"), "Line up and wait"), (("line", "up"), "Line up"),
             (("hold", "short", "of"), "Hold short of"), (("hold", "short"), "Hold short of"),
-            (("vacate",), "Vacate"), (("land", "after"), "Land after"),
+            (("vacate",), "Vacate"), (("land", "after"), "Land after"), (("cross",), "Cross"),
         ]
         hit = self.first_seq(i, [w for w, _ in patterns])
         j = None
@@ -470,7 +471,8 @@ class Parser:
                  (("loud", "and", "clear"), "Hears the radio clearly"),
                  (("read", "you", "five"), "Hears the radio clearly"),
                  (("resume", "own", "navigation"), "Resume own navigation: the aircraft navigates itself again"),
-                 (("clear", "of", "traffic"), "Clear of traffic"), (("ok",), "Okay"), (("okay",), "Okay"))
+                 (("clear", "of", "traffic"), "Clear of traffic"), (("ok",), "Okay"), (("okay",), "Okay"),
+                 (("ready", "for", "departure"), "Ready for departure"), (("ready",), "Ready"))
         hit = self.first_seq(i, [w for w, _ in fixed])
         if hit:
             return self.add("dialogue", i, hit[0], dict(fixed)[hit[1]])
@@ -592,6 +594,37 @@ def understand(text: str, speaker_role: str = "unknown", phraseology: str = "ica
     return {**result, "complete": complete, "summary": summary, "instruction_count": len(instructions)}
 
 
+SOCIAL = {"greeting", "farewell", "thanks"}
+
+
+def direction(understanding: dict) -> dict:
+    """Who is talking to whom, from where the callsign sits. A disclosed, unverified phrasing rule.
+
+    Controllers open with the aircraft's callsign; pilots call a station first
+    ("Kennedy tower, Delta 405") or end a readback with their own callsign.
+    Anything else, including garbled words before the callsign, stays unknown.
+    """
+    clauses, callsign = understanding["clauses"], understanding["callsign"]
+    unknown = {"speaker": "unknown", "aircraft": None, "aircraft_written": None, "station": None,
+               "rule": "phrasing_rule_unverified"}
+    if not callsign:
+        return unknown
+    start, end = callsign["span"]
+    station = next((c.get("name") for c in clauses if c["kind"] in {"facility", "radar_contact"} and c.get("name")), None)
+    before = [c for c in clauses if c["span"][1] <= start and c["kind"] not in SOCIAL]
+    after = [c for c in clauses if c["span"][0] >= end and c["kind"] not in SOCIAL]
+    noise_before = any(u["span"][1] <= start for u in understanding["unmatched"])
+    noise_after = any(u["span"][0] >= end for u in understanding["unmatched"])
+    found = {**unknown, "aircraft": callsign["designator"], "aircraft_written": callsign["written"], "station": station}
+    if before and before[0]["kind"] == "facility" and not noise_before:
+        return {**found, "speaker": "pilot"}  # "Kennedy tower, Delta 405, ready"
+    if not before and not noise_before and (after or noise_after):
+        return {**found, "speaker": "controller"}  # "Delta 405, cross runway 22 right"
+    if before and not after and not noise_after:
+        return {**found, "speaker": "pilot"}  # "cross runway 22 right, Delta 405"
+    return {**found, "speaker": "unknown"}
+
+
 # Every clause kind except purely social ones appears in a complete explanation's sentence.
 SOCIAL_KINDS = {"callsign", "facility", "greeting", "farewell", "thanks"}
 
@@ -610,6 +643,18 @@ def combine(analysis: dict, understanding: dict, speaker_role: str) -> dict:
     clauses = understanding["clauses"]
     flagged = understanding["flags"] or any(c["kind"] in {"unclear", "correction", "condition", "negative"} for c in clauses)
     callsign = understanding["callsign"]
+    spoken = [c for c in clauses if c["kind"] not in SOCIAL_KINDS]
+    if understanding["complete"] and speaker_role == "pilot" and callsign and spoken and not flagged:
+        # A pilot's words are reported as theirs, never as a new controller instruction.
+        lines = [c["line"][0].lower() + c["line"][1:] for c in spoken]
+        merged.update({
+            "status": "explained", "reason_code": None, "reason": None,
+            "callsign": {"raw": callsign["raw"], "span": callsign["span"], "written": callsign["written"],
+                         "designator": callsign["designator"]},
+            "commands": [], "glossary": [],
+            "explanation": f"The pilot of {callsign['written']} says: {'; '.join(lines)}.",
+        })
+        return merged
     if not (understanding["complete"] and speaker_role == "controller" and callsign
             and understanding["instruction_count"] and not flagged):
         if understanding["flags"]:

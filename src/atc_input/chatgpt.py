@@ -44,7 +44,8 @@ MOTIVE = re.compile(r"\b(because|probably|likely|wants? to|intends?|in order to|
 KINDS = {"instruction", "report", "question", "readback", "problem", "social", "other"}
 
 INSTRUCTIONS = """You explain one recorded air traffic control radio transmission to an aviation enthusiast.
-Return only JSON: {"parts": [{"words": "...", "kind": "...", "meaning": "..."}]}.
+Return only JSON: {"parts": [{"words": "...", "kind": "...", "meaning": "..."}],
+ "possible_mishearings": [{"heard": "...", "could_be": "...", "evidence": "..."}]}.
 Rules:
 - Cover the transmission in order. Each part's "words" must be copied exactly from the transcript.
 - "kind" is one of: instruction, report, question, readback, problem, social, other.
@@ -53,6 +54,10 @@ Rules:
 - Talk that is not standard phraseology (chat, jokes, small talk): kind "other", and say only what the words literally say.
 - If words are unclear or garbled, kind "other" and meaning "Not clear from the transcript."
 - A possible emergency or problem: kind "problem", meaning quotes the words.
+- "possible_mishearings" (at most 5): words the speech recognizer probably got wrong. "heard" is copied
+  exactly from the transcript; "could_be" is the likely spoken phrase (a real airline radio name, a
+  phonetic letter, a facility, standard phraseology) and keeps every number from "heard" unchanged;
+  "evidence" names what in the transcript or in "nearby_callsigns" supports it. Leave it empty if unsure.
 """
 
 
@@ -197,7 +202,7 @@ class ChatGPTPlan:
         self.state["model"] = slug
         self._save()
 
-    def interpret(self, transcript: str, understanding: dict, role: str) -> dict:
+    def interpret(self, transcript: str, understanding: dict, role: str, nearby: list[str] | None = None) -> dict:
         """Stream one reading from the user's plan; return the raw text and the validated parts."""
         model = self.state.get("model") or (self.models() or [{}])[0].get("slug")
         if not model:
@@ -206,6 +211,7 @@ class ChatGPTPlan:
             "speaker_role_from_dataset": role, "transcript": transcript,
             "rule_based_parts": [{"words": c["words"], "meaning": c["line"]} for c in understanding.get("clauses", [])],
             "rule_based_unmatched": [u["words"] for u in understanding.get("unmatched", [])],
+            "nearby_callsigns": nearby or [],
         }, ensure_ascii=False)
         body = {"model": model, "instructions": INSTRUCTIONS, "store": False, "stream": True,
                 "input": [{"role": "user", "content": [{"type": "input_text", "text": prompt}]}]}
@@ -236,7 +242,7 @@ class ChatGPTPlan:
             raise RuntimeError("ChatGPT stopped before finishing. Try again.")
         raw_text = "".join(text)
         return {"model": model, "seconds": round(time.perf_counter() - started, 2), "raw": raw_text,
-                **validate(raw_text, transcript)}
+                **validate(raw_text, transcript, nearby)}
 
 
 def _json_body(error: HTTPError) -> dict:
@@ -261,13 +267,13 @@ def _numbers(text: str) -> set[str]:
     return {u.text.replace(".", "") for u in tokenize(text) if u.number}
 
 
-def validate(raw_text: str, transcript: str) -> dict:
+def validate(raw_text: str, transcript: str, nearby: list[str] | None = None) -> dict:
     """Keep only parts whose words are in the transcript, whose numbers come from those words, and that state no motive."""
     try:
         start, end = raw_text.index("{"), raw_text.rindex("}") + 1
         proposal = json.loads(raw_text[start:end])
     except ValueError:
-        return {"parts": [], "dropped": [{"reason": "The reply was not in the expected format."}]}
+        return {"parts": [], "mishearings": [], "dropped": [{"reason": "The reply was not in the expected format."}]}
     parts, dropped = [], []
     lower = transcript.lower()
     cursor = 0
@@ -291,4 +297,18 @@ def validate(raw_text: str, transcript: str) -> dict:
         cursor = where + len(words)
         parts.append({"words": transcript[where:where + len(words)], "span": [where, where + len(words)],
                       "kind": kind, "meaning": meaning})
-    return {"parts": parts, "dropped": dropped}
+    mishearings = []
+    allowed = {n for c in (nearby or []) for n in re.findall(r"\d+", c)}
+    for item in (proposal.get("possible_mishearings") or [])[:5] if isinstance(proposal, dict) else []:
+        if not isinstance(item, dict):
+            continue
+        heard, could_be = str(item.get("heard", "")).strip(), str(item.get("could_be", "")).strip()
+        evidence = str(item.get("evidence", "")).strip()
+        where = lower.find(heard.lower()) if heard else -1
+        if where < 0 or not could_be or could_be.lower() == heard.lower():
+            continue  # Must point at words that are really in the transcript.
+        if not _numbers(could_be) <= (_numbers(heard) | allowed) or MOTIVE.search(evidence):
+            continue  # No new numbers, no stated reasons.
+        mishearings.append({"heard": transcript[where:where + len(heard)], "span": [where, where + len(heard)],
+                            "could_be": could_be, "evidence": evidence})
+    return {"parts": parts, "mishearings": mishearings, "dropped": dropped}

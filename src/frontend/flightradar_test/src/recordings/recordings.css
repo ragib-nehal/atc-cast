@@ -138,3 +138,8 @@
 .chatgpt-result { margin-top: 10px; }
 .chatgpt-head { margin-bottom: 6px !important; font-size: .875rem; font-weight: 650; color: var(--ink-2); }
 .chatgpt-dropped { margin-top: 6px !important; font-size: .875rem; color: var(--uncertain); }
+
+.chatgpt-mishearings { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--uncertain); background: var(--surface-2, transparent); }
+.chatgpt-mishearings h4 { margin: 0 0 2px; font-size: .875rem; }
+.chatgpt-mishearings p { margin: 0 0 6px; font-size: .8125rem; color: var(--ink-2); }
+.chatgpt-mishearings ul { margin: 0; padding-left: 18px; font-size: .875rem; }

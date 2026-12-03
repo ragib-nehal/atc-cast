@@ -14,7 +14,7 @@ from typing import Callable
 from atc_contracts import load_manifest, resolve_file, sha256_file
 
 from .explain import explain
-from .understand import combine, understand
+from .understand import combine, direction, understand
 from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
 
 UI_FIELDS = ("clip_id", "duration_s", "sample_rate_hz", "context", "speaker_role",
@@ -114,6 +114,8 @@ class RecordingDemo:
         started = perf_counter()
         analysis = explain(raw["text"], row["speaker_role"], raw.get("segments", []))
         analysis = combine(analysis, understand(raw["text"], row["speaker_role"]), row["speaker_role"])
+        analysis["direction"] = {**direction(analysis["understanding"]), "speaker": row["speaker_role"],
+                                 "rule": "curated_dataset_label"}
         result = {
             "pipeline_revision": "recording-demo-v1",
             "run_id": uuid.uuid4().hex,

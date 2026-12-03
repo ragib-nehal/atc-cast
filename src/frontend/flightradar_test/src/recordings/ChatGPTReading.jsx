@@ -98,6 +98,19 @@ export function ChatGPTReading({ result, onSelect, selected }) {
                   </li>
                 ))}
               </ol>
+              {reading.mishearings?.length > 0 && (
+                <div className="chatgpt-mishearings">
+                  <h4>Possibly misheard</h4>
+                  <p>ChatGPT's suggestions from context. Not verified; the transcript and explanation are unchanged.</p>
+                  <ul>
+                    {reading.mishearings.map((m) => (
+                      <li key={m.span.join('-')}>
+                        <q>{m.heard}</q> could be <strong>{m.could_be}</strong>{m.evidence ? `. ${m.evidence}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {reading.dropped.length > 0 && (
                 <p className="chatgpt-dropped">
                   {reading.dropped.length} part{reading.dropped.length > 1 ? 's were' : ' was'} left out because the transcript doesn't support {reading.dropped.length > 1 ? 'them' : 'it'}: {reading.dropped.map((d) => d.reason.toLowerCase().replace(/\.$/, '')).join('; ')}.

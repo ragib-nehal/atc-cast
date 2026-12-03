@@ -29,14 +29,16 @@ from typing import Callable
 
 from atc_contracts import resolve_file, sha256_file
 
-from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain
-from .understand import combine, understand
+from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain, spoken_callsign
+from .understand import combine, direction, understand
 from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
 
 RATE = 16000
 FRAME = 320  # 20 ms of 16-bit mono samples
 MIN_LEVEL = 150.0  # RMS floor for "speech"; the adaptive noise floor raises it on noisy feeds
-DEVICE_GAIN = "volume=4"  # Loopback devices such as BlackHole arrive about 12 dB quieter than streams
+# Loopback capture levels vary with the source, and a fixed gain clipped real LiveATC audio
+# (crackling). Dynamic normalisation lifts quiet audio and caps peaks at 70% of full scale.
+DEVICE_GAIN = "dynaudnorm=f=200:g=11:p=0.7:m=6"
 IDLE_STOP_S = 60.0
 PARTIAL_EVERY_S = 1.2
 USER_AGENT = "ATC-Plain-English/0.1 (non-commercial student research; LiveATC permission on file)"
@@ -79,19 +81,45 @@ def audio_device_index(ffmpeg: str, name: str) -> int:
     raise OSError(f"Audio device {name!r} was not found")
 
 
+def audio_output(ffmpeg: str, preference: str | None = None) -> tuple[int, str] | None:
+    """Pick where the app plays device-captured audio: never BlackHole or a multi-output device.
+
+    Uses ATC_MONITOR_OUTPUT (a device name) when set; otherwise Bluetooth headphones, then the
+    built-in speakers. Bluetooth devices often have no name in ffmpeg's list, only a UID ending ":output".
+    """
+    listing = subprocess.run([ffmpeg, "-hide_banner", "-f", "lavfi", "-i", "anullsrc", "-t", "0.05",
+                              "-f", "audiotoolbox", "-list_devices", "true", "-"], capture_output=True, text=True).stderr
+    devices = []
+    for line in listing.splitlines():
+        match = re.search(r"\[(\d+)\]\s+(.*), (\S+)$", line)
+        if match:
+            devices.append((int(match[1]), match[2].strip(), match[3]))
+    usable = [d for d in devices if "BlackHole" not in d[1] and "Multi-Output" not in d[1]
+              and "Microphone" not in d[1] and not d[2].endswith(":input")]
+    if preference:
+        chosen = next((d for d in usable if d[1] == preference or d[2] == preference), None)
+    else:
+        chosen = next((d for d in usable if d[2].endswith(":output")), None) or \
+            next((d for d in usable if d[1] == "MacBook Pro Speakers"), None)
+    if not chosen:
+        return None
+    return chosen[0], chosen[1] if chosen[1] != "(null)" else "Bluetooth headphones"
+
+
 class Segmenter:
     """Energy-based transmission detector for airband audio, squelched or hissy.
 
     The noise floor is the 10th-percentile level over the last 5 s, updated all the
     time, so a feed with continuous hiss (LiveATC through BlackHole) still splits.
     A transmission starts after 60 ms above three times the floor (keeping 300 ms
-    of pre-roll) and ends after 0.6 s below it. Less than 0.4 s between the first
+    of pre-roll) and ends after 0.4 s below it. Less than 0.4 s between the first
     and last loud frame is a squelch burst and is ignored; a segment longer than
     15 s is cut so a stuck carrier cannot hold the queue.
     """
 
     HISTORY = 250       # frames of level history (5 s)
-    END_QUIET = 30      # frames of quiet that end a transmission (0.6 s)
+    # Measured on JFK audio: gaps between speakers 0.40-0.58 s, pauses within a sentence 0.16-0.34 s.
+    END_QUIET = 20      # frames of quiet that end a transmission (0.4 s)
     MAX_SECONDS = 15
 
     def __init__(self, on_start: Callable, on_audio: Callable, on_end: Callable):
@@ -177,11 +205,13 @@ class LiveFeed:
     """One upstream feed shared by every local listener."""
 
     def __init__(self, feed: dict, run_root: Path, recognize: Callable, lock: threading.Lock,
-                 ffmpeg: str | None = None):
+                 ffmpeg: str | None = None, context: Callable[[], list[str]] | None = None):
         self.config = feed
         self.id = feed["id"]
         self.run_root = run_root / self.id
         self.recognize = recognize
+        # Callsigns of aircraft near the feed right now (from ADS-B), used to prime the recognizer.
+        self.context = context
         self.inference_lock = lock
         self.ffmpeg = ffmpeg or shutil.which("ffmpeg")
         self.lock = threading.Lock()
@@ -197,8 +227,9 @@ class LiveFeed:
     def describe(self) -> dict:
         keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
         capture = "device" if self.config["source"].startswith("device:") else "stream"
+        monitor = getattr(self, "monitor", None)
         return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
-                "capture": capture}
+                "capture": capture, "plays_on": monitor[1] if monitor else None}
 
     # ---- listeners ----
     def subscribe(self) -> queue.Queue:
@@ -259,8 +290,14 @@ class LiveFeed:
         command = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
         if source.startswith("device:"):
             index = audio_device_index(self.ffmpeg, source.removeprefix("device:"))
-            return command + ["-f", "avfoundation", "-i", f":{index}", "-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
-                              "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
+            command += ["-f", "avfoundation", "-i", f":{index}", "-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
+                        "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
+            # The app plays the feed itself on a real output; the browser tab is feeding BlackHole.
+            self.monitor = audio_output(self.ffmpeg, os.environ.get("ATC_MONITOR_OUTPUT")) \
+                if self.config.get("monitor", True) else None
+            if self.monitor:
+                command += ["-f", "audiotoolbox", "-audio_device_index", str(self.monitor[0]), "-"]
+            return command
         if source.startswith(("http://", "https://")):
             command += ["-user_agent", USER_AGENT, "-reconnect", "1", "-reconnect_streamed", "1",
                         "-reconnect_delay_max", "30"]
@@ -351,7 +388,7 @@ class LiveFeed:
                     with tempfile.TemporaryDirectory() as temp:
                         path = Path(temp) / "partial.wav"
                         write_wav(path, pcm)
-                        text = self.recognize(path)["text"]
+                        text = self.recognize(path, *self._prompt())["text"]
                     self._publish({"type": "partial", "feed": self.id, "sequence": sequence,
                                    "heard_s": round(len(pcm) / 2 / RATE, 2), "text": text})
                 except (OSError, RuntimeError, ValueError):
@@ -378,12 +415,16 @@ class LiveFeed:
         write_wav(audio, pcm)
         with self.inference_lock:
             began = time.perf_counter()
-            raw = self.recognize(audio)
+            prompt = self._prompt()
+            raw = self.recognize(audio, *prompt)
             asr_seconds = round(time.perf_counter() - began, 3)
-        role = phrasing_role(raw["text"], self.config["phraseology"])
+        understanding = understand(raw["text"], "unknown", self.config["phraseology"])
+        heading = direction(understanding)
+        role = heading["speaker"]
         began = time.perf_counter()
         analysis = explain(raw["text"], role, raw.get("segments", []), self.config["phraseology"])
         analysis = combine(analysis, understand(raw["text"], role, self.config["phraseology"]), role)
+        analysis["direction"] = self._match_nearby(heading)
         result = {
             "pipeline_revision": "live-demo-v1", "run_id": run_id, "created_at": started.isoformat(),
             "output_origin": self.config["kind"], "feed": {k: self.config.get(k) for k in ("id", "name", "airport", "credit")},
@@ -391,7 +432,7 @@ class LiveFeed:
             "speaker_role": role, "role_source": "phrasing_rule_unverified",
             "transcript_raw": raw["text"], "model": getattr(self.recognize, "model", DEMO_MODEL),
             "model_revision": getattr(self.recognize, "revision", DEMO_REVISION),
-            "decoding": DECODING,
+            "decoding": {**DECODING, "initial_prompt": prompt[0] if prompt else None},
             "timings_s": {"transcription": asr_seconds, "explanation": round(time.perf_counter() - began, 3)},
             **analysis,
         }
@@ -401,6 +442,27 @@ class LiveFeed:
         record.chmod(0o600)
         audio.chmod(0o600)
         return result
+
+    def _prompt(self) -> tuple:
+        """Whisper context for feeds that opt in: fixed station and runway names only.
+
+        Nearby callsigns are deliberately not included: on JFK audio Whisper recombined
+        them into callsigns nobody said. They are matched after transcription instead.
+        """
+        return (self.config["prompt"],) if self.config.get("prompt") else ()
+
+    def _match_nearby(self, heading: dict) -> dict:
+        """Compare the heard callsign with aircraft OpenSky reports near the feed. Never replaces it."""
+        heard = heading.get("aircraft")
+        nearby = sorted({c.strip().upper() for c in (self.context() if self.context else []) if c and c.strip()})
+        if not heard or not nearby:
+            return {**heading, "on_map": None, "possible": []}
+        if heard in nearby:
+            return {**heading, "on_map": heard, "possible": []}
+        airline, number = heard[:3], heard[3:]
+        possible = [c for c in nearby if c[:3] == airline and len(c) == len(heard)
+                    and sum(a != b for a, b in zip(c[3:], number)) == 1]
+        return {**heading, "on_map": None, "possible": possible[:3]}
 
     def clip(self, day: str, run_id: str) -> Path | None:
         if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and re.fullmatch(r"[0-9a-f]{32}", run_id)):

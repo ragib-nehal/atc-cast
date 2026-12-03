@@ -3,7 +3,7 @@ import L from 'leaflet';
 
 import { addBaseMap } from '../map/BaseMap.js';
 import { TowerLayer } from '../map/TowerLayer.jsx';
-import { STALE_S, estimatePosition, greatCircle } from './flight.js';
+import { STALE_S, estimatePosition, greatCircle, normalizeCallsign } from './flight.js';
 
 const PLANE = 'M0-10L1.6-3.2L9-.5V1.6L1.6.4L1.2 6L4 8V9.4L0 8.4L-4 9.4V8L-1.2 6L-1.6.4L-9 1.6V-.5L-1.6-3.2Z';
 const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,12 +23,14 @@ function aircraftIcon(aircraft) {
  * Leaflet map for the Live tab. Aircraft move every animation frame by dead reckoning
  * from their last report, blending to each new report over 1.5 s.
  */
-export function LiveMap({ box, aircraft, selectedId, flight, towers, onSelect }) {
+export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {}, onSelect }) {
   const node = useRef(null);
   const [map, setMap] = useState(null);
   const markers = useRef(new Map());
   const route = useRef(null);
   const selectRef = useRef(onSelect);
+  const talkingRef = useRef(talking);
+  talkingRef.current = talking;
   selectRef.current = onSelect;
 
   useEffect(() => {
@@ -108,6 +110,8 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, onSelect })
         element.firstChild.style.transform = `rotate(${entry.data.true_track_deg ?? 0}deg)`;
         element.classList.toggle('stale', seconds - entry.data.last_contact > STALE_S);
         element.classList.toggle('selected', icao === selectedId);
+        const until = talkingRef.current[normalizeCallsign(entry.data.callsign)];
+        element.classList.toggle('talking', Boolean(until && until > Date.now()));
       }
       const selected = markers.current.get(selectedId);
       const destination = flight?.reference?.route?.airports?.filter((a) => a.latitude != null).at(-1);

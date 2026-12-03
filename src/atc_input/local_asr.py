@@ -89,8 +89,8 @@ class Recognizer:
         self.name, self.model, self.revision, self.label = name, model, revision, label
         self._transcribe = transcribe
 
-    def __call__(self, audio: Path) -> dict:
-        return self._transcribe(audio)
+    def __call__(self, audio: Path, prompt: str | None = None) -> dict:
+        return self._transcribe(audio, prompt) if prompt else self._transcribe(audio)
 
 
 def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = None) -> Recognizer:
@@ -126,12 +126,12 @@ def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callabl
     loaded = MLX_THREAD.submit(load_model, str(model_dir),
                                dtype=mx.float16 if DECODING.get("fp16", True) else mx.float32).result()
 
-    def run(audio: Path) -> dict:
+    def run(audio: Path, prompt: str | None) -> dict:
         ModelHolder.model, ModelHolder.model_path = loaded, str(model_dir)
-        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), **DECODING)
+        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), initial_prompt=prompt, **DECODING)
 
-    def recognize(audio: Path) -> dict:
-        return MLX_THREAD.submit(run, audio).result()
+    def recognize(audio: Path, prompt: str | None = None) -> dict:
+        return MLX_THREAD.submit(run, audio, prompt).result()
 
     return recognize
 

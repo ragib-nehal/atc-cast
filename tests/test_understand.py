@@ -48,7 +48,8 @@ class UnderstandTests(unittest.TestCase):
         self.assertEqual(multi["status"], "explained")
         self.assertEqual(multi["explanation"], "The controller tells CSA 296: praha Radar: radar contact, the controller now "
                          "sees the aircraft on radar; climb to flight level 330; fly directly to PEPIK.")
-        self.assertEqual(run("csa two nine six climb flight level three three zero", "pilot")["status"], "unsupported")
+        pilot = run("csa two nine six climb flight level three three zero", "pilot")
+        self.assertEqual(pilot["explanation"], "The pilot of CSA 296 says: climb to flight level 330.")
         self.assertNotEqual(run("DAL 412 negative, turn left heading 090.")["status"], "explained")
         self.assertNotEqual(run("csa two nine six climb flight level three three zero the weather is nice")["status"], "explained")
 
@@ -72,3 +73,17 @@ class LiveTrafficCallsignTests(unittest.TestCase):
         written = understand("Delta 185 heavy, cleared to land runway 22R.", "controller", "faa")
         self.assertEqual(written["callsign"]["designator"], "DAL185")
         self.assertIn("runway", [c["kind"] for c in written["clauses"]])
+
+
+class DirectionTests(unittest.TestCase):
+    def who(self, text):
+        from atc_input.understand import direction
+        result = direction(understand(text, "unknown", "faa"))
+        return result["speaker"], result["aircraft"]
+
+    def test_where_the_callsign_sits_tells_who_is_talking(self):
+        self.assertEqual(self.who("Delta 405 heavy, cross runway 22R."), ("controller", "DAL405"))
+        self.assertEqual(self.who("cross runway 22R, Delta 405 heavy"), ("pilot", "DAL405"))
+        self.assertEqual(self.who("Kennedy tower, Delta 405 heavy, ready runway 22R"), ("pilot", "DAL405"))
+        self.assertEqual(self.who("yeah that's fine, Delta 405, we'll take it"), ("unknown", "DAL405"))
+        self.assertEqual(self.who("hold short of runway 22R"), ("unknown", None))

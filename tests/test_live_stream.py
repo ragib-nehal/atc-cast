@@ -44,6 +44,13 @@ class SegmenterTests(unittest.TestCase):
         self.assertEqual(len(lengths), 3, lengths)
         self.assertTrue(all(length < 2.5 for length in lengths), lengths)
 
+    def test_pauses_inside_a_sentence_do_not_split_but_speaker_changes_do(self):
+        hiss = lambda seconds: pcm(seconds, 350, 3100)
+        one_speaker = hiss(6.0) + pcm(1.0, 6000) + hiss(0.25) + pcm(1.0, 6000) + hiss(1.5)
+        self.assertEqual(len([e for e in self.run_segmenter(one_speaker)[1] if e]), 1)
+        exchange = hiss(6.0) + pcm(1.0, 6000) + hiss(0.5) + pcm(1.0, 5000) + hiss(1.5)
+        self.assertEqual(len([e for e in self.run_segmenter(exchange)[1] if e]), 2)
+
     def test_a_stuck_carrier_is_cut(self):
         _, ends = self.run_segmenter(pcm(1.0, 60) + pcm(40.0, 6000))
         self.assertTrue(ends)
@@ -119,3 +126,19 @@ class FeedTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NearbyMatchTests(unittest.TestCase):
+    def feed(self, nearby):
+        from atc_input.live_stream import LiveFeed
+        feed = LiveFeed.__new__(LiveFeed)
+        feed.context = lambda: nearby
+        return feed
+
+    def test_heard_callsigns_are_linked_exactly_and_near_misses_are_only_suggested(self):
+        heading = {"speaker": "controller", "aircraft": "DAL185"}
+        self.assertEqual(self.feed(["DAL185 ", "UAL9"])._match_nearby(heading)["on_map"], "DAL185")
+        near = self.feed(["DAL1685", "DAL186", "AAL185"])._match_nearby(heading)
+        self.assertIsNone(near["on_map"])
+        self.assertEqual(near["possible"], ["DAL186"])
+        self.assertEqual(near["aircraft"], "DAL185")  # The heard callsign is never replaced.

@@ -50,15 +50,19 @@ export function normalizeCallsign(value) {
 }
 
 /**
- * Transmissions that may be shown under an aircraft: heard on a real live feed,
- * explained, and with a validated designator exactly equal to the broadcast callsign.
+ * Transmissions that may be shown under an aircraft: heard on a real live feed, with an
+ * identified callsign whose designator exactly equals the broadcast callsign.
  * Simulated replays and stand-in feeds never qualify.
  */
 export function linkedTransmissions(log, aircraft) {
   const key = normalizeCallsign(aircraft?.callsign);
   if (!key) return [];
-  return log.filter((entry) => entry.origin === 'live' && entry.result?.status === 'explained'
-    && normalizeCallsign(entry.result.callsign?.designator) === key);
+  return log.filter((entry) => entry.origin === 'live' && transmissionAircraft(entry.result) === key);
+}
+
+/** The aircraft a transmission names: the identified callsign's designator, never a guess. */
+export function transmissionAircraft(result) {
+  return normalizeCallsign(result?.direction?.aircraft || result?.callsign?.designator);
 }
 
 /** Compare the planned origin with where the flown track starts. */

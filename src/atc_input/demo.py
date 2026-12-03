@@ -46,6 +46,15 @@ def main() -> None:
             started = time.perf_counter()
             demo.warm_up()
             print(f"Model {args.model} ready in {time.perf_counter() - started:.1f} s", flush=True)
+        aircraft = {}
+
+        def nearby(region):
+            """Callsigns OpenSky last reported in this region, for priming the recognizer."""
+            def callsigns():
+                feed = aircraft.get(region)
+                return [a["callsign"] for a in (feed.last.get("aircraft", []) if feed else []) if a.get("callsign")]
+            return callsigns
+
         feeds_path = args.live_feeds or args.data_root / "00_governance" / "live_feeds.json"
         feeds = []
         if feeds_path.is_file():
@@ -58,8 +67,7 @@ def main() -> None:
                 except KeyError:
                     print(f"Feed {feed['id']}: model {feed['model']!r} is not loaded; using {args.model}", flush=True)
                     recognize = demo.recognize
-                feeds.append(LiveFeed(feed, run_root, recognize, demo.inference_lock))
-        aircraft = {}
+                feeds.append(LiveFeed(feed, run_root, recognize, demo.inference_lock, context=nearby(feed["region"])))
         if args.opensky:
             regions = {row["context"].split(";")[0].strip() for row in demo.clips.values()}
             regions |= {feed.config["region"] for feed in feeds}
