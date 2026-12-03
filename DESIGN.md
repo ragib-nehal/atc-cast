@@ -121,3 +121,24 @@ was shown, rounded to the nearest pixel.
 Listening first keeps playback and the result within the first screen at both sizes.
 The React comparison used synthetic recordings. The real-clip comparison above
 was done in the Python frontend.
+
+## ATCCast visual system (December 3 design pass)
+
+ATCCast follows the same roles as the Python demo. The pass removed generic
+dark-dashboard defaults and replaced them with choices tied to air traffic control:
+
+- **Palette and type.** Light chart palette and chart magenta from the tables above.
+  Atkinson Hyperlegible Next and Mono are bundled in `public/fonts`, so it looks the
+  same offline and on any Mac.
+- **Labels.** Sentence case only. Mono is used only for exact values (codes,
+  callsigns, times, coordinates, raw transcripts). Metadata reads as plain sentences
+  ("Czech airspace. Controller, as labeled in the dataset.") instead of dot-joined
+  fragments. FAA city names are shown in title case.
+- **Basemap.** OpenStreetMap tiles muted to grey (`.leaflet-tile-pane` filter), so
+  towers, aircraft, and routes carry the only colour. No API key is required.
+- **One bold element: flight progress strips.** Recordings and transmissions appear
+  as buff paper strips with a coloured left edge, like the strips controllers keep
+  for each flight. The selected strip's edge is magenta.
+- **Model honesty.** Every result names the model that produced it ("Fine-tuned for
+  ATC" or "Untuned Whisper") and its transcription time. **Compare with untuned
+  model** runs the same clip on the base model and shows both results together.

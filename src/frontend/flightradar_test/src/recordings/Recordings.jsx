@@ -23,6 +23,8 @@ export default function Recordings() {
   const [results, setResults] = useState({});
   const [job, setJob] = useState(null);
   const [failedId, setFailedId] = useState(null);
+  const [models, setModels] = useState(null);
+  const [comparisons, setComparisons] = useState({});
   const request = useRef(null);
   const playerSection = useRef(null);
   const browseSection = useRef(null);
@@ -31,6 +33,8 @@ export default function Recordings() {
   const sourceContext = selected?.context.split(';').slice(1).join(';').trim();
   const selectedNumber = selected ? clips.indexOf(selected) + 1 : null;
   const result = selected && results[selected.clip_id];
+  const comparison = selected && comparisons[selected.clip_id];
+  const compareModel = models?.alternates?.[0];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +51,10 @@ export default function Recordings() {
   }, [catalogAttempt]);
 
   useEffect(() => () => request.current?.abort(), []);
+
+  useEffect(() => {
+    requestJson('/api/model').then(setModels).catch(() => setModels(null));
+  }, []);
 
   const regionCounts = useMemo(() => {
     const counts = new Map();
@@ -70,22 +78,24 @@ export default function Recordings() {
     // Keep focus on the activated map region. The adjacent list offers the same recordings.
   }, [clips]);
 
-  async function transcribe() {
+  async function transcribe(model) {
     if (!selected || request.current) return;
     const clipId = selected.clip_id;
+    const store = model ? setComparisons : setResults;
     const controller = new AbortController();
     request.current = controller;
-    setJob(clipId);
+    setJob(model ? `${clipId}:${model}` : clipId);
     setFailedId(null);
     try {
-      const output = await requestJson(`/api/clips/${encodeURIComponent(clipId)}/process`, {
+      const query = model ? `?model=${encodeURIComponent(model)}` : '';
+      const output = await requestJson(`/api/clips/${encodeURIComponent(clipId)}/process${query}`, {
         method: 'POST',
         signal: controller.signal,
       });
       if (output.clip?.clip_id !== clipId || !['explained', 'uncertain', 'unsupported'].includes(output.status)) {
         throw new Error('Invalid recording result');
       }
-      if (!controller.signal.aborted) setResults((current) => ({ ...current, [clipId]: output }));
+      if (!controller.signal.aborted) store((current) => ({ ...current, [clipId]: output }));
     } catch {
       if (!controller.signal.aborted) setFailedId(clipId);
     } finally {
@@ -96,7 +106,7 @@ export default function Recordings() {
 
   const player = (
     <section className="listen-panel" ref={playerSection} tabIndex={-1} aria-labelledby="recordings-title">
-      <h1 id="recordings-title">ATC recordings</h1>
+      <h1 id="recordings-title">{selected ? `Recording ${selectedNumber}` : 'Recordings'}</h1>
       {!clips && !catalogError && <p role="status">Loading approved recordings…</p>}
       {catalogError && (
         <div className="recordings-empty">
@@ -107,15 +117,23 @@ export default function Recordings() {
       {clips?.length === 0 && <p role="status">There are no approved recordings in this demo manifest.</p>}
       {selected && (
         <>
-          <div className="recording-context">
-            <p>Recording {selectedNumber} · {selectedRegion}</p>
-            <p>{roles[selected.speaker_role] ?? roles.unknown}{selected.role_source === 'curated' && ' · Curated speaker role'}</p>
-            {sourceContext && <p>{sourceContext}</p>}
-          </div>
+          <p className="recording-context">
+            <span className="place">{selectedRegion}</span>.{' '}
+            {roles[selected.speaker_role] ?? roles.unknown}{selected.role_source === 'curated' ? ', as labeled in the dataset' : ''}.
+            {sourceContext ? ` Source: ${sourceContext}.` : ''}
+          </p>
           <RecordingPlayer key={selected.clip_id} clip={selected} onListen={() => setMapFocus({ region: selectedRegion })} />
-          <button className="recording-action" type="button" disabled={job !== null} onClick={transcribe}>
-            {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
-          </button>
+          <div className="recording-actions">
+            <button className="recording-action" type="button" disabled={job !== null} onClick={() => transcribe()}>
+              {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
+            </button>
+            {result && compareModel && (
+              <button className="recording-action quiet" type="button" disabled={job !== null}
+                onClick={() => transcribe(compareModel.name)}>
+                {job === `${selected.clip_id}:${compareModel.name}` ? 'Transcribing…' : 'Compare with untuned model'}
+              </button>
+            )}
+          </div>
           <a className="change-recording" href="#browse-recordings" onClick={(event) => {
             event.preventDefault();
             browseSection.current.focus({ preventScroll: true });
@@ -126,7 +144,13 @@ export default function Recordings() {
           </p>
           {job && job !== selected.clip_id && <p className="recording-feedback" role="status">Another recording is being transcribed.</p>}
           {failedId === selected.clip_id && <p className="recording-error" role="alert">Transcription failed. Try again or choose another recording.</p>}
-          {result && <RecordingResult key={result.run_id} result={result} />}
+          {result && <RecordingResult key={result.run_id} result={result} models={models} />}
+          {result && comparison && (
+            <section className="comparison" aria-label="Same recording on the untuned model">
+              <h3>Same recording, untuned model</h3>
+              <RecordingResult key={comparison.run_id} result={comparison} models={models} compact />
+            </section>
+          )}
         </>
       )}
     </section>

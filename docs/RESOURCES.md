@@ -33,7 +33,7 @@ and external-processing uses separately.
 
 On November 25, 2026, the team approved noncommercial redistribution of
 UWB-ATCC clips and adaptations with attribution under CC BY-NC-SA 4.0.
-External API processing remains not approved.
+External API processing was not approved then. On December 3, 2026 Mohamed approved one use: sending UWB-ATCC transcripts and parsed text (never audio) to OpenAI through each listener's own ChatGPT plan, for non-commercial reading. The decision record is in `00_governance/source_terms/`.
 
 The ATCO2 official page still offers the one-hour research subset and updated
 XML entity tags. The ATCOSIM original license remains available and permits
@@ -86,6 +86,13 @@ Neither fallback finding establishes public demo or external-processing permissi
 - **Reported information:** fine-tuned from Whisper Large v3; the author reports 6.5% WER on its test set and links the combined ATC ASR Dataset.
 - **Project use:** candidate for the ten-clip feasibility trial, subject to available hardware.
 - **Cautions:** the result is author-reported, not a project result; training hardware was two 80 GB H100 GPUs, which says nothing about the team's inference access; overlap with the selected evaluation data must be audited.
+
+### Whisper large-v3-turbo US ATC LoRA v3 (Eibner) — approved for US live feeds (December 3, 2026)
+
+- **Source:** [thomaseibner/whisper-large-v3-turbo-us-atc-v3](https://huggingface.co/thomaseibner/whisper-large-v3-turbo-us-atc-v3), pinned at revision `d1ec48290647`; adapter sha256 `106d8fec…a0bbb`.
+- **License:** MIT (LICENSE file in the repository). Trained by the author on 1,216 human-transcribed clips of live US ATC (KMSP terminal and five satellite fields) from the author's own VHF receivers; the card reports 20.6% WER on a 285-clip holdout with 0% overlap.
+- **Use here:** merged locally in MLX onto `mlx-community/whisper-large-v3-turbo@a4aaeec0` (weights sha256 `951ed3fc…f8a6`) by [`scripts/merge_lora_mlx.py`](../scripts/merge_lora_mlx.py); merged weights sha256 `0b2cc87d…5e8e`, registered as `us-atc-v3-fp16` with a merge receipt in the private model cache. Used for the NYC feeds with station and airline names (no flight numbers) as decode-time context.
+- **Measured on our audio (no references, so proxies only):** on 40 JFK clips from the Pi relay, callsigns recognised 15 vs 4 and speakers identified 7 vs 3 against the untuned model, 2.0 s vs 3.4 s per clip, no loops. The card's own caveats apply: one airport's airspace, about one word in five wrong, and the failure to fear is a different airline. Not for operational use.
 
 ### Whisper Medium EN fine-tuned for ATC — deprecated comparison
 
@@ -201,3 +208,10 @@ change, so check them again before relying on any entry.
 
 Performance figures quoted in these projects' READMEs have not been measured
 by this project.
+
+### Language model reading (verified December 3, 2026)
+
+| Resource | Use | Terms found | Decision |
+| --- | --- | --- | --- |
+| [Sign in with ChatGPT, open-source path](https://developers.openai.com/siwc/token-sharing-open-source) | Each listener signs in with their own ChatGPT account (Go, Plus, Pro, or Business), and the app spends that plan's included usage through `POST /v1/responses` | Self-serve for open-source and locally hosted apps. Apps hosted for others (website, phones) need OpenAI's interest form and review. The pages don't say whether plan-token requests follow API or consumer data rules | **Built for the local app, behind a permission gate.** Each recording's source must be approved for external processing |
+| Driving chatgpt.com with a user's login | Not used | OpenAI's terms forbid automated or programmatic extraction of output "except through the API" | **Not used** |

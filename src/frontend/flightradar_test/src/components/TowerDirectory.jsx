@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 
-import { findTowers, towerName } from '../data/towers.js';
+import { findTowers, towerName, towerPlace } from '../data/towers.js';
 
 const FEATURED = ['JFK', 'LAX', 'ORD', 'ATL', 'DEN', 'SFO'];
 
@@ -15,8 +15,8 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
   return (
     <aside className="directory" aria-label="Tower directory" hidden={hidden}>
       <div className="directory-top">
-        <h1>U.S. ATC Towers</h1>
-        <p>Explore airport control towers across the United States.</p>
+        <h1>U.S. control towers</h1>
+        <p>Every FAA-listed airport traffic control tower. Choose one on the map or search.</p>
         <label className="search">
           <span className="search-icon" aria-hidden="true" />
           <input
@@ -29,7 +29,7 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
         </label>
       </div>
       <div className="directory-label">
-        <h2>Tower directory</h2>
+        <h2>{matches.length === 1 ? 'tower' : 'towers'}</h2>
         <span aria-live="polite">{matches.length}</span>
       </div>
       {matches.length === 0 && <p className="empty">No towers match your search.</p>}
@@ -44,7 +44,7 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
               <span className="tower-code">{tower.id}</span>
               <span className="tower-row-text">
                 <strong>{towerName(tower)}</strong>
-                <span>{tower.city ? `${tower.city}, ` : ''}{tower.state}</span>
+                <span>{towerPlace(tower)}</span>
               </span>
               <span className="row-arrow" aria-hidden="true">›</span>
             </button>

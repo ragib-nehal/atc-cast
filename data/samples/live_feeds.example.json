@@ -1,10 +1,30 @@
 [
   {
+    "id": "nyc-liveatc",
+    "kind": "live",
+    "name": "New York (LiveATC, played on this Mac)",
+    "airport": null,
+    "airports": [
+      "KJFK",
+      "KLGA",
+      "KEWR"
+    ],
+    "frequencies": [],
+    "source": "device:BlackHole 2ch",
+    "region": "New York area",
+    "phraseology": "faa",
+    "model": "base-4bit",
+    "permission": "00_governance/permissions/liveatc_nyc_2026-11-27.txt",
+    "credit": "LiveATC.net"
+  },
+  {
     "id": "kjfk-twr",
     "kind": "live",
     "name": "JFK Tower",
     "airport": "KJFK",
-    "airports": ["KJFK"],
+    "airports": [
+      "KJFK"
+    ],
     "frequencies": [],
     "source": "<stream URL provided by LiveATC>",
     "region": "New York area",
@@ -17,7 +37,11 @@
     "kind": "live",
     "name": "New York Approach",
     "airport": null,
-    "airports": ["KJFK", "KLGA", "KEWR"],
+    "airports": [
+      "KJFK",
+      "KLGA",
+      "KEWR"
+    ],
     "frequencies": [],
     "source": "<stream URL provided by LiveATC>",
     "region": "New York area",

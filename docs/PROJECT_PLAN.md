@@ -43,6 +43,60 @@ tiny.en profile is a local pipeline check.
   recording group. A fine-tuned result on it measures performance on unseen
   UWB-ATCC recordings, not other airports or phraseology. Report it as such.
 
+### December 3 scope decision: clause-level understanding
+
+Mohamed asked for the app to understand whole transmissions, not only altitude
+and heading. `atc_input.understand` now splits every transcript into clauses:
+- callsign and station
+- altitude, heading, speed, direct-to, contact and frequency
+- squawk, QNH, runway and approach clearances, ground
+- report, expect, and request
+- radar contact, acknowledgements, greetings, and dialogue
+
+Each clause keeps its exact span and gets a plain-English line.
+
+- **Nothing is dropped.** Words that match no clause are listed as "not matched
+  to standard phraseology". Tone, jokes, and intent are not inferred.
+- **Problems are flagged in their own words.** Mayday, pan-pan, emergency
+  squawks, go-around, "unable", engine or fuel issues, and "negative" are flagged.
+  Severity and cause are never guessed.
+- **A full explanation is given only when** every word is covered, a controller
+  addresses a callsign, there is at least one instruction, and nothing is flagged.
+  Otherwise the strict altitude and heading status stands, and the clauses are still shown.
+- **Bare altitudes count as feet only in US phraseology.**
+- **Development coverage.** On the 5,593 development reference transcripts, 53% of
+  controller and 31% of pilot transmissions are fully covered, and 73% of words
+  overall. These are rule-development numbers, not an evaluation.
+
+### December 3 decision: a second reading from the listener's ChatGPT plan
+
+Mohamed chose to let each listener use their own ChatGPT plan, with no paid API,
+for a second, language-model reading of a transmission. `atc_input.chatgpt`
+implements OpenAI's open-source "Sign in with ChatGPT" flow:
+- **Sign-in:** PKCE, loopback callback, `urn:uuid` host ID.
+- **Tokens:** stored in `~/.config/atc-cast/` with owner-only permissions.
+- **Requests:** go only to `/v1/responses`.
+
+Guardrails:
+
+- **Fails closed.** Nothing is sent unless the recording's manifest row says
+  `external_processing_status: approved`. On December 3 Mohamed approved this for UWB-ATCC
+  transcripts only (never audio). The source review was updated, the old one
+  kept in `permissions/history/`, and the app honours a later approved review
+  when its evidence checksum is intact. LiveATC audio never leaves the Mac.
+  On 2026-12-03 the project lead decided that NYC live transcript text (never
+  audio) may be read with the listener's own ChatGPT account, for internal
+  testing only, with ChatGPT storage off. LiveATC's conditions restrict the
+  original audio, not transcript text. The decision is retained in
+  `permissions/liveatc_nyc_chatgpt_text_2026-12-03.txt`, and a feed must opt in
+  with `external_processing` pointing at it.
+- **Validated.** A part is dropped if its quoted words aren't in the transcript,
+  if it has a number the words don't contain, or if it states a reason, mood, or
+  intent. The raw reply is saved next to the run record. The rule-based clause
+  reading stays the primary explanation.
+- **Scope.** The self-serve path covers the local app. Phones and a hosted website
+  need OpenAI's interest form and review.
+
 ### November 27 proposal: live-mode prototype (pending team review)
 
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,
@@ -84,7 +138,10 @@ approves this proposal.
   airline names, bare altitudes in feet). The speaker role comes from a
   disclosed, unverified rule: a transmission that opens with a callsign is
   treated as the controller. That rule needs evaluation before any accuracy
-  claim. The stream URLs are still pending from LiveATC. Stand-in feeds built
+  claim. **Chosen route (2026-12-03):** the listener plays the feed in a
+  browser and the app captures it through BlackHole. We are no longer pursuing
+  LiveATC server access; we improve this route while looking for better
+  options (for example our own receivers). Stand-in feeds built
   from approved recordings use the same engine and are never linked to
   aircraft.
 - **Out of scope until approved.** Sector or frequency assignment per

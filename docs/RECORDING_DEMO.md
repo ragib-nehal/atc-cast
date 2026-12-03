@@ -88,8 +88,71 @@ and record, including the raw model output, are saved under
 browser on this machine. The connection closes 60 s after the last listener
 leaves.
 
+#### Live audio from this Mac (BlackHole)
+
+A feed whose `source` is `device:<audio input name>` (for example
+`device:BlackHole 2ch`) records a macOS audio input instead of a stream. Use it
+for LiveATC NYC (the chosen route; server access is not being pursued):
+
+1. Set the Mac's sound output to BlackHole 2ch. The app plays the feed back
+   on your headphones or speakers itself.
+2. Play the JFK, LGA, or EWR feed on liveatc.net in your browser as a normal listener.
+3. In ATCCast **Live**, choose "New York (LiveATC, played on this Mac)" and press
+   **Listen live**.
+
+Each live transmission is labelled with who is talking to whom, from where the
+callsign sits: controllers open with it, pilots end a readback with it or call a
+station first ("Kennedy tower, Delta 405"). This is a disclosed phrasing rule
+(`phrasing_rule_unverified`); anything else stays "speaker unclear". A heard
+callsign that exactly matches an aircraft OpenSky reports near the feed links to
+it on the map, and that aircraft pulses for 15 s. A one-digit near miss is shown
+only as "possibly", and the heard callsign is never replaced.
+
+Device feeds are captured by a small native helper,
+[`tools/macos_capture/capture.swift`](../tools/macos_capture/capture.swift),
+built once with `swiftc` into `~/.cache/atc-cast/`. ffmpeg's avfoundation input
+lost 16% of BlackHole audio in small chunks (25.3 s of audio in 30 s), which
+sounded choppy and sped up and pushed Whisper into repetition loops; the helper
+lost none over the same 30 s. Without `swiftc` the app falls back to ffmpeg, and
+`./scripts/dev doctor` warns.
+
+Device feeds are played by the app itself on headphones or speakers (never
+BlackHole); set `ATC_MONITOR_OUTPUT` to a device name to choose. Capture uses
+dynamic normalisation instead of a fixed gain, which clipped LiveATC audio.
+
+A feed may set `"prompt"`: fixed station and runway names passed to Whisper as
+context. Nearby callsigns are not passed, because Whisper recombined them into
+callsigns nobody said.
+
+A feed may set `"model"` to a loaded recognizer. The NYC feed uses `base-4bit`:
+on real JFK audio the untuned model gave correct US callsigns and plain English,
+while the UWB-tuned model, trained only on Czech airspace, invented words. Load
+it with `ATC_DEMO_COMPARE_MODEL=base-4bit`.
+
+There is one ordinary connection to LiveATC, and no audio leaves this Mac.
+LiveATC's November 27 permission covers transcription and local processing.
+The device is found by name each time.
+
+A feed with `"external_processing": "chatgpt_transcript_text"` and an
+`external_processing_basis` file shows **Read with ChatGPT** on its live
+strips. Only the transcript text, the rule-based reading, and nearby callsigns
+are sent, to the listener's own ChatGPT account. The NYC feed is opted in for
+internal testing only, not for the demo. Remove the two keys to turn it off.
+
 To rebuild the basemap, download the two Natural Earth files listed in
 `scripts/build_basemap.py` and run `python3 scripts/build_basemap.py <dir>`.
+
+## Demo day
+
+Run `./scripts/dev doctor` first. It checks the Python environment, MLX, every
+registered model's checksums, the demo clips, ffmpeg, the feed list, route data,
+the port, and Node, and names the fix for anything that fails.
+
+`ATC_DEMO_MODEL` selects the recognizer (default `base-4bit`; the demo uses the
+fine-tuned `uwb-lora-fp16`). `ATC_DEMO_COMPARE_MODEL` keeps a second recognizer
+loaded so a listener can run the same clip on both. The server loads and warms
+both at startup. Measurements are in
+[the app model comparison](../reports/app-model-comparison-2026-12-03.md).
 
 ## Scope and outputs
 
@@ -107,3 +170,53 @@ including the raw model output, clip and manifest hashes, evidence spans, and
 status. The browser receives the [result contract](../data/schemas/demo_result.schema.json)
 without the additional raw recognizer diagnostics from the stored record.
 This is a qualitative educational prototype using recorded clips.
+
+## Raspberry Pi relay (preferred for NYC)
+
+A Raspberry Pi on the same network plays the feed instead of the Mac, so the
+Mac's audio stays free (Zoom, headphones) and nothing depends on BlackHole.
+
+```
+Pi: Chromium plays LiveATC -> PipeWire virtual speaker "atc_feed" -> atc_relay.py
+                                                           | 16 kHz mono WAV, LAN only, token
+Mac: ATCCast feed "nyc-pi" (an ordinary stream feed) -> transcribe, explain, map
+```
+
+Files in [`tools/pi_relay/`](../tools/pi_relay/): `atc-feed.conf` (the virtual
+speaker, made the Pi's default output), `atc_relay.py` (standard library; one
+recording shared by all listeners, started by the first and stopped 60 s after
+the last), and `atc-relay.service` (systemd user service, restarts itself).
+The relay requires a token kept in `~/.config/atc-relay/token` on the Pi (0600);
+the private `live_feeds.json` holds the URL with it, and the app never sends a
+feed's source to the browser.
+
+Measured on a tone: 19.5 s of audio over 20.2 s of wall time (startup only),
+no dropouts. To start listening, open the Pi's desktop (Screen Sharing to
+`vnc://<pi address>`), press play on the LiveATC JFK feed in Chromium, then
+choose "New York (LiveATC, via the Raspberry Pi)" in ATCCast. If LiveATC asks
+for a human check, a person answers it; nothing automates or bypasses it.
+There is still one ordinary listener connection to LiveATC, and the audio
+travels only between the team's own devices.
+
+## How a live clip becomes a conversation (December 3)
+
+- **Model.** NYC feeds use `us-atc-v3-fp16` (see [RESOURCES](RESOURCES.md)) with station
+  and airline names, never flight numbers, as decode-time context. Decoding uses
+  Whisper's temperature fallback and caps output at 10 tokens per second of audio, so
+  a loop is cut short.
+- **Where one speaker stops.** A transmission ends after 0.4 s of quiet or 60 ms of
+  digital silence (the squelch closing on LiveATC audio). Inside a clip, the US model's
+  "!" marks and sentences that open with a callsign or station call, or follow one
+  that ended with a callsign, start a new turn.
+- **Who is speaking.** First from where the callsign sits; otherwise from content cues
+  (clearances and instructions: controller; requests, reports, first person: pilot).
+  A shortened callsign ("24 heavy") is matched to one heard in full on the channel in
+  the last 5 minutes, only when exactly one matches, and is marked as such. All of this
+  is disclosed as unverified.
+- **What it means.** Ground phrases are understood: hold short, cross, taxi via,
+  turn onto, stay on, give way, follow, remain clear, expedite, number in sequence,
+  wind, caution, partial frequencies ("monitor ground point niner"). Taxiways are
+  shown as letters (Hotel → H, Alpha 8 → A8); the exact transcript stays under Details.
+- **Hearing it.** Pages play raw PCM through Web Audio with a 0.25 s buffer, so the
+  audio comes before the text; the MP3 relay lagged several seconds.
+- **Where.** Live tab (conversation view) and the JFK tower's details panel.

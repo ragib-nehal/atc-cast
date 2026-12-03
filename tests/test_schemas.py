@@ -14,9 +14,12 @@ SPEECH = [{"avg_logprob": -0.3, "no_speech_prob": 0.01}]
 TRANSCRIPTS = {
     "explained": ["CSA 827 descend to flight level one two zero.",
                   "DAL412, turn left heading zero niner zero.",
-                  "DAL 412 descend and maintain 4,000 feet."],
+                  "DAL 412 descend and maintain 4,000 feet.",
+                  # Clause-level understanding (December 3 scope decision): contact instructions explain.
+                  "DAL 412 contact tower.",
+                  "csa two nine six climb flight level three three zero contact praha one two seven decimal one two five"],
     "uncertain": ["DAL 412 descend to 4000.", ""],
-    "unsupported": ["DAL 412 contact tower.", "DAL 412 negative, turn left heading 090."],
+    "unsupported": ["DAL 412 negative, turn left heading 090.", "DAL 412 contact tower, expect delays, mayday."],
 }
 
 
@@ -107,7 +110,8 @@ class SchemaParityTests(IntakeCase):
         demo = RecordingDemo(self.root, "04_splits/v0.1/development.jsonl",
                              lambda path: {"text": TRANSCRIPTS["explained"][0], "segments": SPEECH})
         result = demo.process(demo.list_clips()[0]["clip_id"])
-        for change in ({"commands": []}, {"callsign": None}, {"reason": "guess"},
+        incomplete = {**result["understanding"], "complete": False}
+        for change in ({"commands": [], "understanding": incomplete}, {"callsign": None}, {"reason": "guess"},
                        {"status": "uncertain"}, {"clip": {**result["clip"], "split": "test"}}):
             with self.subTest(change=change):
                 self.assertTrue(schema_check.errors({**result, **change}, schema))

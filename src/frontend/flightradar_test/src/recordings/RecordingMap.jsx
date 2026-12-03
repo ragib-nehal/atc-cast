@@ -39,7 +39,7 @@ export function RecordingMap({ regions, selectedRegion, focus, onRegion }) {
   return (
     <figure className="recording-map">
       <div ref={host} />
-      <figcaption>Recording coverage · <a href="https://www.naturalearthdata.com/">Natural Earth</a></figcaption>
+      <figcaption>Shaded regions have verified recordings. Regions only, not airport or aircraft positions.</figcaption>
     </figure>
   );
 }

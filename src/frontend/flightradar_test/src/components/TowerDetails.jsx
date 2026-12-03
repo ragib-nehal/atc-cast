@@ -1,6 +1,7 @@
 import React from 'react';
 
-import { towerName } from '../data/towers.js';
+import { towerName, towerPlace } from '../data/towers.js';
+import { TowerLive } from '../live/TowerLive.jsx';
 
 function formatCoordinate(value, positive, negative) {
   return `${Math.abs(value).toFixed(4)}° ${value < 0 ? negative : positive}`;
@@ -8,7 +9,7 @@ function formatCoordinate(value, positive, negative) {
 
 export function TowerDetails({ tower, onClose, closeButtonRef }) {
   const [latitude, longitude] = tower.position;
-  const location = [tower.city, tower.state].filter(Boolean).join(', ');
+  const location = towerPlace(tower);
 
   return (
     <aside className="tower-details" aria-labelledby="tower-details-name">
@@ -34,6 +35,7 @@ export function TowerDetails({ tower, onClose, closeButtonRef }) {
           <dd>{formatCoordinate(latitude, 'N', 'S')}, {formatCoordinate(longitude, 'E', 'W')}</dd>
         </div>
       </dl>
+      {tower.icao && <TowerLive icao={tower.icao} />}
     </aside>
   );
 }

@@ -10,6 +10,7 @@ import tempfile
 from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 from atc_contracts import load_manifest, resolve_file, sha256_file
@@ -27,14 +28,99 @@ DEMO_FILES = {
     "config.json": "538e24557b8f9bc504700add5e7bbe32087c2353001ff563e64772ad4398671a",
     "weights.safetensors": "e2d6146b49644c13ed7467060d3c43c402bbdfca1f01f1c21f6fbeda23b6567e",
 }
+# One thread owns every MLX call; see load_local_recognizer.
+MLX_THREAD = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx")
+
+# Named app recognizers. Directories are relative to 05_model_cache in the data root.
+# Each entry pins the files the app loads; checksums are verified before loading.
+RECOGNIZERS = {
+    "base-4bit": {
+        "label": "Whisper large-v3-turbo, 4-bit (untuned)",
+        "model": DEMO_MODEL, "revision": DEMO_REVISION,
+        "dir": f"whisper-large-v3-turbo-4bit/{DEMO_REVISION}", "files": DEMO_FILES,
+    },
+    "uwb-lora-fp16": {
+        "label": "Whisper large-v3-turbo + UWB-ATCC LoRA, fp16",
+        "model": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16",
+        # Adapter SHA-256 from reports/whisper-turbo-uwb-v0.1.md, merged into the pinned base.
+        "revision": "adapter-91a112fe9250c7af",
+        "dir": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16",
+        "files": {
+            "config.json": "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379",
+            "weights.safetensors": "084198c6da2885317d0d5b67abb9f406763db73db9204d2944480c0c39130ebb",
+        },
+    },
+    # Quantized from uwb-lora-fp16 with scripts/quantize_mlx_whisper.py (group size 64).
+    "uwb-lora-q8": {
+        "label": "Whisper large-v3-turbo + UWB-ATCC LoRA, 8-bit",
+        "model": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-q8",
+        "revision": "adapter-91a112fe9250c7af-q8",
+        "dir": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-q8",
+        "files": {
+            "config.json": "4f44fdfd29e82c8a7f9beefee061ecd5bff2bb78097539794c71626e3e757d65",
+            "weights.safetensors": "66e44ee894702eaa2f76ccd7355fba6b76e6db893c997c577a0412c09463a8b0",
+        },
+    },
+    "us-atc-v3-fp16": {
+        # MIT-licensed LoRA by Thomas Eibner, trained on 1,216 human-transcribed US ATC clips
+        # (KMSP terminal and satellite fields, own VHF receivers). Merged in MLX by
+        # scripts/merge_lora_mlx.py onto mlx-community/whisper-large-v3-turbo@a4aaeec0.
+        "label": "Whisper large-v3-turbo + US ATC LoRA v3 (Eibner, MIT)",
+        "model": "whisper-large-v3-turbo-us-atc-v3-mlx-fp16",
+        "revision": "adapter-d1ec48290647-base-a4aaeec0",
+        "dir": "whisper-large-v3-turbo-us-atc-v3-mlx-fp16",
+        "files": {
+            "config.json": "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379",
+            "weights.safetensors": "0b2cc87d29a369b4cd3ab4b94994d3518bde23911cb364f1d6b5b910cc495e8e",
+        },
+    },
+    "uwb-lora-q4": {
+        "label": "Whisper large-v3-turbo + UWB-ATCC LoRA, 4-bit",
+        "model": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-q4",
+        "revision": "adapter-91a112fe9250c7af-q4",
+        "dir": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-q4",
+        "files": {
+            "config.json": "e34eaed24a07f09194994877f02d2dae3aefe833c1b9efa1b2e8c950c31698b3",
+            "weights.safetensors": "f5146559cfec487a41d491a5891ec3d0c0fd29cc2ab29a2287925e1a56f7a650",
+        },
+    },
+}
 DECODING = {
     "language": "en", "task": "transcribe", "temperature": 0.0,
     "condition_on_previous_text": False, "fp16": True,
 }
+# Live audio only: Whisper's standard fallback. A window whose text compresses too well
+# (a loop such as "32 right, 32 right, ...") or has low confidence is decoded again at a
+# higher temperature. Recordings keep greedy DECODING so frozen comparisons stay reproducible.
+LIVE_DECODING = {**DECODING, "temperature": (0.0, 0.2, 0.4, 0.6), "compression_ratio_threshold": 2.4,
+                 "logprob_threshold": -1.0, "no_speech_threshold": 0.6}
 
 
 def _digest(values) -> str:
     return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+
+
+class Recognizer:
+    """A verified local model. Calling it transcribes one audio file; it also names itself for records."""
+
+    def __init__(self, name: str, model: str, revision: str, transcribe: Callable[[Path], dict], label: str = ""):
+        self.name, self.model, self.revision, self.label = name, model, revision, label
+        self._transcribe = transcribe
+
+    def __call__(self, audio: Path, prompt: str | None = None, decoding: dict | None = None) -> dict:
+        if decoding:
+            return self._transcribe(audio, prompt, decoding)
+        return self._transcribe(audio, prompt) if prompt else self._transcribe(audio)
+
+
+def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = None) -> Recognizer:
+    """Load a registered recognizer from the data root's model cache after checking every file."""
+    if name not in RECOGNIZERS:
+        raise ValueError(f"Unknown recognizer {name!r}; choose one of {', '.join(RECOGNIZERS)}")
+    entry = RECOGNIZERS[name]
+    directory = model_dir or data_root / "05_model_cache" / entry["dir"]
+    transcribe = load_local_recognizer(directory, entry["files"])
+    return Recognizer(name, entry["model"], entry["revision"], transcribe, entry["label"])
 
 
 def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callable[[Path], dict]:
@@ -48,8 +134,25 @@ def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callabl
     except ImportError as error:
         raise ValueError("Install the [local-asr] extra on Apple Silicon") from error
 
-    def recognize(audio: Path) -> dict:
-        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), **DECODING)
+    import mlx.core as mx
+    from mlx_whisper.load_models import load_model
+    from mlx_whisper.transcribe import ModelHolder
+
+    # MLX binds GPU streams to the thread that created them, so a model loaded on one
+    # thread fails on another ("There is no Stream(gpu, N) in current thread"). Every
+    # MLX call therefore runs on the one shared inference thread.
+    # mlx-whisper 0.4.3 also keeps a single model in ModelHolder and reloads on every
+    # switch, so each recognizer holds its own model and installs it before each call.
+    loaded = MLX_THREAD.submit(load_model, str(model_dir),
+                               dtype=mx.float16 if DECODING.get("fp16", True) else mx.float32).result()
+
+    def run(audio: Path, prompt: str | None, decoding: dict | None) -> dict:
+        ModelHolder.model, ModelHolder.model_path = loaded, str(model_dir)
+        return mlx_whisper.transcribe(str(audio), path_or_hf_repo=str(model_dir), initial_prompt=prompt,
+                                      **(decoding or DECODING))
+
+    def recognize(audio: Path, prompt: str | None = None, decoding: dict | None = None) -> dict:
+        return MLX_THREAD.submit(run, audio, prompt, decoding).result()
 
     return recognize
 

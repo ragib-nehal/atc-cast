@@ -29,11 +29,16 @@ from typing import Callable
 
 from atc_contracts import resolve_file, sha256_file
 
-from .explain import CALLSIGN, SPOKEN_CALLSIGN, explain
-from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION
+from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain, spoken_callsign
+from .understand import combine, direction, readable, turns, understand
+from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION, LIVE_DECODING
 
 RATE = 16000
 FRAME = 320  # 20 ms of 16-bit mono samples
+MIN_LEVEL = 150.0  # RMS floor for "speech"; the adaptive noise floor raises it on noisy feeds
+# Loopback capture levels vary with the source, and a fixed gain clipped real LiveATC audio
+# (crackling). Dynamic normalisation lifts quiet audio and caps peaks at 70% of full scale.
+DEVICE_GAIN = "dynaudnorm=f=200:g=11:p=0.7:m=6"
 IDLE_STOP_S = 60.0
 PARTIAL_EVERY_S = 1.2
 USER_AGENT = "ATC-Plain-English/0.1 (non-commercial student research; LiveATC permission on file)"
@@ -51,30 +56,175 @@ def load_feeds(root: Path, config: Path) -> list[dict]:
         if not FEED_ID.fullmatch(feed["id"]) or feed["phraseology"] not in {"icao", "faa"}:
             raise ValueError(f"Feed {feed['id']!r} has an invalid id or phraseology")
         resolve_file(root, feed["permission"])  # Fails closed when the evidence is absent.
+        if feed.get("external_processing"):
+            if feed["external_processing"] != "chatgpt_transcript_text" or not feed.get("external_processing_basis"):
+                raise ValueError(f"Feed {feed['id']!r}: external processing needs a known kind and a recorded basis")
+            resolve_file(root, feed["external_processing_basis"])
         source = feed["source"]
         remote = source.startswith(("http://", "https://"))
-        # Only a real stream is "live". A local file is a stand-in and is never linked to aircraft.
-        if feed["kind"] != ("live" if remote else "standin"):
-            raise ValueError(f"Feed {feed['id']!r}: kind must be 'live' for stream URLs and 'standin' for files")
-        if not remote:
+        # "device:<name>" records a Mac audio input, e.g. BlackHole carrying a feed the operator is listening to.
+        device = source.startswith("device:")
+        # Only real radio is "live". A local file is a stand-in and is never linked to aircraft.
+        if feed["kind"] != ("live" if remote or device else "standin"):
+            raise ValueError(f"Feed {feed['id']!r}: kind must be 'live' for stream URLs and devices, 'standin' for files")
+        if not remote and not device:
             feed = {**feed, "source": str(resolve_file(root, source))}
         checked.append(feed)
     return checked
 
 
-class Segmenter:
-    """Energy-based transmission detector for squelched airband audio.
+def audio_device_index(ffmpeg: str, name: str) -> int:
+    """Find a macOS audio input by name; indexes change when headphones or apps add devices."""
+    listing = subprocess.run([ffmpeg, "-hide_banner", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
+                             capture_output=True, text=True).stderr
+    audio = listing.split("audio devices:", 1)[-1]
+    for line in audio.splitlines():
+        match = re.search(r"\[(\d+)\] (.+)$", line)
+        if match and match[2].strip() == name:
+            return int(match[1])
+    raise OSError(f"Audio device {name!r} was not found")
 
-    The noise floor adapts while the channel is quiet. A transmission starts
-    after 60 ms above the threshold (keeping 300 ms of pre-roll) and ends after
-    0.8 s below it. Less than 0.4 s between the first and last loud frame is
-    treated as a squelch burst and ignored; anything longer than
-    30 s is cut so a stuck carrier cannot hold the queue.
+
+def audio_output(ffmpeg: str, preference: str | None = None) -> tuple[int, str] | None:
+    """Pick where the app plays device-captured audio: never BlackHole or a multi-output device.
+
+    Uses ATC_MONITOR_OUTPUT (a device name) when set; otherwise Bluetooth headphones, then the
+    built-in speakers. Bluetooth devices often have no name in ffmpeg's list, only a UID ending ":output".
     """
+    listing = subprocess.run([ffmpeg, "-hide_banner", "-f", "lavfi", "-i", "anullsrc", "-t", "0.05",
+                              "-f", "audiotoolbox", "-list_devices", "true", "-"], capture_output=True, text=True).stderr
+    devices = []
+    for line in listing.splitlines():
+        match = re.search(r"\[(\d+)\]\s+(.*), (\S+)$", line)
+        if match:
+            devices.append((int(match[1]), match[2].strip(), match[3]))
+    usable = [d for d in devices if "BlackHole" not in d[1] and "Multi-Output" not in d[1]
+              and "Microphone" not in d[1] and not d[2].endswith(":input")]
+    if preference:
+        chosen = next((d for d in usable if d[1] == preference or d[2] == preference), None)
+    else:
+        chosen = next((d for d in usable if d[2].endswith(":output")), None) or \
+            next((d for d in usable if d[1] == "MacBook Pro Speakers"), None)
+    if not chosen:
+        return None
+    return chosen[0], chosen[1] if chosen[1] != "(null)" else "Bluetooth headphones"
+
+
+CAPTURE_SOURCE = Path(__file__).resolve().parents[2] / "tools" / "macos_capture" / "capture.swift"
+CAPTURE_CACHE = Path.home() / ".cache" / "atc-cast"
+
+
+def capture_helper(source: Path = CAPTURE_SOURCE, cache: Path = CAPTURE_CACHE) -> Path | None:
+    """Build (once per source revision) and return the native macOS capture helper, or None.
+
+    ffmpeg's avfoundation input lost about 16% of BlackHole audio in small chunks; the helper
+    lost none over the same 30 s. Without swiftc the app falls back to ffmpeg.
+    """
+    swiftc = shutil.which("swiftc")
+    if not (swiftc and source.is_file()):
+        return None
+    binary = cache / f"atc-capture-{sha256_file(source)[:12]}"
+    if not binary.is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        built = subprocess.run([swiftc, "-O", str(source), "-o", str(binary)], capture_output=True, text=True)
+        if built.returncode != 0:
+            return None
+    return binary
+
+
+class Monitor:
+    """Plays a feed's 16 kHz PCM on headphones or speakers in its own ffmpeg process.
+
+    Playback never blocks transcription: audio goes through a bounded queue, and a
+    playback process that stalls (an AirPods route change hung it, and with it the
+    whole capture) is killed and restarted on the current device.
+    """
+
+    QUEUE_CHUNKS = 40  # about 5 s of 4 KiB chunks
+
+    def __init__(self, ffmpeg: str, preference: str | None):
+        self.ffmpeg, self.preference = ffmpeg, preference
+        self.chunks: queue.Queue = queue.Queue(maxsize=self.QUEUE_CHUNKS)
+        self.process: subprocess.Popen | None = None
+        self.device: tuple[int, str] | None = audio_output(ffmpeg, preference)
+        self.running = True
+        threading.Thread(target=self._play, name="monitor", daemon=True).start()
+
+    def feed(self, chunk: bytes) -> None:
+        try:
+            self.chunks.put_nowait(chunk)
+        except queue.Full:
+            self._restart()  # Playback is stuck; drop it, never the capture.
+
+    def stop(self) -> None:
+        self.running = False
+        self._restart()
+        try:
+            self.chunks.put_nowait(None)  # Wake the player thread so it exits.
+        except queue.Full:
+            pass
+
+    def _restart(self) -> None:
+        process = self.process
+        if process and process.poll() is None:
+            process.kill()
+        while not self.chunks.empty():
+            try:
+                self.chunks.get_nowait()
+            except queue.Empty:
+                break
+
+    def _play(self) -> None:
+        while self.running:
+            self.device = audio_output(self.ffmpeg, self.preference)
+            if not self.device:
+                time.sleep(3)
+                continue
+            try:
+                self.process = subprocess.Popen(
+                    [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1",
+                     "-i", "pipe:0", "-f", "audiotoolbox", "-audio_device_index", str(self.device[0]), "-"],
+                    stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                time.sleep(3)
+                continue
+            try:
+                while self.running and (chunk := self.chunks.get()) is not None:
+                    self.process.stdin.write(chunk)
+                    self.process.stdin.flush()
+            except (BrokenPipeError, OSError, ValueError):
+                pass
+            if self.process.poll() is None:
+                self.process.kill()
+            self.process.wait()
+            time.sleep(0.5)
+
+
+class Segmenter:
+    """Energy-based transmission detector for airband audio, squelched or hissy.
+
+    The noise floor is the 10th-percentile level over the last 5 s, updated all the
+    time, so a feed with continuous hiss (LiveATC through BlackHole) still splits.
+    A transmission starts after 60 ms above three times the floor (keeping 300 ms
+    of pre-roll) and ends after 0.4 s below it. Less than 0.4 s between the first
+    and last loud frame is a squelch burst and is ignored; a segment longer than
+    15 s is cut so a stuck carrier cannot hold the queue.
+
+    Squelched feeds (LiveATC) go digitally silent, exact zeros, the moment a carrier
+    drops. 60 ms of that ends a transmission at once, so a reply that starts 0.1 s
+    after the previous speaker is still its own transmission.
+    """
+
+    HISTORY = 250       # frames of level history (5 s)
+    # Measured on JFK audio: gaps between speakers 0.40-0.58 s, pauses within a sentence 0.16-0.34 s.
+    END_QUIET = 20      # frames of quiet that end a transmission (0.4 s)
+    MAX_SECONDS = 15
+    SQUELCH_FRAMES = 3  # 60 ms of digital silence = the carrier dropped
 
     def __init__(self, on_start: Callable, on_audio: Callable, on_end: Callable):
         self.on_start, self.on_audio, self.on_end = on_start, on_audio, on_end
-        self.floor = 200.0
+        self.floor = MIN_LEVEL / 3
+        self.history: list[float] = []
         self.active = False
         self.loud = 0
         self.quiet = 0
@@ -82,6 +232,7 @@ class Segmenter:
         self.frames: list[bytes] = []
         self.pending = b""
         self.position = 0  # samples seen
+        self.silent = 0    # consecutive digitally silent frames
 
     @staticmethod
     def rms(frame: bytes) -> float:
@@ -95,12 +246,23 @@ class Segmenter:
             frame, self.pending = self.pending[:size], self.pending[size:]
             self._frame(frame)
 
+    def _track_floor(self, level: float) -> None:
+        self.history.append(level)
+        if len(self.history) > self.HISTORY:
+            del self.history[0]
+        if len(self.history) % 25 == 0 or len(self.history) < 25:
+            ordered = sorted(self.history)
+            self.floor = ordered[len(ordered) // 10]
+
     def _frame(self, frame: bytes) -> None:
         self.position += FRAME
+        samples = array.array("h", frame)
+        digital_silence = max(map(abs, samples), default=0) <= 1
+        self.silent = self.silent + 1 if digital_silence else 0
         level = self.rms(frame)
-        threshold = max(self.floor * 3.0, 350.0)
+        self._track_floor(level)  # On a squelched feed the floor is zero and MIN_LEVEL applies.
+        threshold = max(self.floor * 3.0, MIN_LEVEL)
         if not self.active:
-            self.floor = 0.98 * self.floor + 0.02 * min(level, threshold)
             self.preroll = (self.preroll + [frame])[-15:]
             self.loud = self.loud + 1 if level > threshold else 0
             if self.loud >= 3:
@@ -116,8 +278,8 @@ class Segmenter:
         if level > threshold:
             self.speech_to = len(self.frames)
         seconds = len(self.frames) * FRAME / RATE
-        if self.quiet >= 40 or seconds >= 30:
-            audio = b"".join(self.frames[: len(self.frames) - min(self.quiet, 30)])
+        if self.quiet >= self.END_QUIET or seconds >= self.MAX_SECONDS or self.silent >= self.SQUELCH_FRAMES:
+            audio = b"".join(self.frames[: len(self.frames) - min(self.quiet, 20)])
             voiced = (self.speech_to - self.speech_from) * FRAME / RATE
             self.active, self.loud, self.preroll, self.frames = False, 0, [], []
             self.on_end(audio if voiced >= 0.4 else None)
@@ -129,7 +291,8 @@ def phrasing_role(text: str, phraseology: str) -> str:
     Pilots usually end with their callsign ("descend and maintain 4,000, Delta 412").
     Anything else is `unknown`, which the explanation step withholds as uncertain.
     """
-    callsign = CALLSIGN if phraseology == "icao" else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN})"
+    callsign = (f"(?:{CALLSIGN}|{SPOKEN_FORM})" if phraseology == "icao"
+                else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN}|{SPOKEN_FORM})")
     return "controller" if re.match(rf"[ \t]*{callsign}(?:,|[ \t])", text) else "unknown"
 
 
@@ -145,16 +308,19 @@ class LiveFeed:
     """One upstream feed shared by every local listener."""
 
     def __init__(self, feed: dict, run_root: Path, recognize: Callable, lock: threading.Lock,
-                 ffmpeg: str | None = None):
+                 ffmpeg: str | None = None, context: Callable[[], list[str]] | None = None):
         self.config = feed
         self.id = feed["id"]
         self.run_root = run_root / self.id
         self.recognize = recognize
+        # Callsigns of aircraft near the feed right now (from ADS-B), used to prime the recognizer.
+        self.context = context
         self.inference_lock = lock
         self.ffmpeg = ffmpeg or shutil.which("ffmpeg")
         self.lock = threading.Lock()
         self.subscribers: set[queue.Queue] = set()
         self.listeners: set[queue.Queue] = set()
+        self.pcm_listeners: set[queue.Queue] = set()
         self.process: subprocess.Popen | None = None
         self.idle_since: float | None = None
         self.jobs: queue.Queue = queue.Queue(maxsize=32)
@@ -163,8 +329,29 @@ class LiveFeed:
         self.current: dict | None = None
 
     def describe(self) -> dict:
-        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
-        return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state}
+        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies", "relay")
+        capture = "device" if self.config["source"].startswith("device:") else "stream"
+        helper = "native" if getattr(self, "capture", None) else "ffmpeg"
+        player = getattr(self, "player", None)
+        monitor = player.device if player else None
+        return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
+                "capture": capture, "capture_with": helper if capture == "device" else None, "plays_on": monitor[1] if monitor else None,
+                "chatgpt": self.chatgpt_allowed()}
+
+    def chatgpt_allowed(self) -> bool:
+        """Transcript text may go to the listener's ChatGPT plan only when the feed opts in with a recorded basis."""
+        # load_feeds has already resolved the basis file and refused the feed if it was missing.
+        return self.config.get("external_processing") == "chatgpt_transcript_text" \
+            and bool(self.config.get("external_processing_basis"))
+
+    def record(self, day: str, run_id: str) -> dict | None:
+        """A saved live run record, or None."""
+        if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and re.fullmatch(r"[0-9a-f]{32}", run_id)):
+            return None
+        try:
+            return json.loads((self.run_root / day / f"{run_id}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
 
     # ---- listeners ----
     def subscribe(self) -> queue.Queue:
@@ -181,7 +368,8 @@ class LiveFeed:
         with self.lock:
             self.subscribers.discard(inbox)
             self.listeners.discard(inbox)
-            if not self.subscribers and not self.listeners:
+            self.pcm_listeners.discard(inbox)
+            if not self.subscribers and not self.listeners and not self.pcm_listeners:
                 self.idle_since = time.monotonic()
 
     def listen(self) -> queue.Queue:
@@ -191,6 +379,28 @@ class LiveFeed:
             self.listeners.add(inbox)
             self._ensure_running()
         return inbox
+
+    def listen_pcm(self) -> queue.Queue:
+        """16 kHz mono 16-bit PCM as it is decoded, for low-latency playback in the page.
+
+        The MP3 relay sits several seconds behind because browsers buffer streamed MP3; this
+        stream is played through Web Audio with a ~0.25 s buffer, so audio comes before the text.
+        """
+        inbox: queue.Queue = queue.Queue(maxsize=64)  # about 8 s
+        with self.lock:
+            self.pcm_listeners.add(inbox)
+            self._ensure_running()
+        return inbox
+
+    def _share_pcm(self, chunk: bytes) -> None:
+        with self.lock:
+            for inbox in list(self.pcm_listeners):
+                if inbox.full():
+                    try:
+                        inbox.get_nowait()  # A slow page loses its own oldest audio, never the capture.
+                    except queue.Empty:
+                        pass
+                inbox.put_nowait(chunk)
 
     def _publish(self, event: dict) -> None:
         with self.lock:
@@ -217,12 +427,23 @@ class LiveFeed:
             self.state = "error"
             return
         self.state = "starting"
+        self.capture = None
         threading.Thread(target=self._run, name=f"feed-{self.id}", daemon=True).start()
         threading.Thread(target=self._work, name=f"asr-{self.id}", daemon=True).start()
 
     def _command(self, mp3_fd: int) -> list[str]:
         source = self.config["source"]
-        command = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        command = [self.ffmpeg, "-hide_banner", "-loglevel", "error"]
+        if source.startswith("device:"):
+            if self.capture:  # Native helper writes 16 kHz mono PCM to ffmpeg's stdin.
+                command += ["-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0"]
+            else:
+                index = audio_device_index(self.ffmpeg, source.removeprefix("device:"))
+                command += ["-nostdin", "-f", "avfoundation", "-i", f":{index}"]
+            command += ["-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
+                        "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
+            return command
+        command.append("-nostdin")
         if source.startswith(("http://", "https://")):
             command += ["-user_agent", USER_AGENT, "-reconnect", "1", "-reconnect_streamed", "1",
                         "-reconnect_delay_max", "30"]
@@ -239,10 +460,19 @@ class LiveFeed:
         backoff = 5.0
         while True:
             read_fd, write_fd = os.pipe()
+            helper = None
+            self.capture = capture_helper() if self.config["source"].startswith("device:") else None
             try:
-                process = subprocess.Popen(self._command(write_fd), stdout=subprocess.PIPE,
-                                           stderr=subprocess.PIPE, pass_fds=(write_fd,))
+                if self.capture:
+                    helper = subprocess.Popen([str(self.capture), self.config["source"].removeprefix("device:"), str(RATE)],
+                                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                process = subprocess.Popen(self._command(write_fd), stdin=helper.stdout if helper else subprocess.DEVNULL,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(write_fd,))
+                if helper:
+                    helper.stdout.close()  # ffmpeg owns the read end now.
             except OSError as error:
+                if helper:
+                    helper.kill()
                 os.close(read_fd)
                 os.close(write_fd)
                 self._status("error", str(error))
@@ -253,13 +483,27 @@ class LiveFeed:
             mp3 = threading.Thread(target=self._fan_out, args=(read_fd,), daemon=True)
             mp3.start()
             segmenter = Segmenter(self._on_start, self._on_audio, self._on_end)
+            # The app plays device feeds itself on a real output; the browser tab is feeding BlackHole.
+            self.player = Monitor(self.ffmpeg, os.environ.get("ATC_MONITOR_OUTPUT")) \
+                if self.config["source"].startswith("device:") and self.config.get("monitor", True) else None
             while chunk := process.stdout.read(4096):
                 segmenter.feed(chunk)
+                self._share_pcm(chunk)
+                if self.player:
+                    self.player.feed(chunk)
                 if self._stopped_by_idle():
                     process.terminate()
                     break
             process.wait()
+            if self.player:
+                self.player.stop()
+                self.player = None
             error = process.stderr.read().decode(errors="replace").strip()[-300:]
+            if helper:
+                helper.terminate()
+                helper.wait()
+                helper_error = helper.stderr.read().decode(errors="replace").strip()
+                error = error or helper_error[-300:]
             if self._stopped_by_idle():
                 self._status("stopped")
                 self.jobs.put(None)
@@ -313,7 +557,7 @@ class LiveFeed:
                     with tempfile.TemporaryDirectory() as temp:
                         path = Path(temp) / "partial.wav"
                         write_wav(path, pcm)
-                        text = self.recognize(path)["text"]
+                        text = self.recognize(path, *self._prompt())["text"]
                     self._publish({"type": "partial", "feed": self.id, "sequence": sequence,
                                    "heard_s": round(len(pcm) / 2 / RATE, 2), "text": text})
                 except (OSError, RuntimeError, ValueError):
@@ -340,18 +584,44 @@ class LiveFeed:
         write_wav(audio, pcm)
         with self.inference_lock:
             began = time.perf_counter()
-            raw = self.recognize(audio)
+            prompt = self._prompt()
+            # Hard stop for loops: ATC speech runs about 6 tokens a second, so a clip may not produce
+            # more than 10 a second (plus a margin). A loop is cut instead of filling 224 tokens.
+            decoding = {**LIVE_DECODING, "sample_len": min(224, int(10 * len(pcm) / 2 / RATE) + 16)}
+            raw = self.recognize(audio, prompt[0] if prompt else None, decoding)
             asr_seconds = round(time.perf_counter() - began, 3)
-        role = phrasing_role(raw["text"], self.config["phraseology"])
         began = time.perf_counter()
-        analysis = explain(raw["text"], role, raw.get("segments", []), self.config["phraseology"])
+        text = raw["text"]
+        phraseology = self.config["phraseology"]
+        speaker_turns = []
+        for start, end in turns(text, phraseology):
+            piece = text[start:end].strip()
+            lead = start + (len(text[start:end]) - len(text[start:end].lstrip()))
+            heading = self._match_nearby(self._from_context(piece, direction(understand(piece, "unknown", phraseology))))
+            role = heading["speaker"]
+            reading = combine(explain(piece, role, [], phraseology), understand(piece, role, phraseology), role)
+            speaker_turns.append({
+                "span": [lead, lead + len(piece)], "text": piece, "readable": readable(piece, reading["understanding"]),
+                "direction": heading, "status": reading["status"], "explanation": reading["explanation"],
+                "reason": reading["reason"], "understanding": reading["understanding"],
+            })
+        # The whole clip keeps its single-transmission reading for compatibility; turns are what the page shows.
+        first = speaker_turns[0]
+        role = first["direction"]["speaker"] if len(speaker_turns) == 1 else "unknown"
+        analysis = explain(text, role, raw.get("segments", []), phraseology)
+        analysis = combine(analysis, understand(text, role, phraseology), role)
+        analysis["direction"] = first["direction"] if len(speaker_turns) == 1 else \
+            {**first["direction"], "speaker": "unknown"}
+        analysis["turns"] = speaker_turns
         result = {
             "pipeline_revision": "live-demo-v1", "run_id": run_id, "created_at": started.isoformat(),
             "output_origin": self.config["kind"], "feed": {k: self.config.get(k) for k in ("id", "name", "airport", "credit")},
             "audio_sha256": sha256_file(audio), "duration_s": round(len(pcm) / 2 / RATE, 2),
             "speaker_role": role, "role_source": "phrasing_rule_unverified",
-            "transcript_raw": raw["text"], "model": DEMO_MODEL, "model_revision": DEMO_REVISION,
-            "decoding": DECODING,
+            "transcript_raw": raw["text"], "model": getattr(self.recognize, "model", DEMO_MODEL),
+            "model_revision": getattr(self.recognize, "revision", DEMO_REVISION),
+            "decoding": {**decoding, "temperature": list(decoding["temperature"]),
+                         "initial_prompt": prompt[0] if prompt else None},
             "timings_s": {"transcription": asr_seconds, "explanation": round(time.perf_counter() - began, 3)},
             **analysis,
         }
@@ -361,6 +631,61 @@ class LiveFeed:
         record.chmod(0o600)
         audio.chmod(0o600)
         return result
+
+    def _prompt(self) -> tuple:
+        """Whisper context for feeds that opt in: fixed station and runway names only.
+
+        Nearby callsigns are deliberately not included: on JFK audio Whisper recombined
+        them into callsigns nobody said. They are matched after transcription instead.
+        """
+        return (self.config["prompt"],) if self.config.get("prompt") else ()
+
+    SHORT_CALLSIGN_OPEN = re.compile(r"^\W*(?:(?:kennedy |new york )?(?:tower|ground|approach|departure)\W+)?(\d{1,4})(?: (?:heavy|super))?(?=\s*,)", re.I)
+    # At the end only after a comma ("..., 24 heavy."), so "runway 22 left" or "level 700." never count.
+    SHORT_CALLSIGN_CLOSE = re.compile(r",\s*(\d{1,4})(?: (?:heavy|super))?\W*$", re.I)
+    CONTEXT_S = 300
+
+    def _from_context(self, piece: str, heading: dict) -> dict:
+        """Resolve a shortened callsign ("24 heavy", "1536") against one heard in full recently.
+
+        Pilots and controllers drop the airline after first contact. When exactly one full callsign
+        with the same number was heard on this feed in the last 5 minutes, the turn is attributed to
+        it and marked from_context. Otherwise nothing is filled in. The transcript is not changed.
+        """
+        now = time.monotonic()
+        recent = getattr(self, "recent_callsigns", {})
+        self.recent_callsigns = {k: v for k, v in recent.items() if now - v["at"] < self.CONTEXT_S}
+        if heading.get("aircraft"):
+            number = re.sub(r"\D", "", heading["aircraft"])
+            if number:
+                self.recent_callsigns[heading["aircraft"]] = {"number": number, "written": heading["aircraft_written"], "at": now}
+            return {**heading, "from_context": False}
+        opened = self.SHORT_CALLSIGN_OPEN.match(piece)
+        closed = None if opened else self.SHORT_CALLSIGN_CLOSE.search(piece)
+        found = opened or closed
+        if not found:
+            return {**heading, "from_context": False}
+        matches = [(designator, v) for designator, v in self.recent_callsigns.items() if v["number"] == found[1]]
+        if len(matches) != 1:
+            return {**heading, "from_context": False}
+        designator, seen = matches[0]
+        station_first = bool(re.match(r"^\W*(?:kennedy |new york )?(?:tower|ground|approach|departure)\b", piece, re.I))
+        speaker = "pilot" if station_first or closed else "controller"
+        return {**heading, "speaker": speaker, "aircraft": designator, "aircraft_written": seen["written"],
+                "from_context": True}
+
+    def _match_nearby(self, heading: dict) -> dict:
+        """Compare the heard callsign with aircraft OpenSky reports near the feed. Never replaces it."""
+        heard = heading.get("aircraft")
+        nearby = sorted({c.strip().upper() for c in (self.context() if self.context else []) if c and c.strip()})
+        if not heard or not nearby:
+            return {**heading, "on_map": None, "possible": []}
+        if heard in nearby:
+            return {**heading, "on_map": heard, "possible": []}
+        airline, number = heard[:3], heard[3:]
+        possible = [c for c in nearby if c[:3] == airline and len(c) == len(heard)
+                    and sum(a != b for a, b in zip(c[3:], number)) == 1]
+        return {**heading, "on_map": None, "possible": possible[:3]}
 
     def clip(self, day: str, run_id: str) -> Path | None:
         if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and re.fullmatch(r"[0-9a-f]{32}", run_id)):

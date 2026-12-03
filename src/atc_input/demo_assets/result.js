@@ -34,8 +34,9 @@ export function fillState(node, status) {
  * validated callsign exactly is tagged; otherwise the sentence is returned unchanged.
  */
 export function explanationNodes(result, makeToken) {
-  const match = /^(The controller tells )(.+?)( to )(.+)(\.)$/.exec(result.explanation || "");
-  if (result.status !== "explained" || !match || match[2] !== result.callsign?.raw || result.commands.length !== 1) {
+  const match = /^(The controller (?:confirms radar contact and )?tells )(.+?)( to )(.+)(\.)$/.exec(result.explanation || "");
+  const shown = result.callsign?.written ?? result.callsign?.raw;
+  if (result.status !== "explained" || !match || match[2] !== shown || result.commands.length !== 1) {
     return [document.createTextNode(result.explanation ?? result.reason)];
   }
   const callsign = makeToken("callsign", "token callsign");

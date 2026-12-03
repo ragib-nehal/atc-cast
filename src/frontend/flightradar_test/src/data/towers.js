@@ -3,6 +3,12 @@ export function towerName(tower) {
   return tower.name.replace(/[A-Z]+/g, (word) => abbreviations[word] ?? word[0] + word.slice(1).toLowerCase());
 }
 
+/** FAA city names arrive in capitals; show them in title case and keep the state code. */
+export function towerPlace(tower) {
+  const city = tower.city ? tower.city.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase()) : '';
+  return [city, tower.state].filter(Boolean).join(', ');
+}
+
 export function findTowers(towers, query) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = towers.filter((tower) => {
