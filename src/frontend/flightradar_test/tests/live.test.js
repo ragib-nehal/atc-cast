@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   MAX_ESTIMATE_S, distanceKm, estimatePosition, foldRepeats, greatCircle, linkedTransmissions, routeCheck, verticalLabel,
 } from '../src/live/flight.js';
+import { pcmToFloat } from '../src/live/pcmPlayer.js';
 
 const eastbound = { latitude: 50, longitude: 14, time_position: 1000, velocity_ms: 200, true_track_deg: 90, on_ground: false };
 
@@ -52,4 +53,9 @@ test('recognizer loops are folded for display only', () => {
   assert.ok(folded);
   assert.equal(text, 'Kennedy Tower, runway 22 left, 32 right [repeated 40 times], 32');
   assert.deepEqual(foldRepeats('Delta 231, cross 22 right, cross 22 right.'), { text: 'Delta 231, cross 22 right, cross 22 right.', folded: false });
+});
+
+test('live PCM bytes become float samples, little-endian', () => {
+  const samples = pcmToFloat(new Uint8Array([0x00, 0x40, 0x00, 0xc0, 0xff, 0x7f, 0x01]));
+  assert.deepEqual(Array.from(samples), [0.5, -0.5, 32767 / 32768]);
 });

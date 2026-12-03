@@ -1,16 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import snapshot from '../data/towers.json';
-import { explanationParts } from '../recordings/evidence.js';
-import { modelName } from '../recordings/RecordingResult.jsx';
-import { ChatGPTReading } from '../recordings/ChatGPTReading.jsx';
+import { Exchange, isFragment } from './Exchange.jsx';
+import { playPcm } from './pcmPlayer.js';
 import { LiveMap } from './LiveMap.jsx';
 import {
-  clock, distanceKm, feet, foldRepeats, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraft, verticalLabel,
+  clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
 import './live.css';
 
-const LABELS = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Transcribing', connecting: 'Connecting' };
 const ROLE_RULE = 'Who is speaking comes from where the callsign sits: controllers open with it, pilots end with it or call the station first. This rule is not verified.';
 
@@ -20,68 +18,6 @@ function feedNote(feed) {
   if (feed.kind === 'live') return `Live audio from ${feed.credit}, used with permission. Transmissions are detected and transcribed on this computer. ${ROLE_RULE}`;
   if (feed.kind === 'standin') return `Stand-in feed. Approved recordings stream in real time through the live engine. This is not a radio feed. ${ROLE_RULE}`;
   return 'Simulated live. Approved recordings play on a timeline and are transcribed on this computer as they play. This is not a radio feed.';
-}
-
-/** Explanation sentence with the callsign and value set in print, without interactive evidence. */
-function Statement({ result }) {
-  const parts = explanationParts(result);
-  if (result.status !== 'explained') return <p className="strip-statement">{result.reason}</p>;
-  if (!parts) return <p className="strip-statement">{result.explanation}</p>;
-  return (
-    <p className="strip-statement">
-      {parts[0]}<span className="strip-code">{parts[1]}</span>{parts[2]}{parts[3]}{parts[4]}
-    </p>
-  );
-}
-
-const KIND_SHORT = {
-  callsign: null, facility: null, greeting: null, farewell: null, thanks: null,
-};
-
-function Direction({ result }) {
-  const d = result.direction;
-  if (!d || !d.aircraft_written) return null;
-  const station = d.station || 'the controller';
-  const text = d.speaker === 'controller' ? `Controller to ${d.aircraft_written}`
-    : d.speaker === 'pilot' ? `${d.aircraft_written} to ${station}`
-    : `Mentions ${d.aircraft_written}; speaker unclear`;
-  const possible = d.possible?.length ? ` · Not on the map; possibly ${d.possible.join(' or ')}` : '';
-  return <p className="strip-direction">{text}<span className="strip-possible">{possible}</span></p>;
-}
-
-/** A transmission as a flight progress strip: time and source on the left, what was said on the right. */
-function TransmissionStrip({ entry, onReplay, onLocate, chatgpt }) {
-  const { result } = entry;
-  const parts = (result.understanding?.clauses || []).filter((c) => KIND_SHORT[c.kind] !== null);
-  const unmatched = result.understanding?.unmatched || [];
-  const shown = foldRepeats(result.transcript_raw.trim());
-  return (
-    <li className={`strip ${result.status}`}>
-      <div className="strip-meta">
-        <time className="strip-time" dateTime={entry.at.toISOString()}>{entry.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })}</time>
-        <span className={`strip-state ${result.status}`}>{LABELS[result.status]}</span>
-        {onReplay && <button type="button" className="strip-replay" onClick={onReplay}>Replay</button>}
-        {onLocate && <button type="button" className="strip-replay" onClick={onLocate}>Show on map</button>}
-      </div>
-      <div className="strip-body">
-        <Direction result={result} />
-        <Statement result={result} />
-        {result.status !== 'explained' && parts.length > 0 && (
-          <ul className="strip-parts">
-            {parts.map((c) => <li key={c.span.join('-')} className={c.flag ? 'flagged' : undefined}>{c.line}</li>)}
-            {unmatched.length > 0 && <li className="unmatched">Not understood: {unmatched.map((u) => `\u201c${foldRepeats(u.words).text}\u201d`).join(', ')}</li>}
-          </ul>
-        )}
-        <p className="strip-transcript">{shown.text || 'No speech was transcribed.'}</p>
-        {shown.folded && <p className="strip-source">Repeated words were folded here; they are likely a recognition loop, not speech. The saved transcript is unchanged.</p>}
-        <p className="strip-source">{entry.source}{modelName(result) ? `. ${modelName(result)}` : ''}</p>
-        {chatgpt && result.transcript_raw.trim() && (
-          <ChatGPTReading result={result} compact
-            endpoint={`/api/live/feeds/${encodeURIComponent(result.feed.id)}/interpret?day=${result.created_at.slice(0, 10)}&run=${result.run_id}`} />
-        )}
-      </div>
-    </li>
-  );
 }
 
 function AltitudeProfile({ path }) {
@@ -161,7 +97,7 @@ function FlightCard({ aircraft, flight, loading, log, gone, onClose, closeRef })
       </dl>
       <h3 className="flight-sub">Live ATC for this flight</h3>
       {linked.length ? (
-        <ul className="strips">{linked.map((entry) => <TransmissionStrip key={entry.result.run_id} entry={entry} />)}</ul>
+        <ul className="exchanges">{linked.map((entry) => <Exchange key={entry.result.run_id} entry={entry} />)}</ul>
       ) : (
         <p className="muted">Nothing linked. A transmission appears here only when it was heard on a live feed and its explained callsign exactly matches this aircraft. Recordings and stand-in feeds are never linked to aircraft flying now.</p>
       )}
@@ -181,9 +117,13 @@ export default function Live() {
   const [flights, setFlights] = useState({});
   const [loadingFlight, setLoadingFlight] = useState(false);
   const [talking, setTalking] = useState({});
+  const [showFragments, setShowFragments] = useState(false);
+  const fragments = log.filter((entry) => isFragment(entry.result)).length;
+  const shownLog = showFragments ? log : log.filter((entry) => !isFragment(entry.result));
   const audio = useRef(null);
   const replay = useRef(null);
   const source = useRef(null);
+  const pcm = useRef(null);
   const current = useRef(null);
   const closeRef = useRef(null);
   const feed = feeds?.find((item) => item.id === feedId);
@@ -262,6 +202,8 @@ export default function Live() {
     source.current?.close();
     source.current = null;
     current.current = null;
+    pcm.current?.();
+    pcm.current = null;
     audio.current?.pause();
     audio.current?.removeAttribute('src');
     setListening(false);
@@ -278,8 +220,9 @@ export default function Live() {
     // A device feed captures audio already playing on this Mac (the LiveATC tab via BlackHole);
     // playing it again here would echo back into the capture.
     if (feed.kind !== 'simulated' && feed.capture !== 'device') {
-      player.src = `/api/live/feeds/${encodeURIComponent(feed.id)}/audio`;
-      player.play().catch(() => setNow({ label: 'Your browser blocked playback. Press Stop listening, then Listen live.' }));
+      // Raw PCM through Web Audio: about 0.25 s behind the radio, so the audio comes before the text.
+      pcm.current = playPcm(`/api/live/feeds/${encodeURIComponent(feed.id)}/pcm`,
+        { onError: () => setNow({ label: 'Live audio could not be played. Press Stop listening, then Listen live.' }) });
     }
     const events = new EventSource(`/api/live/events?feed=${encodeURIComponent(feed.id)}`);
     source.current = events;
@@ -326,8 +269,8 @@ export default function Live() {
       const entry = { ...data, at: new Date(), source: sourceName(data) };
       setLog((all) => [entry, ...all].slice(0, 30));
       // A live transmission that names an aircraft on the map makes that aircraft pulse.
-      const named = data.origin === 'live' ? transmissionAircraft(data.result) : null;
-      if (named) setTalking((all) => ({ ...all, [named]: Date.now() + 15000 }));
+      const named = data.origin === 'live' ? transmissionAircraftList(data.result) : [];
+      if (named.length) setTalking((all) => ({ ...all, ...Object.fromEntries(named.map((n) => [n, Date.now() + 15000])) }));
       if (current.current?.sequence === data.sequence) {
         current.current = null;
         setAir('quiet');
@@ -394,19 +337,28 @@ export default function Live() {
           <audio ref={replay} preload="none" />
         </section>
         <section className="log" aria-labelledby="log-title">
-          <h2 id="log-title">Transmissions heard</h2>
+          <h2 id="log-title">Conversation</h2>
           {log.length === 0 ? <p className="muted">Nothing heard yet in this session.</p> : (
-            <ul className="strips">
-              {log.map((entry) => {
-                const url = clipUrl(entry);
-                const named = entry.origin === 'live' ? transmissionAircraft(entry.result) : null;
-                const plane = named && aircraft.find((a) => normalizeCallsign(a.callsign) === named);
-                return <TransmissionStrip key={entry.result.run_id} entry={entry}
-                  onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
-                  onLocate={plane ? () => selectAircraft(plane.icao24) : null}
-                  chatgpt={entry.origin === 'live' && feed?.chatgpt} />;
-              })}
-            </ul>
+            <>
+              <ul className="exchanges">
+                {shownLog.map((entry) => {
+                  const url = clipUrl(entry);
+                  const locate = (designator) => {
+                    if (entry.origin !== 'live' || !designator) return null;
+                    const plane = aircraft.find((a) => normalizeCallsign(a.callsign) === normalizeCallsign(designator));
+                    return plane ? () => selectAircraft(plane.icao24) : null;
+                  };
+                  return <Exchange key={entry.result.run_id} entry={entry} locate={locate}
+                    onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
+                    chatgpt={entry.origin === 'live' && feed?.chatgpt} />;
+                })}
+              </ul>
+              {fragments > 0 && (
+                <button type="button" className="fragments-toggle" onClick={() => setShowFragments((v) => !v)}>
+                  {showFragments ? 'Hide short fragments' : `Show ${fragments} short fragment${fragments > 1 ? 's' : ''} (a word or two)`}
+                </button>
+              )}
+            </>
           )}
         </section>
       </div>

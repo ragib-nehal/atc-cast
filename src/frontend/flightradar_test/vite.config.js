@@ -7,7 +7,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const target = `http://127.0.0.1:${port}`;
 const proxy = {
   // Recordings, model info, and the Live tab's aircraft, flights, feeds, events, and audio.
-  '^/(?:auth/chatgpt/start|api/(?:chatgpt/(?:status|models|model|signout)|clips/[A-Za-z0-9_-]+/interpret|clips(?:/[A-Za-z0-9_-]+/process)?|model|aircraft|flight/[0-9a-f]{6}|live/(?:feeds(?:/[a-z0-9_-]+/(?:audio|interpret))?|events|clips/[a-z0-9_-]+/\\d{4}-\\d{2}-\\d{2}/[0-9a-f]{32}\\.wav))|audio/[A-Za-z0-9_-]+)(?:\\?|$)': {
+  '^/(?:auth/chatgpt/start|api/(?:chatgpt/(?:status|models|model|signout)|clips/[A-Za-z0-9_-]+/interpret|clips(?:/[A-Za-z0-9_-]+/process)?|model|aircraft|flight/[0-9a-f]{6}|live/(?:feeds(?:/[a-z0-9_-]+/(?:audio|pcm|interpret))?|events|clips/[a-z0-9_-]+/\\d{4}-\\d{2}-\\d{2}/[0-9a-f]{32}\\.wav))|audio/[A-Za-z0-9_-]+)(?:\\?|$)': {
     target,
     changeOrigin: true,
     configure(server) {

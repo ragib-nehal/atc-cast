@@ -57,7 +57,15 @@ export function normalizeCallsign(value) {
 export function linkedTransmissions(log, aircraft) {
   const key = normalizeCallsign(aircraft?.callsign);
   if (!key) return [];
-  return log.filter((entry) => entry.origin === 'live' && transmissionAircraft(entry.result) === key);
+  return log.filter((entry) => entry.origin === 'live' && transmissionAircraftList(entry.result).includes(key));
+}
+
+/** Every aircraft identified in a result's speaker turns (or its single reading). */
+export function transmissionAircraftList(result) {
+  const fromTurns = (result?.turns || []).map((t) => normalizeCallsign(t.direction?.aircraft)).filter(Boolean);
+  if (fromTurns.length) return [...new Set(fromTurns)];
+  const one = transmissionAircraft(result);
+  return one ? [one] : [];
 }
 
 /** The aircraft a transmission names: the identified callsign's designator, never a guess. */

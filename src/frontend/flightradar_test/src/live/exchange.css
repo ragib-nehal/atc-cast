@@ -1,0 +1,53 @@
+/* Live conversation: one row per received clip, one block per speaker turn.
+   Tower turns sit on the left with the signal colour; aircraft turns are indented with ink;
+   unclear turns are grey. The spoken text is the largest thing on the row. */
+.exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.exchange { display: grid; grid-template-columns: 5.5rem 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.exchange:first-child { border-top: 0; }
+.exchange-meta { display: grid; align-content: start; gap: 6px; font: 700 .8125rem var(--mono); color: var(--ink-2); }
+.exchange-replay { justify-self: start; min-height: 32px; padding: 0 10px; border: 1px solid var(--coast); border-radius: 999px; background: var(--surface); font: 650 .8125rem var(--sans); color: var(--ink); }
+.exchange-replay:hover { background: var(--page); }
+.exchange-turns { display: grid; gap: 10px; min-width: 0; }
+.turn { padding: 8px 12px 10px; border-left: 4px solid var(--coast); border-radius: 0 10px 10px 0; background: var(--page); }
+.turn.controller { border-left-color: var(--signal); background: var(--signal-wash); }
+.turn.pilot { margin-left: clamp(0px, 4vw, 40px); border-left-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.turn-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.turn-who { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: .875rem; font-weight: 700; }
+.who-badge { color: var(--ink); }
+.turn.controller .who-badge { color: var(--signal-ink); }
+.who-arrow { color: var(--ink-2); font-weight: 400; }
+.who-plane { font-family: var(--mono); }
+.turn.controller .who-plane, .turn.pilot .turn-who .who-badge { font-family: var(--mono); }
+.turn.pilot .who-plane { font-family: var(--sans); }
+.turn.unclear .who-badge, .turn.unknown .who-badge { color: var(--ink-2); font-weight: 650; }
+.who-note { color: var(--ink-2); font-weight: 400; }
+.turn-locate { min-height: 30px; padding: 0 10px; border: 1px solid var(--signal-line); border-radius: 999px; background: var(--surface); color: var(--signal-ink); font: 650 .8125rem var(--sans); }
+.turn-text { margin: 4px 0 0; font-size: 1.125rem; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+.turn-meaning { margin: 4px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--explained); }
+.turn-meaning.partial { color: var(--ink-2); }
+.turn-meaning .flagged { color: var(--uncertain); font-weight: 700; }
+.turn-note { margin: 4px 0 0; font-size: .8125rem; color: var(--ink-2); }
+.exchange-details { font-size: .8125rem; color: var(--ink-2); }
+.exchange-details summary { cursor: pointer; width: max-content; font-weight: 650; }
+.exchange-details p { margin: 6px 0 0; line-height: 1.45; }
+.detail-label { font-weight: 700; color: var(--ink); margin-right: 4px; }
+.detail-note { font-style: italic; }
+.exchange-details .strip-replay { margin-top: 8px; }
+.fragments-toggle { margin-top: 8px; border: 0; background: none; padding: 0; color: var(--ink-2); font: 650 .8125rem var(--sans); text-decoration: underline; cursor: pointer; }
+@media (max-width: 560px) {
+  .exchange { grid-template-columns: 1fr; gap: 6px; }
+  .exchange-meta { grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; }
+}
+
+/* Inside a tower's details panel: narrow, so time sits above the turns. */
+.tower-live { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.tower-live h3 { margin: 0; font-size: 1rem; }
+.tower-live-note { margin: 0; font-size: .8125rem; color: var(--ink-2); line-height: 1.45; }
+.tower-live-button { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px 0 14px;
+  border: 0; border-radius: 999px; color: #fff; background: var(--signal); font: 700 .9375rem var(--sans); cursor: pointer; }
+.tower-live-button:hover { background: var(--signal-ink); }
+.tower-live-status { margin: 0; font-size: .875rem; color: var(--ink-2); }
+.tower-live-partial { margin: 0; font-size: 1rem; color: var(--ink); font-style: italic; }
+.tower-live .exchange { grid-template-columns: 1fr; gap: 6px; }
+.tower-live .exchange-meta { grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; }
+.tower-live .turn.pilot { margin-left: 16px; }
