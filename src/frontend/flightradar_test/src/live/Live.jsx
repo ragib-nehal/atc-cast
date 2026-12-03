@@ -12,10 +12,11 @@ import './live.css';
 
 const LABELS = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Transcribing', connecting: 'Connecting' };
-const ROLE_RULE = 'The speaker counts as the controller only when a transmission opens with a callsign. This rule is not verified.';
+const ROLE_RULE = 'Who is speaking comes from where the callsign sits: controllers open with it, pilots end with it or call the station first. This rule is not verified.';
 
 function feedNote(feed) {
   if (feed.kind === 'live' && feed.capture === 'device') return `Live audio from ${feed.credit}, captured from your LiveATC tab through BlackHole${feed.plays_on ? ` and played by the app on ${feed.plays_on}` : ''}. Keep the LiveATC tab playing with the Mac's output set to BlackHole. ${ROLE_RULE}`;
+  if (feed.kind === 'live' && feed.relay) return `Live audio from ${feed.credit}, played by a browser on ${feed.relay} and streamed to this app over your local network. It plays here in this page and is transcribed on this computer. ${ROLE_RULE}`;
   if (feed.kind === 'live') return `Live audio from ${feed.credit}, used with permission. Transmissions are detected and transcribed on this computer. ${ROLE_RULE}`;
   if (feed.kind === 'standin') return `Stand-in feed. Approved recordings stream in real time through the live engine. This is not a radio feed. ${ROLE_RULE}`;
   return 'Simulated live. Approved recordings play on a timeline and are transcribed on this computer as they play. This is not a radio feed.';

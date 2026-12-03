@@ -170,3 +170,30 @@ including the raw model output, clip and manifest hashes, evidence spans, and
 status. The browser receives the [result contract](../data/schemas/demo_result.schema.json)
 without the additional raw recognizer diagnostics from the stored record.
 This is a qualitative educational prototype using recorded clips.
+
+## Raspberry Pi relay (preferred for NYC)
+
+A Raspberry Pi on the same network plays the feed instead of the Mac, so the
+Mac's audio stays free (Zoom, headphones) and nothing depends on BlackHole.
+
+```
+Pi: Chromium plays LiveATC -> PipeWire virtual speaker "atc_feed" -> atc_relay.py
+                                                           | 16 kHz mono WAV, LAN only, token
+Mac: ATCCast feed "nyc-pi" (an ordinary stream feed) -> transcribe, explain, map
+```
+
+Files in [`tools/pi_relay/`](../tools/pi_relay/): `atc-feed.conf` (the virtual
+speaker, made the Pi's default output), `atc_relay.py` (standard library; one
+recording shared by all listeners, started by the first and stopped 60 s after
+the last), and `atc-relay.service` (systemd user service, restarts itself).
+The relay requires a token kept in `~/.config/atc-relay/token` on the Pi (0600);
+the private `live_feeds.json` holds the URL with it, and the app never sends a
+feed's source to the browser.
+
+Measured on a tone: 19.5 s of audio over 20.2 s of wall time (startup only),
+no dropouts. To start listening, open the Pi's desktop (Screen Sharing to
+`vnc://<pi address>`), press play on the LiveATC JFK feed in Chromium, then
+choose "New York (LiveATC, via the Raspberry Pi)" in ATCCast. If LiveATC asks
+for a human check, a person answers it; nothing automates or bypasses it.
+There is still one ordinary listener connection to LiveATC, and the audio
+travels only between the team's own devices.

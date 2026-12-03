@@ -1,0 +1,13 @@
+# systemd user service: install as ~/.config/systemd/user/atc-relay.service
+[Unit]
+Description=Serve the ATC feed the browser plays to ATCCast on the local network
+After=pipewire-pulse.service
+Wants=pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/python3 %h/atc-relay/atc_relay.py --port 8790
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

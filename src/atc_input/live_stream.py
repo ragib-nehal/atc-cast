@@ -319,7 +319,7 @@ class LiveFeed:
         self.current: dict | None = None
 
     def describe(self) -> dict:
-        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
+        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies", "relay")
         capture = "device" if self.config["source"].startswith("device:") else "stream"
         helper = "native" if getattr(self, "capture", None) else "ffmpeg"
         player = getattr(self, "player", None)
