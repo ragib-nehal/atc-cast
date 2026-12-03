@@ -21,7 +21,7 @@ FACILITY_TYPES = {"radar", "control", "approach", "tower", "ground", "informatio
                   "departure", "center", "centre", "apron", "radio", "arrival"}
 STATIONS = {"praha", "prague", "ruzyne", "bratislava", "wien", "vienna", "rhein", "munich", "muenchen", "warsaw",
             "warszawa", "budapest", "zagreb", "brno", "ostrava", "karlovy", "langen", "maastricht"}
-RUNWAY_SIDES = {"left": "L", "right": "R", "center": "C", "centre": "C"}
+RUNWAY_SIDES = {"left": "L", "right": "R", "center": "C", "centre": "C", "l": "L", "r": "R", "c": "C"}
 GREETINGS = [("good", "morning"), ("good", "afternoon"), ("good", "evening"), ("good", "day"), ("good", "night"),
              ("hello",), ("hi",), ("ahoj",), ("dobry", "den"), ("servus",), ("gruss", "gott")]
 FAREWELLS = [("good", "bye"), ("good", "by"), ("goodbye",), ("bye",), ("bye", "bye"), ("ciao",), ("nashledanou",),
@@ -135,7 +135,7 @@ class Parser:
         j = i
         while j < len(self.units) and self.units[j].text in PHONETIC and j - i < 5:
             j += 1
-        if j - i < 2:
+        if j - i < 3 or i != 0:  # Taxiways ("kilo echo") are short; registrations open a call.
             return None
         letters = "".join(self.units[k].text[0].upper() for k in range(i, j))
         text = self.raw[self.units[i].start:self.units[j - 1].end]
@@ -542,7 +542,7 @@ class Parser:
                 continue
             nxt = next((j for step in order if (j := step(i))), None)
             if nxt is None and self.callsign is None:
-                nxt = self.callsign_at(i) or self.registration_at(i)
+                nxt = self.callsign_at(i)
             if nxt is None and (j := self.facility(i)):
                 nxt = j
             if nxt is None:

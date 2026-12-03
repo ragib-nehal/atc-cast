@@ -50,8 +50,15 @@ def main() -> None:
         feeds = []
         if feeds_path.is_file():
             run_root = demo.run_dir.parent / "live"
-            feeds = [LiveFeed(feed, run_root, demo.recognize, demo.inference_lock)
-                     for feed in load_feeds(demo.root, feeds_path)]
+            feeds = []
+            for feed in load_feeds(demo.root, feeds_path):
+                # A feed may name its recognizer, e.g. the untuned model for US English feeds.
+                try:
+                    recognize = demo.recognizer(feed.get("model"))
+                except KeyError:
+                    print(f"Feed {feed['id']}: model {feed['model']!r} is not loaded; using {args.model}", flush=True)
+                    recognize = demo.recognize
+                feeds.append(LiveFeed(feed, run_root, recognize, demo.inference_lock))
         aircraft = {}
         if args.opensky:
             regions = {row["context"].split(";")[0].strip() for row in demo.clips.values()}

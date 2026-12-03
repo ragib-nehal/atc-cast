@@ -103,3 +103,8 @@ class ExplanationTests(unittest.TestCase):
                 result = explain(text, "controller", SPEECH)
                 self.assertNotEqual(result["status"], "explained")
                 self.assertIsNone(result["explanation"])
+
+    def test_whisper_repetition_loops_are_not_explained(self):
+        looping = [{"avg_logprob": -0.2, "no_speech_prob": 0.01, "compression_ratio": 6.3}]
+        result = explain("CSA 827 descend to flight level 120.", "controller", looping)
+        self.assertEqual(result["reason_code"], "asr_signal")

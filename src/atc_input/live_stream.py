@@ -80,18 +80,24 @@ def audio_device_index(ffmpeg: str, name: str) -> int:
 
 
 class Segmenter:
-    """Energy-based transmission detector for squelched airband audio.
+    """Energy-based transmission detector for airband audio, squelched or hissy.
 
-    The noise floor adapts while the channel is quiet. A transmission starts
-    after 60 ms above the threshold (keeping 300 ms of pre-roll) and ends after
-    0.8 s below it. Less than 0.4 s between the first and last loud frame is
-    treated as a squelch burst and ignored; anything longer than
-    30 s is cut so a stuck carrier cannot hold the queue.
+    The noise floor is the 10th-percentile level over the last 5 s, updated all the
+    time, so a feed with continuous hiss (LiveATC through BlackHole) still splits.
+    A transmission starts after 60 ms above three times the floor (keeping 300 ms
+    of pre-roll) and ends after 0.6 s below it. Less than 0.4 s between the first
+    and last loud frame is a squelch burst and is ignored; a segment longer than
+    15 s is cut so a stuck carrier cannot hold the queue.
     """
+
+    HISTORY = 250       # frames of level history (5 s)
+    END_QUIET = 30      # frames of quiet that end a transmission (0.6 s)
+    MAX_SECONDS = 15
 
     def __init__(self, on_start: Callable, on_audio: Callable, on_end: Callable):
         self.on_start, self.on_audio, self.on_end = on_start, on_audio, on_end
-        self.floor = 200.0
+        self.floor = MIN_LEVEL / 3
+        self.history: list[float] = []
         self.active = False
         self.loud = 0
         self.quiet = 0
@@ -112,12 +118,20 @@ class Segmenter:
             frame, self.pending = self.pending[:size], self.pending[size:]
             self._frame(frame)
 
+    def _track_floor(self, level: float) -> None:
+        self.history.append(level)
+        if len(self.history) > self.HISTORY:
+            del self.history[0]
+        if len(self.history) % 25 == 0 or len(self.history) < 25:
+            ordered = sorted(self.history)
+            self.floor = ordered[len(ordered) // 10]
+
     def _frame(self, frame: bytes) -> None:
         self.position += FRAME
         level = self.rms(frame)
+        self._track_floor(level)
         threshold = max(self.floor * 3.0, MIN_LEVEL)
         if not self.active:
-            self.floor = 0.98 * self.floor + 0.02 * min(level, threshold)
             self.preroll = (self.preroll + [frame])[-15:]
             self.loud = self.loud + 1 if level > threshold else 0
             if self.loud >= 3:
@@ -133,8 +147,8 @@ class Segmenter:
         if level > threshold:
             self.speech_to = len(self.frames)
         seconds = len(self.frames) * FRAME / RATE
-        if self.quiet >= 40 or seconds >= 30:
-            audio = b"".join(self.frames[: len(self.frames) - min(self.quiet, 30)])
+        if self.quiet >= self.END_QUIET or seconds >= self.MAX_SECONDS:
+            audio = b"".join(self.frames[: len(self.frames) - min(self.quiet, 20)])
             voiced = (self.speech_to - self.speech_from) * FRAME / RATE
             self.active, self.loud, self.preroll, self.frames = False, 0, [], []
             self.on_end(audio if voiced >= 0.4 else None)

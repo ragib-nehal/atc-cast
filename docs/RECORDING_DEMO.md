@@ -101,6 +101,11 @@ for LiveATC NYC while server access is pending:
 3. In ATCCast **Live**, choose "New York (LiveATC, played on this Mac)" and press
    **Listen live**.
 
+A feed may set `"model"` to a loaded recognizer. The NYC feed uses `base-4bit`:
+on real JFK audio the untuned model gave correct US callsigns and plain English,
+while the UWB-tuned model, trained only on Czech airspace, invented words. Load
+it with `ATC_DEMO_COMPARE_MODEL=base-4bit`.
+
 There is one ordinary connection to LiveATC, and nothing is relayed beyond this
 Mac. LiveATC's November 27 permission covers transcription and local processing.
 The device is found by name each time, and its level is raised by about 12 dB,

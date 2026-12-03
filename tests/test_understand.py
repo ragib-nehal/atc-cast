@@ -55,3 +55,20 @@ class UnderstandTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveTrafficCallsignTests(unittest.TestCase):
+    def test_ordinary_words_before_numbers_are_not_callsigns(self):
+        result = understand("hold for two two right", "unknown", "faa")
+        self.assertIsNone(result["callsign"])
+
+    def test_us_airline_names_with_spoken_digits_are_callsigns(self):
+        result = understand("delta four zero five heavy cross runway two two right", "controller", "faa")
+        self.assertEqual(result["callsign"]["designator"], "DAL405")
+
+    def test_spoken_number_words_and_taxiways_are_not_callsigns(self):
+        self.assertIsNone(understand("confirm clear land again for delta one eighty five", "unknown", "faa")["callsign"])
+        self.assertIsNone(understand("hold short kilo echo give way to american", "unknown", "faa")["callsign"])
+        written = understand("Delta 185 heavy, cleared to land runway 22R.", "controller", "faa")
+        self.assertEqual(written["callsign"]["designator"], "DAL185")
+        self.assertIn("runway", [c["kind"] for c in written["clauses"]])

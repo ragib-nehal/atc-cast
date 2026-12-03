@@ -36,6 +36,19 @@ class SegmenterTests(unittest.TestCase):
         starts, ends = self.run_segmenter(pcm(1.0, 60) + pcm(0.15, 6000) + pcm(1.5, 60))
         self.assertEqual(ends, [None])
 
+    def test_transmissions_split_on_a_feed_with_continuous_hiss(self):
+        hiss = lambda seconds: pcm(seconds, 350, 3100)  # Like LiveATC through BlackHole: never silent.
+        audio = hiss(6.0) + pcm(1.5, 6000) + hiss(0.8) + pcm(1.2, 5500) + hiss(0.8) + pcm(1.0, 6000) + hiss(2.0)
+        _, ends = self.run_segmenter(audio)
+        lengths = [round(len(end) / 2 / RATE, 1) for end in ends if end]
+        self.assertEqual(len(lengths), 3, lengths)
+        self.assertTrue(all(length < 2.5 for length in lengths), lengths)
+
+    def test_a_stuck_carrier_is_cut(self):
+        _, ends = self.run_segmenter(pcm(1.0, 60) + pcm(40.0, 6000))
+        self.assertTrue(ends)
+        self.assertLessEqual(len(ends[0]) / 2 / RATE, Segmenter.MAX_SECONDS + 0.1)
+
     def test_two_transmissions_stay_separate(self):
         _, ends = self.run_segmenter(pcm(1.0, 60) + pcm(1.0, 6000) + pcm(1.2, 60) + pcm(1.0, 5000) + pcm(1.2, 60))
         self.assertEqual(len([end for end in ends if end]), 2)

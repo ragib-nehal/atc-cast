@@ -24,13 +24,23 @@ TELEPHONY = {
     "Austrian": "AUA", "Sky Travel": "TVS", "Easy": "EZY", "Speed Bird": "BAW",
 }
 SPOKEN = "|".join(re.escape(name).replace(r"\ ", " +") for name in sorted(TELEPHONY, key=len, reverse=True))
-SPOKEN_CALLSIGN = rf"(?i:{SPOKEN}) +(?-i:[0-9]{{1,4}}[A-Z]{{0,2}})"
+SPOKEN_CALLSIGN = (rf"(?i:{SPOKEN}) +(?:(?-i:[0-9]{{1,4}}[A-Z]{{0,2}})(?: (?i:heavy|super))?"
+                   rf"|(?i:{'|'.join(DIGITS)})(?: (?i:{'|'.join(DIGITS)})){{0,3}}(?: (?i:heavy|super))?)")
 END = r"[.!]?[ \t]*"
 PHONETIC = ("alpha alfa bravo charlie delta echo foxtrot golf hotel india juliet juliett kilo lima mike "
             "november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu").split()
 # Words that start an instruction or a number can never be part of an airline name.
 NOT_NAME = "|".join([*DIGITS, *PHONETIC, "climb", "descend", "maintain", "turn", "fly", "heading",
-                     "flight", "level", "radar", "contact", "hello", "good"])
+                     "flight", "level", "radar", "contact", "hello", "good",
+                     # Everyday and ATC words seen before numbers in live traffic ("hold for two two").
+                     "hold", "for", "cross", "cleared", "clear", "taxi", "via", "runway", "line", "up", "wait",
+                     "the", "we", "got", "you", "your", "on", "at", "to", "and", "then", "with", "is", "are",
+                     "monitor", "ground", "tower", "approach", "departure", "squawk", "speed", "expect", "report",
+                     "number", "traffic", "ready", "short", "left", "right", "center", "confirm", "roger", "say",
+                     # Spoken number words ("one eighty five") are never airline names.
+                     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+                     "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+                     "hundred", "thousand", "point", "decimal", "them", "it", "will", "be", "open"])
 # The fine-tuned recognizer writes the corpus's spoken form: "csa eight two seven".
 SPOKEN_FORM = (rf"(?-i:(?!(?:{NOT_NAME})\b)[a-z]+(?: (?!(?:{NOT_NAME})\b)[a-z]+)?"
                rf" (?:{DIGIT})(?: (?:{DIGIT})){{0,3}}(?: (?:{'|'.join(PHONETIC)})){{0,2}})")
@@ -71,6 +81,8 @@ def _parts(callsign: str) -> tuple[str, str]:
     name, number = [], ""
     for word in words:
         lower = word.lower()
+        if lower in {"heavy", "super"} and number:
+            continue  # Wake category, spoken after the callsign but not part of it.
         if word[0].isdigit():
             number += word.upper()
         elif lower in DIGITS and (number or name):
@@ -136,6 +148,8 @@ def _speech_is_clear(segments: list[dict]) -> bool:
         all(type(s.get(field)) in (int, float) and math.isfinite(s[field])
             for field in ("avg_logprob", "no_speech_prob"))
         and s["avg_logprob"] >= -1.0 and s["no_speech_prob"] <= 0.6
+        # Whisper's repetition loops ("eight eight eight ...") compress far better than speech.
+        and not (type(s.get("compression_ratio")) in (int, float) and s["compression_ratio"] > 2.4)
         for s in segments
     )
 
