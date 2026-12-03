@@ -108,6 +108,14 @@ callsign that exactly matches an aircraft OpenSky reports near the feed links to
 it on the map, and that aircraft pulses for 15 s. A one-digit near miss is shown
 only as "possibly", and the heard callsign is never replaced.
 
+Device feeds are captured by a small native helper,
+[`tools/macos_capture/capture.swift`](../tools/macos_capture/capture.swift),
+built once with `swiftc` into `~/.cache/atc-cast/`. ffmpeg's avfoundation input
+lost 16% of BlackHole audio in small chunks (25.3 s of audio in 30 s), which
+sounded choppy and sped up and pushed Whisper into repetition loops; the helper
+lost none over the same 30 s. Without `swiftc` the app falls back to ffmpeg, and
+`./scripts/dev doctor` warns.
+
 Device feeds are played by the app itself on headphones or speakers (never
 BlackHole); set `ATC_MONITOR_OUTPUT` to a device name to choose. Capture uses
 dynamic normalisation instead of a fixed gain, which clipped LiveATC audio.

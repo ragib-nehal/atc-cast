@@ -110,6 +110,28 @@ def audio_output(ffmpeg: str, preference: str | None = None) -> tuple[int, str] 
     return chosen[0], chosen[1] if chosen[1] != "(null)" else "Bluetooth headphones"
 
 
+CAPTURE_SOURCE = Path(__file__).resolve().parents[2] / "tools" / "macos_capture" / "capture.swift"
+CAPTURE_CACHE = Path.home() / ".cache" / "atc-cast"
+
+
+def capture_helper(source: Path = CAPTURE_SOURCE, cache: Path = CAPTURE_CACHE) -> Path | None:
+    """Build (once per source revision) and return the native macOS capture helper, or None.
+
+    ffmpeg's avfoundation input lost about 16% of BlackHole audio in small chunks; the helper
+    lost none over the same 30 s. Without swiftc the app falls back to ffmpeg.
+    """
+    swiftc = shutil.which("swiftc")
+    if not (swiftc and source.is_file()):
+        return None
+    binary = cache / f"atc-capture-{sha256_file(source)[:12]}"
+    if not binary.is_file():
+        cache.mkdir(parents=True, exist_ok=True)
+        built = subprocess.run([swiftc, "-O", str(source), "-o", str(binary)], capture_output=True, text=True)
+        if built.returncode != 0:
+            return None
+    return binary
+
+
 class Segmenter:
     """Energy-based transmission detector for airband audio, squelched or hissy.
 
@@ -231,9 +253,10 @@ class LiveFeed:
     def describe(self) -> dict:
         keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies")
         capture = "device" if self.config["source"].startswith("device:") else "stream"
+        helper = "native" if getattr(self, "capture", None) else "ffmpeg"
         monitor = getattr(self, "monitor", None)
         return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
-                "capture": capture, "plays_on": monitor[1] if monitor else None,
+                "capture": capture, "capture_with": helper if capture == "device" else None, "plays_on": monitor[1] if monitor else None,
                 "chatgpt": self.chatgpt_allowed()}
 
     def chatgpt_allowed(self) -> bool:
@@ -302,15 +325,20 @@ class LiveFeed:
             self.state = "error"
             return
         self.state = "starting"
+        self.capture = None
         threading.Thread(target=self._run, name=f"feed-{self.id}", daemon=True).start()
         threading.Thread(target=self._work, name=f"asr-{self.id}", daemon=True).start()
 
     def _command(self, mp3_fd: int) -> list[str]:
         source = self.config["source"]
-        command = [self.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        command = [self.ffmpeg, "-hide_banner", "-loglevel", "error"]
         if source.startswith("device:"):
-            index = audio_device_index(self.ffmpeg, source.removeprefix("device:"))
-            command += ["-f", "avfoundation", "-i", f":{index}", "-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
+            if self.capture:  # Native helper writes 16 kHz mono PCM to ffmpeg's stdin.
+                command += ["-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "pipe:0"]
+            else:
+                index = audio_device_index(self.ffmpeg, source.removeprefix("device:"))
+                command += ["-nostdin", "-f", "avfoundation", "-i", f":{index}"]
+            command += ["-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
                         "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
             # The app plays the feed itself on a real output; the browser tab is feeding BlackHole.
             self.monitor = audio_output(self.ffmpeg, os.environ.get("ATC_MONITOR_OUTPUT")) \
@@ -318,6 +346,7 @@ class LiveFeed:
             if self.monitor:
                 command += ["-f", "audiotoolbox", "-audio_device_index", str(self.monitor[0]), "-"]
             return command
+        command.append("-nostdin")
         if source.startswith(("http://", "https://")):
             command += ["-user_agent", USER_AGENT, "-reconnect", "1", "-reconnect_streamed", "1",
                         "-reconnect_delay_max", "30"]
@@ -334,10 +363,19 @@ class LiveFeed:
         backoff = 5.0
         while True:
             read_fd, write_fd = os.pipe()
+            helper = None
+            self.capture = capture_helper() if self.config["source"].startswith("device:") else None
             try:
-                process = subprocess.Popen(self._command(write_fd), stdout=subprocess.PIPE,
-                                           stderr=subprocess.PIPE, pass_fds=(write_fd,))
+                if self.capture:
+                    helper = subprocess.Popen([str(self.capture), self.config["source"].removeprefix("device:"), str(RATE)],
+                                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                process = subprocess.Popen(self._command(write_fd), stdin=helper.stdout if helper else subprocess.DEVNULL,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(write_fd,))
+                if helper:
+                    helper.stdout.close()  # ffmpeg owns the read end now.
             except OSError as error:
+                if helper:
+                    helper.kill()
                 os.close(read_fd)
                 os.close(write_fd)
                 self._status("error", str(error))
@@ -355,6 +393,11 @@ class LiveFeed:
                     break
             process.wait()
             error = process.stderr.read().decode(errors="replace").strip()[-300:]
+            if helper:
+                helper.terminate()
+                helper.wait()
+                helper_error = helper.stderr.read().decode(errors="replace").strip()
+                error = error or helper_error[-300:]
             if self._stopped_by_idle():
                 self._status("stopped")
                 self.jobs.put(None)

@@ -71,6 +71,9 @@ def check_data(root: Path, manifest: str, clips: list[str]) -> None:
 def check_optional(root: Path) -> None:
     report("ok" if shutil.which("ffmpeg") else "FAIL", "ffmpeg on PATH" if shutil.which("ffmpeg")
            else "ffmpeg not found; install it with `brew install ffmpeg`")
+    report("ok" if shutil.which("swiftc") else "warn",
+           "swiftc found; device feeds use the native capture helper" if shutil.which("swiftc")
+           else "swiftc not found; device feeds fall back to ffmpeg capture, which drops audio (xcode-select --install)")
     feeds = root / "00_governance" / "live_feeds.json"
     if feeds.is_file():
         from .live_stream import load_feeds

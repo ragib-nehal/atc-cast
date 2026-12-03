@@ -4,6 +4,7 @@ import array
 import json
 import math
 import tempfile
+import subprocess
 import threading
 import unittest
 import wave
@@ -153,3 +154,23 @@ class NearbyMatchTests(unittest.TestCase):
         self.assertIsNone(near["on_map"])
         self.assertEqual(near["possible"], ["DAL186"])
         self.assertEqual(near["aircraft"], "DAL185")  # The heard callsign is never replaced.
+
+
+class CaptureHelperTests(unittest.TestCase):
+    def test_the_native_helper_is_built_once_per_source_revision_or_skipped(self):
+        from unittest import mock
+        from atc_input.live_stream import capture_helper
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "capture.swift"
+            source.write_text("print(1)\n")
+            with mock.patch("shutil.which", return_value=None):
+                self.assertIsNone(capture_helper(source, Path(temp) / "cache"))
+            calls = []
+            def build(argv, **kwargs):
+                calls.append(argv)
+                Path(argv[-1]).write_text("binary")
+                return subprocess.CompletedProcess(argv, 0, "", "")
+            with mock.patch("shutil.which", return_value="/usr/bin/swiftc"), mock.patch("subprocess.run", side_effect=build):
+                first = capture_helper(source, Path(temp) / "cache")
+                self.assertEqual(capture_helper(source, Path(temp) / "cache"), first)
+            self.assertEqual(len(calls), 1)
