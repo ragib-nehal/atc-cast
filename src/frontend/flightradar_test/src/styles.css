@@ -193,3 +193,39 @@ button { cursor: pointer; }
   .tower-list { max-height: 320px; padding-inline: 6px; }
   .footer { padding-block: 8px; line-height: 1.4; flex-wrap: wrap; }
 }
+
+/* ---- Maps melt into the panels beside and below them (no window edges) ----
+   A gradient layer sits above the tiles (z 200) and route lines (400) but below aircraft and
+   tower markers (600), so markers stay crisp right to the edge. --fade-to is the panel's colour. */
+.topbar { border-bottom-color: transparent; }
+.map-panel::before, .map-panel::after {
+  content: ""; position: absolute; z-index: 450; pointer-events: none;
+}
+.map-panel::before { /* soft top edge under the header */
+  inset: 0 0 auto 0; height: 28px; background: linear-gradient(to bottom, var(--surface), transparent);
+}
+.map-panel::after { /* the side that touches a panel */
+  top: 0; bottom: 0; width: clamp(64px, 9vw, 140px);
+}
+.workspace .map-panel { --fade-to: var(--surface); }
+.workspace:not(.has-selection) .map-panel::after { left: 0; background: linear-gradient(to left, transparent, var(--fade-to)); }
+.workspace.has-selection .map-panel::after { right: 0; background: linear-gradient(to right, transparent, var(--fade-to)); }
+.directory { border-right: 0; }
+.tower-details { border-left: 0; }
+.workspace:not(.has-selection) .map-caption { left: clamp(64px, 9vw, 140px); }
+.workspace.has-selection .map-regions, .workspace.has-selection .map-zoom { right: clamp(64px, 9vw, 140px); }
+.workspace.has-selection .map-surface .leaflet-bottom.leaflet-right { right: clamp(64px, 9vw, 140px); }
+
+@media (max-width: 720px) {
+  /* Phone: the map fades down into the list or details underneath. */
+  .map-panel::after, .workspace:not(.has-selection) .map-panel::after, .workspace.has-selection .map-panel::after {
+    inset: auto 0 0 0; width: auto; height: 72px; background: linear-gradient(to bottom, transparent, var(--fade-to));
+  }
+  .workspace:not(.has-selection) .map-caption { left: 9px; bottom: 76px; }
+  .workspace.has-selection .map-regions { right: auto; }
+  .workspace.has-selection .map-zoom { right: 9px; }
+  .map-zoom { bottom: 76px; }
+  .workspace.has-selection .map-surface .leaflet-bottom.leaflet-right { right: 0; }
+  .map-surface .leaflet-bottom { bottom: 0; }
+  .directory, .tower-details { border-top: 0; }
+}

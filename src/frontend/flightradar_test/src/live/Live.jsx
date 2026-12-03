@@ -10,14 +10,11 @@ import {
 import './live.css';
 
 const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Transcribing', connecting: 'Connecting' };
-const ROLE_RULE = 'Who is speaking comes from where the callsign sits: controllers open with it, pilots end with it or call the station first. This rule is not verified.';
-
+/** One short line under the feed name. Attribution stays: LiveATC's permission requires credit. */
 function feedNote(feed) {
-  if (feed.kind === 'live' && feed.capture === 'device') return `Live audio from ${feed.credit}, captured from your LiveATC tab through BlackHole${feed.plays_on ? ` and played by the app on ${feed.plays_on}` : ''}. Keep the LiveATC tab playing with the Mac's output set to BlackHole. ${ROLE_RULE}`;
-  if (feed.kind === 'live' && feed.relay) return `Live audio from ${feed.credit}, played by a browser on ${feed.relay} and streamed to this app over your local network. It plays here in this page and is transcribed on this computer. ${ROLE_RULE}`;
-  if (feed.kind === 'live') return `Live audio from ${feed.credit}, used with permission. Transmissions are detected and transcribed on this computer. ${ROLE_RULE}`;
-  if (feed.kind === 'standin') return `Stand-in feed. Approved recordings stream in real time through the live engine. This is not a radio feed. ${ROLE_RULE}`;
-  return 'Simulated live. Approved recordings play on a timeline and are transcribed on this computer as they play. This is not a radio feed.';
+  if (feed.kind === 'live') return `Audio: ${feed.credit}.`;
+  if (feed.kind === 'standin') return 'Stand-in: approved recordings, not live radio.';
+  return 'Simulated: approved recordings, not live radio.';
 }
 
 function AltitudeProfile({ path }) {
@@ -111,7 +108,7 @@ export default function Live() {
   const [positions, setPositions] = useState({ status: 'waiting', aircraft: [] });
   const [listening, setListening] = useState(false);
   const [air, setAir] = useState('off');
-  const [now, setNow] = useState({ label: 'Press Listen live to hear the channel and watch the transcript form.' });
+  const [now, setNow] = useState({ label: 'Press Listen live to start.' });
   const [log, setLog] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [flights, setFlights] = useState({});
@@ -198,7 +195,7 @@ export default function Live() {
 
   const sourceName = useCallback((event) => (feed?.kind === 'simulated' ? 'Recording replayed on the simulated channel' : feed?.name || 'Live feed'), [feed]);
 
-  function stopListening(message = 'Press Listen live to hear the channel and watch the transcript form.') {
+  function stopListening(message = 'Press Listen live to start.') {
     source.current?.close();
     source.current = null;
     current.current = null;
@@ -282,7 +279,14 @@ export default function Live() {
     };
   }
 
-  useEffect(() => () => source.current?.close(), []);
+  // Leaving the Live tab stops everything this page started: the event stream (the server then
+  // stops the feed after its idle timeout), live audio, a simulated clip, and any replay.
+  useEffect(() => () => {
+    source.current?.close();
+    pcm.current?.();
+    audio.current?.pause();
+    replay.current?.pause();
+  }, []);
 
   function clipUrl(entry) {
     const result = entry.result;

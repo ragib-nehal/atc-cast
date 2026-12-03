@@ -122,3 +122,27 @@
 .strip-parts li.flagged { color: var(--uncertain); font-weight: 650; }
 .strip-parts li.unmatched { color: var(--ink-2); }
 .strip-possible { font-weight: 400; color: var(--ink-2); }
+
+/* ---- Live: the map melts into the side panel; status floats on the map ---- */
+.live-map-wrap { grid-template-rows: minmax(0, 1fr); }
+.live .map-panel { --fade-to: var(--page); }
+.live .map-panel::after { right: 0; left: auto; background: linear-gradient(to right, transparent, var(--fade-to)); }
+.live-side { border-left: 0; }
+.live .map-zoom { left: 14px; right: auto; }
+.live .map-surface .leaflet-bottom.leaflet-right { right: clamp(64px, 9vw, 140px); }
+.live-status {
+  position: absolute; z-index: 1; left: 66px; bottom: 24px; max-width: calc(100% - 220px);
+  padding: 6px 12px; border: 1px solid var(--coast); border-top: 1px solid var(--coast); border-radius: 999px;
+  background: rgb(255 255 255 / .92); box-shadow: 0 1px 4px rgb(21 33 43 / .08);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.live-status:empty { display: none; }
+@media (max-width: 760px) {
+  .live .map-panel::after { inset: auto 0 0 0; width: auto; height: 72px; background: linear-gradient(to bottom, transparent, var(--fade-to)); }
+  .live .map-zoom { left: 9px; bottom: 76px; }
+  .live-status { left: 58px; bottom: 82px; max-width: calc(100% - 70px); }
+  .live .map-surface .leaflet-bottom.leaflet-right { right: 0; }
+}
+/* Live has no footer row, so it fills the space under the header. */
+.live { height: calc(100dvh - 60px); }
+@media (max-width: 760px) { .live { height: auto; } }

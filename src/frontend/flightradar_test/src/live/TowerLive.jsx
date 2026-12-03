@@ -67,10 +67,7 @@ export function TowerLive({ icao }) {
   return (
     <section className="tower-live" aria-labelledby="tower-live-title">
       <h3 id="tower-live-title">Live from this tower</h3>
-      <p className="tower-live-note">
-        {feed.name}. Audio from {feed.credit}, used with permission, transcribed on this computer.
-        Who is speaking comes from where the callsign sits; that rule is not verified.
-      </p>
+      <p className="tower-live-note">Audio: {feed.credit}.</p>
       <button type="button" className="tower-live-button" onClick={() => (listening ? stop() : listen())}>
         <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop' : 'Listen live'}
       </button>
