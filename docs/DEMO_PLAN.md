@@ -16,6 +16,10 @@ per feature. Each feature ends with tests and a browser check.
 - LiveATC permission for NYC feeds is on file. Its stream servers block
   automated clients, so there is no live NYC audio yet.
 
+## Status
+
+Features 1 to 5 and 7 are done on this branch. Feature 6 is the options list below. The run order for the day is in [the demo runbook](DEMO_RUNBOOK.md).
+
 ## Features, in order
 
 | # | Feature | Done when |
