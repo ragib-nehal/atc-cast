@@ -16,7 +16,7 @@ export function TowerLayer({ map, towers, selected, onSelect }) {
     const layer = L.layerGroup().addTo(map);
     const entries = new Map();
     for (const tower of towers) {
-      const label = `${tower.id} · ${towerName(tower)}`;
+      const label = `${tower.id}, ${towerName(tower)}`;
       const marker = L.marker(tower.position, { icon: sprite, title: label, riseOnHover: true });
       const tooltip = document.createElement('span');
       tooltip.textContent = label;

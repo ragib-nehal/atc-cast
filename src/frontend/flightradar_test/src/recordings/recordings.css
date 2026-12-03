@@ -1,89 +1,112 @@
-.recordings, .recordings-loading { grid-row: 2 / -1; }
-.recordings { --recording-focus: #ffd48a; width: min(100%, 1280px); margin-inline: auto; padding: clamp(20px, 4vw, 60px); }
-.recordings-loading { padding: 30px; color: var(--muted); }
-.recordings-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); }
+.recordings, .recordings-loading { grid-row: 2; }
+.recordings { width: min(100%, 1240px); margin-inline: auto; padding: clamp(16px, 3.5vw, 40px); }
+.recordings-loading { padding: 30px; color: var(--ink-2); }
+.recordings-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
 .recordings-layout.map-first { grid-template-columns: minmax(0, 1fr); }
 .map-first .listen-panel { width: min(100%, 42rem); }
-.listen-panel { min-width: 0; }
-.recordings :focus-visible { outline: 2px solid var(--recording-focus); outline-offset: 3px; }
+.listen-panel { min-width: 0; padding: clamp(18px, 3vw, 32px); background: var(--surface); border-radius: 12px; }
 .recordings h1, .recordings h2, .recordings p { margin: 0; }
-.recordings h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.03; letter-spacing: -0.055em; }
-.recording-context { margin: 16px 0 20px; display: grid; gap: 5px; }
-.recording-context p:first-child { font-size: 1.125rem; font-weight: 600; }
-.recording-context p + p, .recording-duration, .recording-list small { color: var(--muted); }
-.recording-context p + p { font-size: .825rem; }
-.recording-player { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 16px; }
-.listen-button, .recording-action { justify-self: start; font-weight: 650; min-height: 44px; border-radius: 8px; padding: 8px 16px; }
-.listen-button { border: 1px solid transparent; color: #0d2338; background: var(--accent); }
-.listen-button:hover { background: #a0cfff; }
-.listen-button span { margin-right: 5px; }
-.recording-action { border: 1px solid #53728c; background: transparent; color: #cae4ff; }
-.recording-action:not(:disabled):hover { background: var(--accent-surface); }
-.recording-action:disabled { opacity: .65; cursor: progress; }
-.playhead { display: flex; align-items: center; gap: 10px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .8rem; }
-.playhead input { flex: 1; min-width: 0; margin: 0; height: 25px; accent-color: var(--accent); cursor: pointer; }
+.recordings h1 { font-size: 2rem; line-height: 1.15; font-weight: 750; letter-spacing: -0.015em; }
+.recording-context { margin: 4px 0 20px; color: var(--ink-2); line-height: 1.5; }
+.recording-context .place { color: var(--signal-ink); font-weight: 700; }
+.recording-player { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 18px; }
+.listen-button, .recording-action { justify-self: start; font-weight: 700; min-height: 48px; }
+.listen-button { display: inline-flex; align-items: center; gap: 8px; padding: 0 22px 0 18px; border: 0; border-radius: 999px; color: #fff; background: var(--signal); }
+.listen-button:hover { background: var(--signal-ink); }
+.listen-button span { font-size: .9em; }
+.recording-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.recording-action { padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); }
+.recording-action:not(:disabled):hover { background: var(--page); }
+.recording-action:disabled { opacity: .55; cursor: progress; }
+.recording-action.quiet { border-color: var(--coast); font-weight: 650; }
+.playhead { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font: .875rem var(--mono); font-variant-numeric: tabular-nums; }
+.playhead input { flex: 1; min-width: 0; margin: 0; height: 28px; accent-color: var(--signal); cursor: pointer; }
 .playhead input:disabled { cursor: default; }
-.recordings-empty, .recording-feedback, .recordings [role="status"] { color: var(--muted); }
+.recordings-empty, .recording-feedback, .recordings [role="status"] { color: var(--ink-2); }
 .recordings-empty { margin-top: 12px; line-height: 1.5; }
 .recordings-empty button { margin-top: 12px; }
-.recordings .recording-feedback:not(:empty), .recordings .recording-error { margin-top: 10px; font-size: .85rem; line-height: 1.45; }
-.recording-error { color: #ffc4b5; }
+.recordings .recording-feedback:not(:empty), .recordings .recording-error { margin-top: 10px; font-size: .9375rem; line-height: 1.45; }
+.recording-error { color: var(--error); font-weight: 650; }
+.recording-player .recording-error { grid-column: 1 / -1; }
 .change-recording { display: none; }
-.recording-result { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-.recordings .result-label { display: inline-flex; padding: 4px 10px; border-radius: 5px; font-size: .85rem; letter-spacing: .01em; }
-.result-label.explained { color: #a6edd0; background: #1b3d35; }
-.result-label.uncertain { color: #ffda95; background: #43351d; }
-.result-label.unsupported { color: #d4dee7; background: #2d3b48; }
-.recordings .recording-explanation, .recordings .recording-reason { margin-block: 10px 16px; line-height: 1.55; }
-.recording-explanation { font-size: clamp(1.05rem, 2.1vw, 1.3rem); }
-.evidence-token { display: inline; border: 0; border-bottom: 1px solid #78baff; border-radius: 3px; padding: 0 3px; color: #cce5ff; background: #233950; font: inherit; }
-.evidence-token[aria-pressed="true"], .machine-transcript mark { color: #0d2338; background: #9bcaff; }
+
+.recording-result { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.recordings .result-label { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 8px; border-radius: 999px; font-size: .875rem; font-weight: 700; }
+.result-label svg { width: 17px; height: 17px; }
+.result-label.explained { color: var(--explained); background: var(--explained-wash); }
+.result-label.uncertain { color: var(--uncertain); background: var(--uncertain-wash); }
+.result-label.unsupported { color: var(--unsupported); background: var(--unsupported-wash); }
+.result-model { color: var(--ink-2); font-size: .875rem; }
+.recordings .recording-explanation, .recordings .recording-reason { margin-block: 12px 14px; line-height: 1.4; font-size: 1.375rem; font-weight: 600; max-width: 36ch; }
+.evidence-token { display: inline; border: 0; border-bottom: 2px solid var(--signal-line); border-radius: 2px; padding: 0 .1em; margin: 0 -.1em; color: var(--signal-ink); background: none; font: inherit; font-weight: 700; }
+.evidence-token:hover { border-bottom-color: var(--signal); }
+.evidence-token[aria-pressed="true"] { background: var(--signal-wash); border-bottom-color: var(--signal); }
+.machine-transcript mark { color: var(--signal-ink); background: var(--signal-wash); box-shadow: inset 0 -2px var(--signal); }
 .recording-disclosure { border-top: 1px solid var(--line); }
-.recording-disclosure summary { padding-block: 12px; cursor: pointer; }
-.coverage-map svg:focus-visible { outline-offset: -3px; }
-.transcript-label { color: var(--muted); font-size: .8rem; padding-bottom: 6px; }
-.recordings .machine-transcript { padding: 10px; margin-bottom: 10px; border-radius: 6px; background: #111e27; white-space: pre-wrap; overflow-wrap: anywhere; }
-.machine-transcript, .machine-value { font: .85rem/1.55 var(--mono); }
-.recording-facts { margin: 0 0 10px; font-size: .875rem; line-height: 1.5; }
-.recording-facts div { padding-bottom: 8px; }
-.recording-facts dt { color: var(--muted); }
+.recording-disclosure summary { padding-block: 12px; cursor: pointer; font-weight: 650; }
+.transcript-label { color: var(--ink-2); font-size: .875rem; padding-bottom: 6px; }
+.recordings .machine-transcript { padding: 10px 14px; margin-bottom: 12px; border-left: 3px solid var(--line); background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
+.machine-transcript, .machine-value { font: 1rem/1.55 var(--mono); }
+.machine-value { font-size: .875rem; }
+.recording-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0 0 12px; font-size: .875rem; line-height: 1.45; }
+.recording-facts div { display: contents; }
+.recording-facts dt { color: var(--ink-2); font-weight: 650; }
 .recording-facts dd { margin: 0; overflow-wrap: anywhere; }
-.recordings a { color: #9bcaff; }
-.recordings-browser { min-width: 0; }
-.recordings-browser h2 { margin-bottom: 12px; font-size: 1.15rem; letter-spacing: -0.02em; }
-.recording-map { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.coverage-map { position: relative; background: #192c37; }
-.coverage-map svg { display: block; width: 100%; height: clamp(220px, 28vw, 370px); touch-action: none; cursor: grab; }
+.recordings a { color: var(--focus); }
+
+/* Comparison with the untuned model: same clip, same rules, second strip below. */
+.comparison { margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--coast); border-radius: 10px; }
+.comparison h3 { margin: 0 0 6px; font-size: .9375rem; color: var(--ink-2); }
+.comparison .recording-explanation, .comparison .recording-reason { font-size: 1.0625rem; margin-block: 8px; }
+
+.recordings-browser { min-width: 0; position: sticky; top: 16px; }
+.recordings-browser h2 { margin-bottom: 10px; font-size: 1rem; }
+.recording-map { margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: var(--surface); }
+.coverage-map { position: relative; background: var(--water); }
+.coverage-map svg { display: block; width: 100%; height: clamp(220px, 26vw, 340px); touch-action: none; cursor: grab; }
 .coverage-map svg:active { cursor: grabbing; }
-.coverage-map .map-water { fill: #192c37; }
-.coverage-map .map-land, .coverage-map .map-detail { fill: #354b57; stroke: #708691; stroke-width: .5; vector-effect: non-scaling-stroke; }
-.coverage-map .map-detail { opacity: 0; transition: opacity .25s; }
+.coverage-map svg:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.coverage-map .map-water { fill: var(--water); }
+.coverage-map .map-land { fill: var(--land); stroke: var(--coast); stroke-width: .6; vector-effect: non-scaling-stroke; }
+.coverage-map .map-detail { fill: var(--land); stroke: var(--coast); stroke-width: .8; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .4s; }
 .coverage-map.zoomed .map-detail { opacity: 1; }
 .coverage-map .region { cursor: pointer; outline: none; }
 .coverage-map .region-pulse { display: none; }
-.coverage-map .region-halo, .coverage-map .region-shape { fill: #78baff38; stroke: #9bcaff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.coverage-map.zoomed .region-halo { fill: transparent; stroke: transparent; }
-.coverage-map .region.selected .region-shape, .coverage-map .region:hover .region-shape { fill: #78baff85; }
-.coverage-map .region:focus-visible .region-halo { stroke: var(--recording-focus); stroke-width: 3; }
-.coverage-map .region-label, .coverage-map .region-count { fill: #e1eeff; font-weight: 650; paint-order: stroke; stroke: #192c37; stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.coverage-map .region-count { fill: #b7cad6; }
-.coverage-map .map-controls { position: absolute; top: 8px; right: 8px; display: flex; gap: 3px; }
-.coverage-map .map-control { min-width: 44px; min-height: 44px; padding: 4px 7px; border: 1px solid #597386; border-radius: 6px; background: #142128; color: #f0f2ed; }
-.coverage-map .map-control:hover { background: #233950; }
-.recording-map figcaption { padding: 7px 10px; color: var(--muted); font-size: .75rem; }
-.recording-list { list-style: none; padding: 0; margin: 0; }
-.recording-list li { padding-block: 4px; border-bottom: 1px solid var(--line); }
-.recording-list button { display: flex; gap: 12px; align-items: center; justify-content: space-between; width: 100%; min-height: 47px; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; text-align: left; }
-.recording-list button:hover, .recording-list button[aria-current="true"] { background: var(--accent-surface); border-color: var(--accent-line); }
-.recording-list small { display: block; line-height: 1.4; }
-.recording-duration { white-space: nowrap; font: .8rem var(--mono); }
+.coverage-map .region-shape { fill: var(--signal); fill-opacity: .25; stroke: var(--signal); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.coverage-map .region-halo { fill: none; stroke: var(--signal); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.coverage-map.zoomed .region-halo { stroke: transparent; }
+.coverage-map .region.selected .region-shape, .coverage-map .region:hover .region-shape { fill-opacity: .42; }
+.coverage-map .region:focus-visible .region-halo { stroke: var(--focus); stroke-width: 3; }
+.coverage-map .region-label, .coverage-map .region-count { fill: var(--signal-ink); font-family: var(--sans); font-weight: 700; paint-order: stroke; stroke: var(--land); stroke-width: 3px; stroke-linejoin: round; }
+.coverage-map .region-count { fill: var(--ink-2); font-weight: 600; }
+.coverage-map .map-controls { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.coverage-map .map-control { min-width: 40px; min-height: 40px; padding: 4px 9px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); font-weight: 700; }
+.coverage-map .map-control:hover { background: var(--page); }
+.recording-map figcaption { padding: 8px 12px; color: var(--ink-2); font-size: .8125rem; border-top: 1px solid var(--line); }
+
+/* Recordings as flight progress strips: buff paper, a coloured edge, the code in print. */
+.recording-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.recording-list button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%;
+  min-height: 56px; padding: 8px 14px 8px 16px; border: 1px solid var(--strip-line); border-left: 6px solid var(--coast);
+  border-radius: 3px; background: var(--strip); text-align: left;
+}
+.recording-list button:hover { border-left-color: var(--ink-2); }
+.recording-list button[aria-current="true"] { border-left-color: var(--signal); background: #fff; border-color: var(--signal-line); }
+.recording-list strong { font-weight: 700; }
+.recording-list small { display: block; grid-column: 1; color: var(--ink-2); line-height: 1.35; font-size: .875rem; }
+.recording-duration { grid-row: 1 / 3; grid-column: 2; white-space: nowrap; font: .875rem var(--mono); color: var(--ink-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-@media (max-width: 720px) {
-  .recordings-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .recordings-browser { padding-top: 15px; border-top: 1px solid var(--line); }
-  .map-first .recordings-browser { padding-top: 0; border-top: 0; }
-  .change-recording { display: inline-block; margin: 8px 0 0 12px; padding-block: 5px; font-size: .875rem; }
-  .coverage-map svg { height: 220px; }
+@media (max-width: 760px) {
+  .recordings { padding: 12px; }
+  .recordings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .recordings-browser { position: static; }
+  .recordings h1 { font-size: 1.625rem; }
+  .recording-player { grid-template-columns: minmax(0, 1fr); }
+  .recordings .recording-explanation, .recordings .recording-reason { font-size: 1.1875rem; }
+  .change-recording { display: inline-block; padding-block: 6px; font-size: .9375rem; }
+  .coverage-map svg { height: 200px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .coverage-map .map-detail { transition: none; }

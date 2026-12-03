@@ -59,7 +59,7 @@ function Towers() {
       </main>
       <footer className="footer">
         <span>Markers use airport reference coordinates.</span>
-        <a href={snapshot.sourceUrl}>FAA NASR · {snapshot.effectiveDate}</a>
+        <a href={snapshot.sourceUrl}>FAA NASR cycle {snapshot.effectiveDate}</a>
       </footer>
     </>
   );
@@ -78,8 +78,8 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-icon" aria-hidden="true"><span className="tower-art" /></span>
           <strong>ATCCast</strong>
+          <span className="brand-note">Recorded air traffic control, explained</span>
         </div>
         <nav className="app-nav" aria-label="Views">
           <a href="#recordings" aria-current={view === 'recordings' ? 'page' : undefined}>Recordings</a>

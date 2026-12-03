@@ -30,3 +30,11 @@ test('the directory searches identifiers, names, cities and state names', () => 
   assert.ok(findTowers(towers, 'california').some(({ id }) => id === 'SFO'));
   assert.deepEqual(findTowers(towers, 'no matching airport xyz'), []);
 });
+
+test('tower places read in title case and keep the state code', async () => {
+  const { towerPlace } = await import('../src/data/towers.js');
+  assert.equal(towerPlace({ city: 'NEW YORK', state: 'NY' }), 'New York, NY');
+  assert.equal(towerPlace({ city: "COEUR D'ALENE", state: 'ID' }), "Coeur D'Alene, ID");
+  assert.equal(towerPlace({ city: 'WINSTON-SALEM', state: 'NC' }), 'Winston-Salem, NC');
+  assert.equal(towerPlace({ state: 'GU' }), 'GU');
+});
