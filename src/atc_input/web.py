@@ -118,14 +118,17 @@ class DemoHandler(BaseHTTPRequestHandler):
         finally:
             channel.unsubscribe(inbox)
 
-    def _relay(self, feed: LiveFeed) -> None:
-        """The feed's audio for the operator's own browser. Loopback only; never public."""
+    def _relay(self, feed: LiveFeed, pcm: bool = False) -> None:
+        """The feed's audio for the operator's own browser. Loopback only; never public.
+
+        MP3 for a plain <audio> element, or raw 16 kHz mono 16-bit PCM for low-latency Web Audio playback.
+        """
         self.send_response(200)
-        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("Content-Type", "application/octet-stream" if pcm else "audio/mpeg")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
-        inbox = feed.listen()
+        inbox = feed.listen_pcm() if pcm else feed.listen()
         try:
             while True:
                 try:
@@ -293,12 +296,12 @@ class DemoHandler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Feed unavailable."})
             else:
                 self._events(channel)
-        elif match := re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/audio", path):
+        elif match := re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/(audio|pcm)", path):
             feed = self.server.feeds.get(match[1])
             if feed is None:
                 self._json(404, {"error": "Feed unavailable."})
             else:
-                self._relay(feed)
+                self._relay(feed, pcm=match[2] == "pcm")
         elif match := re.fullmatch(r"/api/live/clips/([a-z0-9_-]+)/(\d{4}-\d{2}-\d{2})/([0-9a-f]{32})\.wav", path):
             feed = self.server.feeds.get(match[1])
             clip = feed.clip(match[2], match[3]) if feed else None

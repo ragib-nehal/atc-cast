@@ -65,8 +65,13 @@ def main() -> None:
                 try:
                     recognize = demo.recognizer(feed.get("model"))
                 except KeyError:
-                    print(f"Feed {feed['id']}: model {feed['model']!r} is not loaded; using {args.model}", flush=True)
-                    recognize = demo.recognize
+                    try:  # Load a registered recognizer the feed names (checksums verified on load).
+                        demo.alternates[feed["model"]] = load_named_recognizer(args.data_root, feed["model"])
+                        recognize = demo.alternates[feed["model"]]
+                        print(f"Feed {feed['id']}: loaded model {feed['model']}", flush=True)
+                    except (KeyError, OSError, ValueError) as error:
+                        print(f"Feed {feed['id']}: model {feed['model']!r} unavailable ({error}); using {args.model}", flush=True)
+                        recognize = demo.recognize
                 feeds.append(LiveFeed(feed, run_root, recognize, demo.inference_lock, context=nearby(feed["region"])))
         if args.opensky:
             regions = {row["context"].split(";")[0].strip() for row in demo.clips.values()}

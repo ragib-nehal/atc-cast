@@ -197,3 +197,26 @@ choose "New York (LiveATC, via the Raspberry Pi)" in ATCCast. If LiveATC asks
 for a human check, a person answers it; nothing automates or bypasses it.
 There is still one ordinary listener connection to LiveATC, and the audio
 travels only between the team's own devices.
+
+## How a live clip becomes a conversation (December 3)
+
+- **Model.** NYC feeds use `us-atc-v3-fp16` (see [RESOURCES](RESOURCES.md)) with station
+  and airline names, never flight numbers, as decode-time context. Decoding uses
+  Whisper's temperature fallback and caps output at 10 tokens per second of audio, so
+  a loop is cut short.
+- **Where one speaker stops.** A transmission ends after 0.4 s of quiet or 60 ms of
+  digital silence (the squelch closing on LiveATC audio). Inside a clip, the US model's
+  "!" marks and sentences that open with a callsign or station call, or follow one
+  that ended with a callsign, start a new turn.
+- **Who is speaking.** First from where the callsign sits; otherwise from content cues
+  (clearances and instructions: controller; requests, reports, first person: pilot).
+  A shortened callsign ("24 heavy") is matched to one heard in full on the channel in
+  the last 5 minutes, only when exactly one matches, and is marked as such. All of this
+  is disclosed as unverified.
+- **What it means.** Ground phrases are understood: hold short, cross, taxi via,
+  turn onto, stay on, give way, follow, remain clear, expedite, number in sequence,
+  wind, caution, partial frequencies ("monitor ground point niner"). Taxiways are
+  shown as letters (Hotel → H, Alpha 8 → A8); the exact transcript stays under Details.
+- **Hearing it.** Pages play raw PCM through Web Audio with a 0.25 s buffer, so the
+  audio comes before the text; the MP3 relay lagged several seconds.
+- **Where.** Live tab (conversation view) and the JFK tower's details panel.

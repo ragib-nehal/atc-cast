@@ -61,6 +61,19 @@ RECOGNIZERS = {
             "weights.safetensors": "66e44ee894702eaa2f76ccd7355fba6b76e6db893c997c577a0412c09463a8b0",
         },
     },
+    "us-atc-v3-fp16": {
+        # MIT-licensed LoRA by Thomas Eibner, trained on 1,216 human-transcribed US ATC clips
+        # (KMSP terminal and satellite fields, own VHF receivers). Merged in MLX by
+        # scripts/merge_lora_mlx.py onto mlx-community/whisper-large-v3-turbo@a4aaeec0.
+        "label": "Whisper large-v3-turbo + US ATC LoRA v3 (Eibner, MIT)",
+        "model": "whisper-large-v3-turbo-us-atc-v3-mlx-fp16",
+        "revision": "adapter-d1ec48290647-base-a4aaeec0",
+        "dir": "whisper-large-v3-turbo-us-atc-v3-mlx-fp16",
+        "files": {
+            "config.json": "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379",
+            "weights.safetensors": "0b2cc87d29a369b4cd3ab4b94994d3518bde23911cb364f1d6b5b910cc495e8e",
+        },
+    },
     "uwb-lora-q4": {
         "label": "Whisper large-v3-turbo + UWB-ATCC LoRA, 4-bit",
         "model": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-q4",

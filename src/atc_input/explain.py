@@ -25,6 +25,11 @@ TELEPHONY = {
     "Aer Lingus": "EIN", "Ethiopian": "ETH", "Egyptair": "MSR", "Royal Air Maroc": "RAM", "Kuwaiti": "KAC",
     "Pakistan": "PIA", "Polish": "LOT", "Alitalia": "ITY", "Itarrow": "ITY", "Finnair": "FIN", "Icelandair": "ICE",
     "Caribbean": "BWA", "Westjet": "WJA", "Sun Country": "SCX", "Breeze": "MXY", "Hawaiian": "HAL",
+    "Singapore": "SIA", "All Nippon": "ANA", "Eva": "EVA", "China Southern": "CSN", "China Eastern": "CES",
+    "Aerolineas": "ARG", "LATAM": "LAN", "Kenya": "KQA", "South African": "SAA", "Royal Jordanian": "RJA",
+    "Edelweiss": "EDW", "Condor": "CFG", "Brussels": "BEL", "Air Europa": "AEA", "Air Portugal": "TAP",
+    "Norse": "NBT", "Uzbek": "UZB", "Air Serbia": "ASL", "Volaris": "VOI", "Sky Chile": "SKU", "Cayman": "CAY",
+    "Bahamas": "BHS", "Flair": "FLE", "Porter": "POE", "Atlantic Sun": "ASN",
     "Giant": "GTI", "Jazz": "JZA", "Lindbergh": "GJS", "Moxy": "MXY",
     # Carriers common in the UWB-ATCC (Czech airspace) recordings.
     "Austrian": "AUA", "Sky Travel": "TVS", "Easy": "EZY", "Speed Bird": "BAW",

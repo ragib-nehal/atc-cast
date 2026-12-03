@@ -53,6 +53,11 @@ class SegmenterTests(unittest.TestCase):
         exchange = hiss(6.0) + pcm(1.0, 6000) + hiss(0.5) + pcm(1.0, 5000) + hiss(1.5)
         self.assertEqual(len([e for e in self.run_segmenter(exchange)[1] if e]), 2)
 
+    def test_a_dropped_carrier_ends_a_transmission_even_when_the_reply_follows_at_once(self):
+        silence = lambda seconds: b"\0" * int(RATE * seconds) * 2
+        exchange = silence(1.0) + pcm(1.2, 6000) + silence(0.1) + pcm(1.2, 5000) + silence(1.0)
+        self.assertEqual(len([e for e in self.run_segmenter(exchange)[1] if e]), 2)
+
     def test_a_stuck_carrier_is_cut(self):
         _, ends = self.run_segmenter(pcm(1.0, 60) + pcm(40.0, 6000))
         self.assertTrue(ends)
@@ -192,3 +197,22 @@ class MonitorTests(unittest.TestCase):
                     player.feed(b"\0" * 4096)
                 self.assertLess(time.monotonic() - started, 2.0)
                 player.stop()
+
+
+class ShortCallsignTests(unittest.TestCase):
+    def feed(self):
+        feed = LiveFeed.__new__(LiveFeed)
+        feed.context = None
+        return feed
+
+    def test_a_shortened_callsign_resolves_only_against_one_heard_in_full(self):
+        from atc_input.understand import direction, understand
+        feed = self.feed()
+        def heading(text):
+            return feed._from_context(text, direction(understand(text, "unknown", "faa")))
+        self.assertEqual(heading("Tower, Singapore 24 heavy, ILS 22 left.")["aircraft"], "SIA24")
+        reply = heading("24 heavy, Kennedy Tower, number 2, runway 22 left, cleared to land.")
+        self.assertEqual((reply["speaker"], reply["aircraft"], reply["from_context"]), ("controller", "SIA24", True))
+        readback = heading("22 left, cleared to land, 24 heavy.")
+        self.assertEqual((readback["speaker"], readback["aircraft"]), ("pilot", "SIA24"))
+        self.assertIsNone(heading("1536, exit via hotel.")["aircraft"])  # Never heard in full.

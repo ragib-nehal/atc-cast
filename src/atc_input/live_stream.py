@@ -30,7 +30,7 @@ from typing import Callable
 from atc_contracts import resolve_file, sha256_file
 
 from .explain import CALLSIGN, SPOKEN_CALLSIGN, SPOKEN_FORM, explain, spoken_callsign
-from .understand import combine, direction, understand
+from .understand import combine, direction, readable, turns, understand
 from .local_asr import DECODING, DEMO_MODEL, DEMO_REVISION, LIVE_DECODING
 
 RATE = 16000
@@ -209,12 +209,17 @@ class Segmenter:
     of pre-roll) and ends after 0.4 s below it. Less than 0.4 s between the first
     and last loud frame is a squelch burst and is ignored; a segment longer than
     15 s is cut so a stuck carrier cannot hold the queue.
+
+    Squelched feeds (LiveATC) go digitally silent, exact zeros, the moment a carrier
+    drops. 60 ms of that ends a transmission at once, so a reply that starts 0.1 s
+    after the previous speaker is still its own transmission.
     """
 
     HISTORY = 250       # frames of level history (5 s)
     # Measured on JFK audio: gaps between speakers 0.40-0.58 s, pauses within a sentence 0.16-0.34 s.
     END_QUIET = 20      # frames of quiet that end a transmission (0.4 s)
     MAX_SECONDS = 15
+    SQUELCH_FRAMES = 3  # 60 ms of digital silence = the carrier dropped
 
     def __init__(self, on_start: Callable, on_audio: Callable, on_end: Callable):
         self.on_start, self.on_audio, self.on_end = on_start, on_audio, on_end
@@ -227,6 +232,7 @@ class Segmenter:
         self.frames: list[bytes] = []
         self.pending = b""
         self.position = 0  # samples seen
+        self.silent = 0    # consecutive digitally silent frames
 
     @staticmethod
     def rms(frame: bytes) -> float:
@@ -250,8 +256,11 @@ class Segmenter:
 
     def _frame(self, frame: bytes) -> None:
         self.position += FRAME
+        samples = array.array("h", frame)
+        digital_silence = max(map(abs, samples), default=0) <= 1
+        self.silent = self.silent + 1 if digital_silence else 0
         level = self.rms(frame)
-        self._track_floor(level)
+        self._track_floor(level)  # On a squelched feed the floor is zero and MIN_LEVEL applies.
         threshold = max(self.floor * 3.0, MIN_LEVEL)
         if not self.active:
             self.preroll = (self.preroll + [frame])[-15:]
@@ -269,7 +278,7 @@ class Segmenter:
         if level > threshold:
             self.speech_to = len(self.frames)
         seconds = len(self.frames) * FRAME / RATE
-        if self.quiet >= self.END_QUIET or seconds >= self.MAX_SECONDS:
+        if self.quiet >= self.END_QUIET or seconds >= self.MAX_SECONDS or self.silent >= self.SQUELCH_FRAMES:
             audio = b"".join(self.frames[: len(self.frames) - min(self.quiet, 20)])
             voiced = (self.speech_to - self.speech_from) * FRAME / RATE
             self.active, self.loud, self.preroll, self.frames = False, 0, [], []
@@ -311,6 +320,7 @@ class LiveFeed:
         self.lock = threading.Lock()
         self.subscribers: set[queue.Queue] = set()
         self.listeners: set[queue.Queue] = set()
+        self.pcm_listeners: set[queue.Queue] = set()
         self.process: subprocess.Popen | None = None
         self.idle_since: float | None = None
         self.jobs: queue.Queue = queue.Queue(maxsize=32)
@@ -358,7 +368,8 @@ class LiveFeed:
         with self.lock:
             self.subscribers.discard(inbox)
             self.listeners.discard(inbox)
-            if not self.subscribers and not self.listeners:
+            self.pcm_listeners.discard(inbox)
+            if not self.subscribers and not self.listeners and not self.pcm_listeners:
                 self.idle_since = time.monotonic()
 
     def listen(self) -> queue.Queue:
@@ -368,6 +379,28 @@ class LiveFeed:
             self.listeners.add(inbox)
             self._ensure_running()
         return inbox
+
+    def listen_pcm(self) -> queue.Queue:
+        """16 kHz mono 16-bit PCM as it is decoded, for low-latency playback in the page.
+
+        The MP3 relay sits several seconds behind because browsers buffer streamed MP3; this
+        stream is played through Web Audio with a ~0.25 s buffer, so audio comes before the text.
+        """
+        inbox: queue.Queue = queue.Queue(maxsize=64)  # about 8 s
+        with self.lock:
+            self.pcm_listeners.add(inbox)
+            self._ensure_running()
+        return inbox
+
+    def _share_pcm(self, chunk: bytes) -> None:
+        with self.lock:
+            for inbox in list(self.pcm_listeners):
+                if inbox.full():
+                    try:
+                        inbox.get_nowait()  # A slow page loses its own oldest audio, never the capture.
+                    except queue.Empty:
+                        pass
+                inbox.put_nowait(chunk)
 
     def _publish(self, event: dict) -> None:
         with self.lock:
@@ -455,6 +488,7 @@ class LiveFeed:
                 if self.config["source"].startswith("device:") and self.config.get("monitor", True) else None
             while chunk := process.stdout.read(4096):
                 segmenter.feed(chunk)
+                self._share_pcm(chunk)
                 if self.player:
                     self.player.feed(chunk)
                 if self._stopped_by_idle():
@@ -551,15 +585,34 @@ class LiveFeed:
         with self.inference_lock:
             began = time.perf_counter()
             prompt = self._prompt()
-            raw = self.recognize(audio, prompt[0] if prompt else None, LIVE_DECODING)
+            # Hard stop for loops: ATC speech runs about 6 tokens a second, so a clip may not produce
+            # more than 10 a second (plus a margin). A loop is cut instead of filling 224 tokens.
+            decoding = {**LIVE_DECODING, "sample_len": min(224, int(10 * len(pcm) / 2 / RATE) + 16)}
+            raw = self.recognize(audio, prompt[0] if prompt else None, decoding)
             asr_seconds = round(time.perf_counter() - began, 3)
-        understanding = understand(raw["text"], "unknown", self.config["phraseology"])
-        heading = direction(understanding)
-        role = heading["speaker"]
         began = time.perf_counter()
-        analysis = explain(raw["text"], role, raw.get("segments", []), self.config["phraseology"])
-        analysis = combine(analysis, understand(raw["text"], role, self.config["phraseology"]), role)
-        analysis["direction"] = self._match_nearby(heading)
+        text = raw["text"]
+        phraseology = self.config["phraseology"]
+        speaker_turns = []
+        for start, end in turns(text, phraseology):
+            piece = text[start:end].strip()
+            lead = start + (len(text[start:end]) - len(text[start:end].lstrip()))
+            heading = self._match_nearby(self._from_context(piece, direction(understand(piece, "unknown", phraseology))))
+            role = heading["speaker"]
+            reading = combine(explain(piece, role, [], phraseology), understand(piece, role, phraseology), role)
+            speaker_turns.append({
+                "span": [lead, lead + len(piece)], "text": piece, "readable": readable(piece, reading["understanding"]),
+                "direction": heading, "status": reading["status"], "explanation": reading["explanation"],
+                "reason": reading["reason"], "understanding": reading["understanding"],
+            })
+        # The whole clip keeps its single-transmission reading for compatibility; turns are what the page shows.
+        first = speaker_turns[0]
+        role = first["direction"]["speaker"] if len(speaker_turns) == 1 else "unknown"
+        analysis = explain(text, role, raw.get("segments", []), phraseology)
+        analysis = combine(analysis, understand(text, role, phraseology), role)
+        analysis["direction"] = first["direction"] if len(speaker_turns) == 1 else \
+            {**first["direction"], "speaker": "unknown"}
+        analysis["turns"] = speaker_turns
         result = {
             "pipeline_revision": "live-demo-v1", "run_id": run_id, "created_at": started.isoformat(),
             "output_origin": self.config["kind"], "feed": {k: self.config.get(k) for k in ("id", "name", "airport", "credit")},
@@ -567,7 +620,7 @@ class LiveFeed:
             "speaker_role": role, "role_source": "phrasing_rule_unverified",
             "transcript_raw": raw["text"], "model": getattr(self.recognize, "model", DEMO_MODEL),
             "model_revision": getattr(self.recognize, "revision", DEMO_REVISION),
-            "decoding": {**LIVE_DECODING, "temperature": list(LIVE_DECODING["temperature"]),
+            "decoding": {**decoding, "temperature": list(decoding["temperature"]),
                          "initial_prompt": prompt[0] if prompt else None},
             "timings_s": {"transcription": asr_seconds, "explanation": round(time.perf_counter() - began, 3)},
             **analysis,
@@ -586,6 +639,40 @@ class LiveFeed:
         them into callsigns nobody said. They are matched after transcription instead.
         """
         return (self.config["prompt"],) if self.config.get("prompt") else ()
+
+    SHORT_CALLSIGN_OPEN = re.compile(r"^\W*(?:(?:kennedy |new york )?(?:tower|ground|approach|departure)\W+)?(\d{1,4})(?: (?:heavy|super))?(?=\s*,)", re.I)
+    # At the end only after a comma ("..., 24 heavy."), so "runway 22 left" or "level 700." never count.
+    SHORT_CALLSIGN_CLOSE = re.compile(r",\s*(\d{1,4})(?: (?:heavy|super))?\W*$", re.I)
+    CONTEXT_S = 300
+
+    def _from_context(self, piece: str, heading: dict) -> dict:
+        """Resolve a shortened callsign ("24 heavy", "1536") against one heard in full recently.
+
+        Pilots and controllers drop the airline after first contact. When exactly one full callsign
+        with the same number was heard on this feed in the last 5 minutes, the turn is attributed to
+        it and marked from_context. Otherwise nothing is filled in. The transcript is not changed.
+        """
+        now = time.monotonic()
+        recent = getattr(self, "recent_callsigns", {})
+        self.recent_callsigns = {k: v for k, v in recent.items() if now - v["at"] < self.CONTEXT_S}
+        if heading.get("aircraft"):
+            number = re.sub(r"\D", "", heading["aircraft"])
+            if number:
+                self.recent_callsigns[heading["aircraft"]] = {"number": number, "written": heading["aircraft_written"], "at": now}
+            return {**heading, "from_context": False}
+        opened = self.SHORT_CALLSIGN_OPEN.match(piece)
+        closed = None if opened else self.SHORT_CALLSIGN_CLOSE.search(piece)
+        found = opened or closed
+        if not found:
+            return {**heading, "from_context": False}
+        matches = [(designator, v) for designator, v in self.recent_callsigns.items() if v["number"] == found[1]]
+        if len(matches) != 1:
+            return {**heading, "from_context": False}
+        designator, seen = matches[0]
+        station_first = bool(re.match(r"^\W*(?:kennedy |new york )?(?:tower|ground|approach|departure)\b", piece, re.I))
+        speaker = "pilot" if station_first or closed else "controller"
+        return {**heading, "speaker": speaker, "aircraft": designator, "aircraft_written": seen["written"],
+                "from_context": True}
 
     def _match_nearby(self, heading: dict) -> dict:
         """Compare the heard callsign with aircraft OpenSky reports near the feed. Never replaces it."""

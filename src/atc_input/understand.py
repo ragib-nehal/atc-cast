@@ -147,6 +147,36 @@ class Parser:
                          "written": letters, "designator": letters}
         return self.add("callsign", i, j, f"Addressed to {letters}", written=letters, designator=letters)
 
+    def registration_callsign_at(self, i: int) -> int | None:
+        """US abbreviated registrations and service callsigns: "84 bravo lima", "medevac 347 mike tango".
+
+        Written as said ("84BL", "Medevac 347MT"). No "N" prefix is added and no aircraft designator is
+        claimed, so these never link to an aircraft on the map by guesswork.
+        """
+        j, prefix = i, None
+        if self.word(j, "medevac", "helicopter", "lifeguard", "november", "cessna", "piper", "citation", "coast"):
+            prefix = self.units[j].text
+            j += 1
+            if prefix == "coast" and self.word(j, "guard"):
+                prefix, j = "coast guard", j + 1
+        number = self.num(j)
+        if not number or not number.isdigit() or len(number) > 4:
+            return None
+        k = j + 1
+        letters = ""
+        while k < len(self.units) and len(letters) < 3 and self.units[k].text in PHONETIC:
+            letters += self.units[k].text[0].upper()
+            k += 1
+        if not letters and not prefix:
+            return None
+        if not letters and prefix not in {"medevac", "helicopter", "lifeguard", "coast guard"}:
+            return None
+        written = f"{prefix.title() + ' ' if prefix and prefix != 'november' else ''}{'N' if prefix == 'november' else ''}{number}{letters}"
+        span = [self.units[i].start, self.units[k - 1].end]
+        self.callsign = {"raw": self.raw[span[0]:span[1]], "span": span, "written": written,
+                         "designator": f"N{number}{letters}" if prefix == "november" else None}
+        return self.add("callsign", i, k, f"Addressed to {written}", written=written, designator=self.callsign["designator"])
+
     def callsign_at(self, i: int) -> int | None:
         pattern = (f"(?:{CALLSIGN}|{SPOKEN_FORM})" if self.phraseology == "icao"
                    else f"(?:{CALLSIGN}|{SPOKEN_CALLSIGN}|{SPOKEN_FORM})")
@@ -304,13 +334,17 @@ class Parser:
         point = self.raw[self.units[j].start:self.units[end - 1].end].upper()
         return self.add("direct", i, end, f"Fly directly to {point}", point=point)
 
-    def frequency(self, i: int) -> tuple[str, int] | None:
+    def frequency(self, i: int, after_contact: bool = False) -> tuple[str, int] | None:
         value = self.num(i)
         if value is None:
             return None
         if re.fullmatch(r"1[1-3]\d\.\d{1,3}", value):
             return value, i + 1
         if re.fullmatch(r"1[1-3]\d\d{3}", value):  # "one two five nine six five" read without "decimal"
+            return f"{value[:3]}.{value[3:]}", i + 1
+        if after_contact and re.fullmatch(r"1[1-3]\d\d{1,2}", value):
+            # Right after "contact tower" / "monitor ground", "1239" is 123.9 said without "point".
+            # Elsewhere a four-digit number is far more often a flight number ("1185, Kennedy Tower").
             return f"{value[:3]}.{value[3:]}", i + 1
         return None
 
@@ -319,10 +353,16 @@ class Parser:
             return None
         verb = self.units[i].text
         j = self.name_until(i + 1, limit=4)
+        if j > i + 1 and self.units[j - 1].text == "point":
+            j -= 1  # "monitor ground point niner": "point" belongs to the frequency.
         unit = self.raw[self.units[i + 1].start:self.units[j - 1].end].title() if j > i + 1 else None
+        if unit and self.word(j, "point") and (tail := self.num(j + 1)) and tail.isdigit() and len(tail) <= 2:
+            # Controllers often give only the end of a frequency the pilot already knows.
+            return self.add("contact", i, j + 2, f"{verb.capitalize()} {unit} (frequency ending .{tail})",
+                            unit=unit, frequency=None)
         if self.word(j, "on"):
             j += 1
-        freq = self.frequency(j)
+        freq = self.frequency(j, after_contact=True)
         if freq:
             value, j = freq
             line = f"{verb.capitalize()} {unit + ' ' if unit else ''}on {value}"
@@ -398,7 +438,9 @@ class Parser:
             (("cleared", "for", "takeoff"), "Cleared for takeoff"), (("cleared", "take", "off"), "Cleared for takeoff"),
             (("line", "up", "and", "wait"), "Line up and wait"), (("line", "up"), "Line up"),
             (("hold", "short", "of"), "Hold short of"), (("hold", "short"), "Hold short of"),
-            (("vacate",), "Vacate"), (("land", "after"), "Land after"), (("cross",), "Cross"),
+            (("vacate",), "Vacate"), (("land", "after"), "Land after"), (("cross",), "Cross"), (("crossing",), "Cross"),
+            (("cleared", "to", "cross"), "Cleared to cross"), (("clear", "to", "cross"), "Cleared to cross"),
+            (("clear", "to", "land"), "Cleared to land"), (("clear", "for", "takeoff"), "Cleared for takeoff"),
         ]
         hit = self.first_seq(i, [w for w, _ in patterns])
         j = None
@@ -412,6 +454,8 @@ class Parser:
             if rw:
                 value, end = rw
                 return self.add("runway", i, end, f"{line + ' runway' if line else 'Runway'} {value}", runway=value)
+        if hit and (rw := self.runway(j)):
+            return self.add("runway", i, rw[1], f"{line} runway {rw[0]}", runway=rw[0])
         if hit:
             return self.add("runway", i, j, line)
         return None
@@ -434,6 +478,124 @@ class Parser:
                 rw, j = found
         line = f"Cleared for the {kind + ' ' if kind else ''}approach{f' to runway {rw}' if rw else ''}"
         return self.add("approach", i, j, line, approach=kind, runway=rw)
+
+    # ---- airport surface (taxiways are shown as letters: "hotel" -> H, "alpha 8" -> A8) ----
+    def taxiway_at(self, i: int) -> tuple[str, int] | None:
+        """One taxiway: a phonetic word or a written capital letter, with an optional 1-2 digit number."""
+        if i >= len(self.units) or self.units[i].number:
+            return None
+        text, raw = self.units[i].text, self.raw[self.units[i].start:self.units[i].end]
+        if text in PHONETIC:
+            letter = text[0].upper()
+        elif len(raw) == 1 and raw.isupper() and raw not in {"I"}:
+            letter = raw
+        else:
+            return None
+        j = i + 1
+        number = self.num(j)
+        if number and number.isdigit() and len(number) <= 2:
+            letter, j = letter + str(int(number)), j + 1
+        elif number and number.isdigit():
+            return None  # "Delta 972" is an airline, not taxiway D.
+        return letter, j
+
+    def taxiways_at(self, i: int) -> tuple[list[str], int] | None:
+        """A route of taxiways: "bravo, alpha 8 and kilo" -> [B, A8, K]."""
+        found, j = [], i
+        while (hit := self.taxiway_at(j)) is not None:
+            found.append(hit[0])
+            j = hit[1]
+            if self.word(j, "and", "then") and self.taxiway_at(j + 1):
+                j += 1
+        return (found, j) if found else None
+
+    def surface(self, i: int) -> int | None:
+        """Ground movement: hold short of a taxiway, turns onto taxiways, give way, follow, stay on, remain clear."""
+        hold = self.seq(i, ("hold", "short", "of")) or self.seq(i, ("hold", "short"))
+        if hold and (route := self.taxiways_at(hold)):
+            return self.add("ground", i, route[1], f"Hold short of taxiway {route[0][0]}", taxiways=route[0])
+        for words, verb in ((("turn", "right", "onto"), "Turn right onto"), (("turn", "left", "onto"), "Turn left onto"),
+                            (("turn", "right", "on"), "Turn right onto"), (("turn", "left", "on"), "Turn left onto"),
+                            (("right", "onto"), "Turn right onto"), (("left", "onto"), "Turn left onto"),
+                            (("right", "on"), "Turn right onto"), (("left", "on"), "Turn left onto"),
+                            (("stay", "on"), "Stay on"), (("continue", "on"), "Continue on"), (("via",), "Via"),
+                            (("at",), "At")):
+            end = self.seq(i, words)
+            if end and (route := self.taxiways_at(end)):
+                names = ", ".join(route[0])
+                return self.add("ground", i, route[1], f"{verb} taxiway{'s' if len(route[0]) > 1 else ''} {names}",
+                                taxiways=route[0])
+        if self.word(i, "taxi") and self.word(i + 1, "via") and (route := self.taxiways_at(i + 2)):
+            return self.add("ground", i, route[1], f"Taxi via {', '.join(route[0])}", taxiways=route[0])
+        if self.word(i, "taxi") and self.word(i + 1, "to"):
+            j = self.name_until(i + 2, limit=3)
+            if j > i + 2:
+                return self.add("ground", i, j, f"Taxi to {self.raw[self.units[i + 2].start:self.units[j - 1].end]}")
+        for start, label in ((("give", "way", "to"), "Give way to"), (("give", "way"), "Give way to"),
+                             (("follow",), "Follow"), (("behind",), "Behind")):
+            end = self.seq(i, start)
+            if end:
+                j = end
+                while j < len(self.units) and j - end < 4 and self.units[j].text not in KEYWORDS | PROBLEM_STARTS \
+                        and not self.word(j, "then", "cross", "hold", "taxi", "monitor", "contact"):
+                    j += 1
+                if j > end:
+                    return self.add("ground", i, j, f"{label} {self.raw[self.units[end].start:self.units[j - 1].end]}")
+        if self.word(i, "remain") and self.word(i + 1, "north", "south", "east", "west", "clear") and self.word(i + 2, "of"):
+            j = i + 3
+            target = None
+            if self.word(j, "runway") and (rw := self.runway(j + 1)):
+                target, j = f"runway {rw[0]}", rw[1]
+            elif route := self.taxiways_at(j):
+                target, j = f"taxiway {route[0][0]}", route[1]
+            if target:
+                extra = self.seq(j, ("at", "all", "times"))
+                line = f"Remain {self.units[i + 1].text} of {target}{' at all times' if extra else ''}"
+                return self.add("ground", i, extra or j, line)
+        if self.seq(i, ("keep", "speed", "up")) or self.seq(i, ("keep", "your", "speed", "up")) or self.seq(i, ("keep", "the", "speed", "up")):
+            end = self.seq(i, ("keep", "speed", "up")) or self.seq(i, ("keep", "your", "speed", "up")) or self.seq(i, ("keep", "the", "speed", "up"))
+            return self.add("speed", i, end, "Keep the speed up")
+        if self.word(i, "expedite"):
+            return self.add("ground", i, i + 1, "Expedite")
+        if self.word(i, "number") and (n := self.num(i + 1)) and n.isdigit() and len(n) == 1:
+            return self.add("sequence", i, i + 2, f"Number {n} in sequence")
+        wind = self.seq(i, ("wind",)) or self.seq(i, ("the", "wind")) or self.seq(i, ("wind", "is")) or self.seq(i, ("the", "wind", "is"))
+        if wind:
+            direction_, j = self.num(wind), wind + 1
+            if direction_ and direction_.isdigit() and len(direction_) == 3:
+                if self.word(j, "at"):
+                    j += 1
+                speed = self.num(j)
+                if speed and speed.isdigit():
+                    return self.add("wind", i, j + 1, f"Wind from {direction_}° at {speed} knots")
+                return self.add("wind", i, j, f"Wind from {direction_}°")
+        caution = self.seq(i, ("use", "caution")) or (self.seq(i, ("caution",)) if not self.word(i + 1, "wake") else None)
+        if caution:
+            j = caution + 1 if self.word(caution, "for") else caution
+            k = j
+            while k < len(self.units) and k - j < 8 and self.units[k].text not in KEYWORDS | PROBLEM_STARTS:
+                k += 1
+            detail = self.raw[self.units[j].start:self.units[k - 1].end] if k > j else ""
+            return self.add("traffic", i, k if k > j else caution, f"Caution{': ' + detail if detail else ''}")
+        if self.seq(i, ("caution", "wake", "turbulence")) or self.seq(i, ("caution", "wake")):
+            end = self.seq(i, ("caution", "wake", "turbulence")) or self.seq(i, ("caution", "wake"))
+            return self.add("traffic", i, end, "Caution: wake turbulence")
+        if self.seq(i, ("as", "requested")):
+            return self.add("acknowledgement", i, i + 2, "As requested")
+        if self.word(i, "ils", "rnav", "visual", "localizer") and not self.word(i + 1, "approach"):
+            j = i + 1
+            if self.word(j, "runway"):
+                j += 1
+            if rw := self.runway(j):
+                return self.add("approach", i, rw[1], f"{self.units[i].text.upper() if self.units[i].text != 'visual' else 'Visual'} approach, runway {rw[0]}", runway=rw[0])
+        after_bare_number = i > 0 and self.units[i - 1].number and not (
+            self.callsign and self.callsign["span"][1] >= self.units[i - 1].end)
+        if (route := self.taxiways_at(i)) and not after_bare_number \
+                and self.word(route[1], "hold", "cross", "taxi", "right", "left", "then", "continue", "short", "expedite"):
+            # A bare taxiway as a position, only right before a ground instruction: "hotel, hold short of ...".
+            # After a number it is part of a callsign ("84 bravo lima").
+            return self.add("ground", i, route[1], f"Taxiway {', '.join(route[0])}", taxiways=route[0])
+        return None
 
     def taxi(self, i: int) -> int | None:
         for words, line in ((("push", "and", "start", "approved"), "Pushback and engine start approved"),
@@ -496,10 +658,8 @@ class Parser:
             end = self.name_until(i + 2, limit=2)
             if end > i + 2:
                 return self.add("instruction_other", i, end, f"Be level by {self.raw[self.units[i + 2].start:self.units[end - 1].end].upper()}")
-        if self.word(i, "for"):
-            end = self.name_until(i + 1, limit=3)
-            if end > i + 1:
-                return self.add("reason", i, end, f"Reason given: {self.raw[self.units[i + 1].start:self.units[end - 1].end]}")
+        # "for ..." is not read as a reason: on live audio it matched "caution for numerous targets"
+        # and "30 for check out", and stating a reason is interpretation the app does not make.
         return None
 
     def problem(self, i: int) -> int | None:
@@ -533,7 +693,7 @@ class Parser:
         return None
 
     def parse(self) -> dict:
-        order = [self.problem, self.correction, self.radar_contact, self.approach, self.runway_clause, self.altitude,
+        order = [self.problem, self.correction, self.radar_contact, self.approach, self.surface, self.runway_clause, self.altitude,
                  self.heading, self.speed, self.direct, self.contact, self.squawk, self.pressure, self.taxi,
                  lambda i: self.open_ended(i, "report", "Report", "report"),
                  lambda i: self.open_ended(i, "expect", "Expect", "expect"),
@@ -543,14 +703,15 @@ class Parser:
         last_unmatched = -2
         i = 0
         if self.units:
-            i = self.callsign_at(0) or self.registration_at(0) or 0
+            i = self.callsign_at(0) or self.registration_at(0) or \
+                (self.registration_callsign_at(0) if self.phraseology == "faa" else None) or 0
         while i < len(self.units):
             if self.word(i, "and", "then", "to", "please", "now", "on"):
                 i += 1
                 continue
             nxt = next((j for step in order if (j := step(i))), None)
             if nxt is None and self.callsign is None:
-                nxt = self.callsign_at(i)
+                nxt = self.callsign_at(i) or (self.registration_callsign_at(i) if self.phraseology == "faa" else None)
             if nxt is None and (j := self.facility(i)):
                 nxt = j
             if nxt is None:
@@ -575,6 +736,8 @@ class Parser:
 
 INSTRUCTIONS = {"altitude", "heading", "speed", "direct", "contact", "squawk", "pressure", "runway", "approach",
                 "ground", "report", "expect"}
+# Information a controller gives with instructions; it can complete an explanation but is not an instruction.
+INFORMATION = {"wind", "sequence", "traffic"}
 
 
 def understand(text: str, speaker_role: str = "unknown", phraseology: str = "icao") -> dict:
@@ -597,10 +760,15 @@ def understand(text: str, speaker_role: str = "unknown", phraseology: str = "ica
         summary = f"{who} says {len(clauses)} recognised part{'s' if len(clauses) != 1 else ''}."
     if result["flags"]:
         summary += " Something to check is flagged below."
-    return {**result, "complete": complete, "summary": summary, "instruction_count": len(instructions)}
+    return {**result, "text": text, "complete": complete, "summary": summary, "instruction_count": len(instructions)}
 
 
 SOCIAL = {"greeting", "farewell", "thanks"}
+
+
+def _lower_first(line: str) -> str:
+    """Lower-case a line's first letter for use mid-sentence, but keep acronyms such as ILS."""
+    return line if len(line) > 1 and line[1].isupper() else line[0].lower() + line[1:]
 
 
 def direction(understanding: dict) -> dict:
@@ -614,7 +782,7 @@ def direction(understanding: dict) -> dict:
     unknown = {"speaker": "unknown", "aircraft": None, "aircraft_written": None, "station": None,
                "rule": "phrasing_rule_unverified"}
     if not callsign:
-        return unknown
+        return {**unknown, **content_cue(understanding)}
     start, end = callsign["span"]
     station = next((c.get("name") for c in clauses if c["kind"] in {"facility", "radar_contact"} and c.get("name")), None)
     before = [c for c in clauses if c["span"][1] <= start and c["kind"] not in SOCIAL]
@@ -628,7 +796,115 @@ def direction(understanding: dict) -> dict:
         return {**found, "speaker": "controller"}  # "Delta 405, cross runway 22 right"
     if before and not after and not noise_after:
         return {**found, "speaker": "pilot"}  # "cross runway 22 right, Delta 405"
-    return {**found, "speaker": "unknown"}
+    return {**found, **content_cue(understanding)}
+
+
+# Only a controller issues these; a pilot reading one back ends with their callsign (handled above).
+CONTROLLER_CLAUSE_LINES = ("Cleared to land", "Cleared for takeoff", "Line up and wait", "Hold short", "Cross",
+                           "Cleared to cross", "Taxi via", "Contact", "Monitor", "Number ", "Wind from", "Caution",
+                           "Expedite", "Give way", "Follow", "Remain ", "Keep the speed up", "Squawk", "Set transponder")
+PILOT_WORDS = re.compile(r"\b(?:request(?:ing)?|ready|with you|checking in|we're|we are|we'll|we will|we've|"
+                         r"looking for|unable|inbound|our|my|I'm)\b", re.IGNORECASE)
+
+
+def content_cue(understanding: dict) -> dict:
+    """When the callsign's position doesn't settle it, what was said can: controllers issue clearances
+    and instructions; pilots request, report, and speak in the first person. Disclosed, unverified."""
+    text = understanding.get("text", "")
+    lines = [c["line"] for c in understanding["clauses"] if c["kind"] not in {"callsign", "facility"}]
+    controller = any(line.startswith(CONTROLLER_CLAUSE_LINES) for line in lines)
+    pilot = bool(PILOT_WORDS.search(text))
+    if controller and not pilot:
+        return {"speaker": "controller", "rule": "content_cue_unverified"}
+    if pilot and not controller:
+        return {"speaker": "pilot", "rule": "content_cue_unverified"}
+    return {"speaker": "unknown"}
+
+
+def readable(text: str, understanding: dict) -> str:
+    """The transcript with taxiways written as letters ("hotel" -> H, "alpha 8" -> A8).
+
+    Only words inside a clause the parser identified as a taxiway route change; everything else,
+    including airline names such as "Delta", stays exactly as transcribed. Display only: the
+    transcript itself is never altered.
+    """
+    spans = [c["span"] for c in understanding.get("clauses", []) if c.get("taxiways")]
+    if not spans:
+        return text
+    units = tokenize(text)
+    edits = []
+    for k, unit in enumerate(units):
+        if not any(a <= unit.start and unit.end <= b for a, b in spans) or unit.number:
+            continue
+        raw = text[unit.start:unit.end]
+        if unit.text in PHONETIC or (len(raw) == 1 and raw.isupper()):
+            letter, end = unit.text[0].upper(), unit.end
+            nxt = units[k + 1] if k + 1 < len(units) else None
+            if nxt and nxt.number and nxt.text.isdigit() and len(nxt.text) <= 2 and not text[unit.end:nxt.start].strip() \
+                    and any(a <= nxt.start and nxt.end <= b for a, b in spans):
+                letter, end = letter + str(int(nxt.text)), nxt.end
+            edits.append((unit.start, end, letter))
+    out, last = [], 0
+    for start, end, letter in edits:
+        if start < last:
+            continue
+        out += [text[last:start], letter]
+        last = end
+    return "".join(out) + text[last:]
+
+
+TURN_BREAK = re.compile(r"\s*!\s*")
+
+
+SENTENCE = re.compile(r"(?<=[.?])\s+(?=\S)")
+
+
+def _opens_or_closes_a_call(sentence: str, phraseology: str) -> tuple[bool, bool]:
+    """Does a sentence open with a callsign or a station call, and does it end with a callsign?"""
+    result = Parser(sentence, phraseology).parse()
+    clauses = result["clauses"]
+    body = sentence.rstrip(" .?,")
+    first = clauses[0] if clauses else None
+    opens = bool(first and first["span"][0] == 0 and first["kind"] in {"callsign", "facility"})
+    callsign = result["callsign"]
+    closes = bool(callsign and callsign["span"][1] >= len(body) and callsign["span"][0] > 0)
+    return opens, closes
+
+
+def turns(text: str, phraseology: str = "faa") -> list[tuple[int, int]]:
+    """Spans of speaker turns inside one received clip.
+
+    The US ATC model writes "!" where one transmission ends and the next begins
+    ("...ILS 22 left.! 1185, Kennedy Tower, ..."); ATC speech has no exclamations, so "!" is a
+    boundary. Within a piece, a new sentence starts a new turn when it opens with a callsign or a
+    station call, or when the sentence before it ended with a callsign (a pilot's readback).
+    """
+    pieces, start = [], 0
+    for match in TURN_BREAK.finditer(text):
+        if text[start:match.start()].strip():
+            pieces.append((start, match.start()))
+        start = match.end()
+    if text[start:].strip():
+        pieces.append((start, len(text.rstrip())))
+    spans = []
+    for a, b in pieces or [(0, len(text))]:
+        sentences, cursor = [], a
+        for match in SENTENCE.finditer(text, a, b):
+            sentences.append((cursor, match.start()))
+            cursor = match.end()
+        sentences.append((cursor, b))
+        current = sentences[0]
+        _, closed = _opens_or_closes_a_call(text[current[0]:current[1]], phraseology)
+        for nxt in sentences[1:]:
+            opens, closes = _opens_or_closes_a_call(text[nxt[0]:nxt[1]], phraseology)
+            if opens or closed:
+                spans.append(current)
+                current = nxt
+            else:
+                current = (current[0], nxt[1])
+            closed = closes
+        spans.append(current)
+    return spans or [(0, len(text))]
 
 
 # Every clause kind except purely social ones appears in a complete explanation's sentence.
@@ -652,7 +928,7 @@ def combine(analysis: dict, understanding: dict, speaker_role: str) -> dict:
     spoken = [c for c in clauses if c["kind"] not in SOCIAL_KINDS]
     if understanding["complete"] and speaker_role == "pilot" and callsign and spoken and not flagged:
         # A pilot's words are reported as theirs, never as a new controller instruction.
-        lines = [c["line"][0].lower() + c["line"][1:] for c in spoken]
+        lines = [_lower_first(c["line"]) for c in spoken]
         merged.update({
             "status": "explained", "reason_code": None, "reason": None,
             "callsign": {"raw": callsign["raw"], "span": callsign["span"], "written": callsign["written"],
@@ -667,7 +943,7 @@ def combine(analysis: dict, understanding: dict, speaker_role: str) -> dict:
             merged["reason"] = (f"{analysis['reason']} A possible problem is mentioned; listen to the recording."
                                 if analysis.get("reason") else analysis.get("reason"))
         return merged
-    lines = [c["line"][0].lower() + c["line"][1:] for c in clauses if c["kind"] not in SOCIAL_KINDS]
+    lines = [_lower_first(c["line"]) for c in clauses if c["kind"] not in SOCIAL_KINDS]
     kinds = {c["kind"] for c in clauses}
     glossary = [entry for kind, entry in GLOSSARY_BY_KIND.items() if kind in kinds]
     merged.update({

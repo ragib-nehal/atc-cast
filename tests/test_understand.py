@@ -85,8 +85,8 @@ class DirectionTests(unittest.TestCase):
         self.assertEqual(self.who("Delta 405 heavy, cross runway 22R."), ("controller", "DAL405"))
         self.assertEqual(self.who("cross runway 22R, Delta 405 heavy"), ("pilot", "DAL405"))
         self.assertEqual(self.who("Kennedy tower, Delta 405 heavy, ready runway 22R"), ("pilot", "DAL405"))
-        self.assertEqual(self.who("yeah that's fine, Delta 405, we'll take it"), ("unknown", "DAL405"))
-        self.assertEqual(self.who("hold short of runway 22R"), ("unknown", None))
+        self.assertEqual(self.who("yeah that's fine, Delta 405, we'll take it"), ("pilot", "DAL405"))  # "we'll": first person
+        self.assertEqual(self.who("hold short of runway 22R"), ("controller", None))  # an instruction: content cue
 
 
 class UsTaxiwayAndDesignatorTests(unittest.TestCase):
@@ -95,3 +95,91 @@ class UsTaxiwayAndDesignatorTests(unittest.TestCase):
         self.assertIsNone(understand("Tower, Bridgeport, 4759, LST2L.", "unknown", "faa")["callsign"])
         self.assertEqual(understand("DAL412, hold short runway 22R.", "unknown", "faa")["callsign"]["designator"], "DAL412")
         self.assertEqual(understand("sierra papa sierra climb flight level 100", "controller", "icao")["callsign"]["designator"], "SPS")
+
+
+class SurfaceMovementTests(unittest.TestCase):
+    def explain_live(self, text):
+        from atc_input.explain import explain
+        from atc_input.understand import combine, direction
+        role = direction(understand(text, "unknown", "faa"))["speaker"]
+        return role, combine(explain(text, role, [], "faa"), understand(text, role, "faa"), role)
+
+    def test_taxi_instructions_are_explained_with_taxiway_letters(self):
+        role, result = self.explain_live("JetBlue 58, hotel hold short of runway 22 right.")
+        self.assertEqual(role, "controller")
+        self.assertEqual(result["explanation"], "The controller tells JetBlue 58: taxiway H; hold short of runway 22R.")
+        _, route = self.explain_live("Endeavor 1596, taxi via bravo, alpha 8, hold short of kilo.")
+        self.assertEqual(route["explanation"], "The controller tells Endeavor 1596: taxi via B, A8; hold short of taxiway K.")
+
+    def test_tower_information_and_partial_frequencies_keep_their_values(self):
+        _, landing = self.explain_live("American 1185, Kennedy Tower, number 2, wind 200 at 10, runway 22 left, cleared to land.")
+        self.assertEqual(landing["explanation"], "The controller tells American 1185: number 2 in sequence; "
+                                                 "wind from 200° at 10 knots; runway 22L; cleared to land.")
+        _, monitor = self.explain_live("Delta 972 heavy, follow the company, cross runway 22 right, monitor ground point niner.")
+        self.assertIn("monitor Ground (frequency ending .9)", monitor["explanation"])
+
+    def test_a_pilot_readback_is_the_pilots_words(self):
+        role, result = self.explain_live("Hotel, hold short, 22 right, Endeavor 5296.")
+        self.assertEqual(role, "pilot")
+        self.assertEqual(result["explanation"], "The pilot of Endeavor 5296 says: taxiway H; hold short of runway 22R.")
+        _, ils = self.explain_live("Tower, American 1185, ILS 22 left.")
+        self.assertEqual(ils["explanation"], "The pilot of American 1185 says: ILS approach, runway 22L.")
+
+
+class TurnAndReadableTests(unittest.TestCase):
+    def test_model_turn_marks_split_a_clip_into_speakers(self):
+        from atc_input.understand import turns
+        text = "Tower, American 1185, ILS 22 left.! 1185, Kennedy Tower, number 2, cleared to land."
+        self.assertEqual([text[a:b] for a, b in turns(text)],
+                         ["Tower, American 1185, ILS 22 left.", "1185, Kennedy Tower, number 2, cleared to land."])
+        self.assertEqual(turns("Delta 405, cross runway 22R."), [(0, 28)])
+
+    def test_taxiways_read_as_letters_but_airline_names_stay(self):
+        from atc_input.understand import readable
+        text = "Delta 1596, taxi via bravo, alpha 8, hold short of kilo."
+        self.assertEqual(readable(text, understand(text, "controller", "faa")), "Delta 1596, taxi via B, A8, hold short of K.")
+
+
+class LiveTurnTests(unittest.TestCase):
+    def test_registration_callsigns_are_not_taxiways(self):
+        result = understand("84 bravo lima, use caution for numerous targets", "unknown", "faa")
+        self.assertEqual(result["callsign"]["written"], "84BL")
+        self.assertIsNone(result["callsign"]["designator"])
+        self.assertFalse(any(c.get("taxiways") for c in result["clauses"]))
+        medevac = understand("Medevac 347 Mike Tango, remain west of runway 22 right at all times.", "unknown", "faa")
+        self.assertEqual(medevac["callsign"]["written"], "Medevac 347MT")
+        self.assertIn("Remain west of runway 22R at all times", [c["line"] for c in medevac["clauses"]])
+
+    def test_a_new_callsign_or_station_call_starts_a_new_turn(self):
+        from atc_input.understand import turns
+        text = "Good day, 4 bravo lima. Delta 1387, contact tower 123.9."
+        self.assertEqual([text[a:b] for a, b in turns(text)], ["Good day, 4 bravo lima.", "Delta 1387, contact tower 123.9."])
+        readback = "Cross runway 22 right, Delta 405. Delta 405, monitor ground."
+        self.assertEqual(len(turns(readback)), 2)
+        one = "Delta 405, cross runway 22 right. Then monitor ground."
+        self.assertEqual(len(turns(one)), 1)
+
+
+class ContactShorthandTests(unittest.TestCase):
+    def test_short_frequencies_only_after_contact(self):
+        contact = understand("Delta 1387, contact tower 1239.", "controller", "faa")
+        self.assertIn("Contact Tower on 123.9", [c["line"] for c in contact["clauses"]])
+        flight = understand("1185, Kennedy Tower, number 2.", "controller", "faa")
+        self.assertNotIn("frequency", [c["kind"] for c in flight["clauses"]])
+        caution = understand("84 bravo lima, use caution for numerous targets", "controller", "faa")
+        self.assertIn("Caution: numerous targets", [c["line"] for c in caution["clauses"]])
+        self.assertNotIn("reason", [c["kind"] for c in caution["clauses"]])
+
+
+class ContentCueTests(unittest.TestCase):
+    def who(self, text):
+        from atc_input.understand import direction
+        d = direction(understand(text, "unknown", "faa"))
+        return d["speaker"], d["rule"]
+
+    def test_instructions_suggest_the_controller_and_requests_the_pilot(self):
+        self.assertEqual(self.who("Exit via hotel, hold short of runway 22 right."), ("controller", "content_cue_unverified"))
+        self.assertEqual(self.who("22 left, cleared to land."), ("controller", "content_cue_unverified"))
+        self.assertEqual(self.who("We're ready at hotel, request runway 22 right."), ("pilot", "content_cue_unverified"))
+        self.assertEqual(self.who("Okay, thanks."), ("unknown", "phrasing_rule_unverified"))
+        self.assertEqual(self.who("Delta 405, cross runway 22R.")[0], "controller")
