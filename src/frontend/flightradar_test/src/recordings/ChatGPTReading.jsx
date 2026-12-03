@@ -14,7 +14,7 @@ async function json(url, options) {
  * A second reading from the listener's own ChatGPT plan. Only parts whose words are in the
  * transcript and whose numbers come from those words are shown; the rule-based reading stays primary.
  */
-export function ChatGPTReading({ result, onSelect, selected }) {
+export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint }) {
   const [status, setStatus] = useState(null);
   const [models, setModels] = useState([]);
   const [reading, setReading] = useState(null);
@@ -52,7 +52,7 @@ export function ChatGPTReading({ result, onSelect, selected }) {
     setBusy(true);
     setError('');
     try {
-      setReading(await json(`/api/clips/${encodeURIComponent(result.clip.clip_id)}/interpret?run=${result.run_id}`, { method: 'POST' }));
+      setReading(await json(endpoint ?? `/api/clips/${encodeURIComponent(result.clip.clip_id)}/interpret?run=${result.run_id}`, { method: 'POST' }));
     } catch (problem) {
       setError(problem.message);
     } finally {

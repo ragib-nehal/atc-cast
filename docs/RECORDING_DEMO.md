@@ -92,11 +92,10 @@ leaves.
 
 A feed whose `source` is `device:<audio input name>` (for example
 `device:BlackHole 2ch`) records a macOS audio input instead of a stream. Use it
-for LiveATC NYC while server access is pending:
+for LiveATC NYC (the chosen route; server access is not being pursued):
 
-1. Set the Mac's sound output to a Multi-Output Device that contains both your
-   speakers or headphones and BlackHole 2ch, so you hear the feed while BlackHole
-   gets a copy.
+1. Set the Mac's sound output to BlackHole 2ch. The app plays the feed back
+   on your headphones or speakers itself.
 2. Play the JFK, LGA, or EWR feed on liveatc.net in your browser as a normal listener.
 3. In ATCCast **Live**, choose "New York (LiveATC, played on this Mac)" and press
    **Listen live**.
@@ -122,10 +121,15 @@ on real JFK audio the untuned model gave correct US callsigns and plain English,
 while the UWB-tuned model, trained only on Czech airspace, invented words. Load
 it with `ATC_DEMO_COMPARE_MODEL=base-4bit`.
 
-There is one ordinary connection to LiveATC, and nothing is relayed beyond this
-Mac. LiveATC's November 27 permission covers transcription and local processing.
-The device is found by name each time, and its level is raised by about 12 dB,
-because loopback audio arrives quieter than a stream.
+There is one ordinary connection to LiveATC, and no audio leaves this Mac.
+LiveATC's November 27 permission covers transcription and local processing.
+The device is found by name each time.
+
+A feed with `"external_processing": "chatgpt_transcript_text"` and an
+`external_processing_basis` file shows **Read with ChatGPT** on its live
+strips. Only the transcript text, the rule-based reading, and nearby callsigns
+are sent, to the listener's own ChatGPT account. The NYC feed is opted in for
+internal testing only, not for the demo. Remove the two keys to turn it off.
 
 To rebuild the basemap, download the two Natural Earth files listed in
 `scripts/build_basemap.py` and run `python3 scripts/build_basemap.py <dir>`.

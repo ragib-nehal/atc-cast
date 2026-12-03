@@ -255,6 +255,15 @@ class WebRouteTests(IntakeCase):
         self.assertEqual(response.status, 403)
         self.assertIn("not approved", body["error"])
 
+    def test_live_chatgpt_reading_is_refused_for_feeds_that_did_not_opt_in(self):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("POST", f"/api/live/feeds/standin/interpret?day=2026-12-03&run={'a' * 32}",
+                           headers={"Host": f"127.0.0.1:{self.port}"})
+        response = connection.getresponse()
+        response.read()
+        connection.close()
+        self.assertEqual(response.status, 403)
+
     def test_unknown_paths_stay_closed(self):
         for path in ("/fonts/OFL.txt", "/demo_assets/app.js", "/../pyproject.toml"):
             self.assertEqual(self.get(path)[0].status, 404, path)

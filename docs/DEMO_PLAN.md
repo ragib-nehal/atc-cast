@@ -14,7 +14,8 @@ per feature. Each feature ends with tests and a browser check.
 - The demo could not start: the Python environments named in `.env` no longer
   existed. A native arm64 `.venv` now replaces the demo environment.
 - LiveATC permission for NYC feeds is on file. Its stream servers block
-  automated clients, so there is no live NYC audio yet.
+  automated clients. Live NYC audio now comes through option 2 below, the
+  chosen route.
 
 ## Status
 
@@ -34,10 +35,9 @@ Features 1 to 5 and 7 are done on this branch. Feature 6 is the options list bel
 
 ## Live ATC workaround options (for discussion, not built)
 
-1. **Ask LiveATC for server access.** Their permission already covers
-   connecting, transcribing, and keeping short clips. They need to allowlist
-   our IP address or give us a token. With that, it's a config change.
-2. **Listener's own audio.** Play the NYC feed in a normal browser and route
+1. **Ask LiveATC for server access.** Not pursued (2026-12-03): option 2
+   works, so we improve it instead.
+2. **Listener's own audio (chosen, working).** Play the NYC feed in a normal browser and route
    the Mac's output into the engine through BlackHole (open source). There is
    one ordinary connection and nothing is bypassed. Permission covers
    transcription and local processing.

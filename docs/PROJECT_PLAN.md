@@ -83,8 +83,13 @@ Guardrails:
   `external_processing_status: approved`. On December 3 Mohamed approved this for UWB-ATCC
   transcripts only (never audio). The source review was updated, the old one
   kept in `permissions/history/`, and the app honours a later approved review
-  when its evidence checksum is intact. LiveATC audio stays local unless LiveATC extends
-  its permission.
+  when its evidence checksum is intact. LiveATC audio never leaves the Mac.
+  On 2026-12-03 the project lead decided that NYC live transcript text (never
+  audio) may be read with the listener's own ChatGPT account, for internal
+  testing only, with ChatGPT storage off. LiveATC's conditions restrict the
+  original audio, not transcript text. The decision is retained in
+  `permissions/liveatc_nyc_chatgpt_text_2026-12-03.txt`, and a feed must opt in
+  with `external_processing` pointing at it.
 - **Validated.** A part is dropped if its quoted words aren't in the transcript,
   if it has a number the words don't contain, or if it states a reason, mood, or
   intent. The raw reply is saved next to the run record. The rule-based clause
@@ -133,7 +138,10 @@ approves this proposal.
   airline names, bare altitudes in feet). The speaker role comes from a
   disclosed, unverified rule: a transmission that opens with a callsign is
   treated as the controller. That rule needs evaluation before any accuracy
-  claim. The stream URLs are still pending from LiveATC. Stand-in feeds built
+  claim. **Chosen route (2026-12-03):** the listener plays the feed in a
+  browser and the app captures it through BlackHole. We are no longer pursuing
+  LiveATC server access; we improve this route while looking for better
+  options (for example our own receivers). Stand-in feeds built
   from approved recordings use the same engine and are never linked to
   aircraft.
 - **Out of scope until approved.** Sector or frequency assignment per

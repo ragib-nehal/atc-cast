@@ -56,6 +56,10 @@ def load_feeds(root: Path, config: Path) -> list[dict]:
         if not FEED_ID.fullmatch(feed["id"]) or feed["phraseology"] not in {"icao", "faa"}:
             raise ValueError(f"Feed {feed['id']!r} has an invalid id or phraseology")
         resolve_file(root, feed["permission"])  # Fails closed when the evidence is absent.
+        if feed.get("external_processing"):
+            if feed["external_processing"] != "chatgpt_transcript_text" or not feed.get("external_processing_basis"):
+                raise ValueError(f"Feed {feed['id']!r}: external processing needs a known kind and a recorded basis")
+            resolve_file(root, feed["external_processing_basis"])
         source = feed["source"]
         remote = source.startswith(("http://", "https://"))
         # "device:<name>" records a Mac audio input, e.g. BlackHole carrying a feed the operator is listening to.
@@ -229,7 +233,23 @@ class LiveFeed:
         capture = "device" if self.config["source"].startswith("device:") else "stream"
         monitor = getattr(self, "monitor", None)
         return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
-                "capture": capture, "plays_on": monitor[1] if monitor else None}
+                "capture": capture, "plays_on": monitor[1] if monitor else None,
+                "chatgpt": self.chatgpt_allowed()}
+
+    def chatgpt_allowed(self) -> bool:
+        """Transcript text may go to the listener's ChatGPT plan only when the feed opts in with a recorded basis."""
+        # load_feeds has already resolved the basis file and refused the feed if it was missing.
+        return self.config.get("external_processing") == "chatgpt_transcript_text" \
+            and bool(self.config.get("external_processing_basis"))
+
+    def record(self, day: str, run_id: str) -> dict | None:
+        """A saved live run record, or None."""
+        if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and re.fullmatch(r"[0-9a-f]{32}", run_id)):
+            return None
+        try:
+            return json.loads((self.run_root / day / f"{run_id}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
 
     # ---- listeners ----
     def subscribe(self) -> queue.Queue:

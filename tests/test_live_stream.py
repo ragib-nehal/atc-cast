@@ -103,6 +103,17 @@ class FeedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.load({key: value for key, value in self.feed.items() if key != "credit"})
 
+    def test_chatgpt_reading_of_a_feed_needs_a_known_kind_and_retained_basis(self):
+        self.assertFalse(LiveFeed(self.load(self.feed)[0], self.root, lambda p: {}, threading.Lock()).chatgpt_allowed())
+        with self.assertRaises((OSError, ValueError)):
+            self.load({**self.feed, "external_processing": "chatgpt_transcript_text",
+                       "external_processing_basis": "00_governance/permissions/missing.txt"})
+        with self.assertRaises(ValueError):
+            self.load({**self.feed, "external_processing": "anything", "external_processing_basis": self.feed["permission"]})
+        opted = self.load({**self.feed, "external_processing": "chatgpt_transcript_text",
+                           "external_processing_basis": self.feed["permission"]})[0]
+        self.assertTrue(LiveFeed(opted, self.root, lambda p: {}, threading.Lock()).chatgpt_allowed())
+
     def test_a_transmission_is_saved_privately_with_its_raw_output(self):
         def recognize(path):
             with wave.open(str(path), "rb") as audio:

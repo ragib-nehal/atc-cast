@@ -171,6 +171,10 @@ class DemoHandler(BaseHTTPRequestHandler):
             plan.choose_model(slug)
             self._json(200, plan.status())
             return
+        live = re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/interpret", parts.path)
+        if live:
+            self._interpret_live(plan, live[1], parse_qs(parts.query))
+            return
         match = re.fullmatch(r"/api/clips/([A-Za-z0-9_-]+)/interpret", parts.path)
         run = parse_qs(parts.query).get("run", [""])[0]
         if not match or match[1] not in demo.clips or not re.fullmatch(r"[0-9a-f]{32}", run):
@@ -205,7 +209,36 @@ class DemoHandler(BaseHTTPRequestHandler):
         saved = demo.run_dir / f"{run}.chatgpt.json"  # Raw model output, kept apart from the run record.
         saved.write_text(json.dumps({"run_id": run, **reading}, ensure_ascii=False, indent=2) + "\n")
         saved.chmod(0o600)
-        self._json(200, {key: reading[key] for key in ("model", "seconds", "parts", "dropped")})
+        self._json(200, {key: reading[key] for key in ("model", "seconds", "parts", "mishearings", "dropped")})
+
+    def _interpret_live(self, plan, feed_id: str, query: dict) -> None:
+        """Send one live transcript's text (never audio) to the listener's ChatGPT plan, if the feed opts in."""
+        feed = self.server.feeds.get(feed_id)
+        if not feed or not feed.chatgpt_allowed():
+            self._json(403, {"error": "This feed is not approved for reading with ChatGPT."})
+            return
+        day, run = query.get("day", [""])[0], query.get("run", [""])[0]
+        record = feed.record(day, run)
+        if not record:
+            self._json(404, {"error": "That transmission is no longer available."})
+            return
+        role = (record.get("direction") or {}).get("speaker", "unknown")
+        nearby = feed.context() if feed.context else []
+        try:
+            reading = plan.interpret(record["transcript_raw"], record.get("understanding") or {}, role, nearby[:40])
+        except PermissionError as error:
+            self._json(401, {"error": str(error)})
+            return
+        except (RuntimeError, ValueError) as error:
+            self._json(502, {"error": str(error)})
+            return
+        except (HTTPError, URLError, OSError):
+            self._json(502, {"error": "ChatGPT could not be reached. Check the connection and try again."})
+            return
+        saved = feed.run_root / day / f"{run}.chatgpt.json"
+        saved.write_text(json.dumps({"run_id": run, **reading}, ensure_ascii=False, indent=2) + "\n")
+        saved.chmod(0o600)
+        self._json(200, {key: reading[key] for key in ("model", "seconds", "parts", "mishearings", "dropped")})
 
     def do_GET(self) -> None:
         if not self._trusted_host():

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import snapshot from '../data/towers.json';
 import { explanationParts } from '../recordings/evidence.js';
 import { modelName } from '../recordings/RecordingResult.jsx';
+import { ChatGPTReading } from '../recordings/ChatGPTReading.jsx';
 import { LiveMap } from './LiveMap.jsx';
 import {
   clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraft, verticalLabel,
@@ -48,7 +49,7 @@ function Direction({ result }) {
 }
 
 /** A transmission as a flight progress strip: time and source on the left, what was said on the right. */
-function TransmissionStrip({ entry, onReplay, onLocate }) {
+function TransmissionStrip({ entry, onReplay, onLocate, chatgpt }) {
   const { result } = entry;
   const parts = (result.understanding?.clauses || []).filter((c) => KIND_SHORT[c.kind] !== null);
   const unmatched = result.understanding?.unmatched || [];
@@ -71,6 +72,10 @@ function TransmissionStrip({ entry, onReplay, onLocate }) {
         )}
         <p className="strip-transcript">{result.transcript_raw.trim() || 'No speech was transcribed.'}</p>
         <p className="strip-source">{entry.source}{modelName(result) ? `. ${modelName(result)}` : ''}</p>
+        {chatgpt && result.transcript_raw.trim() && (
+          <ChatGPTReading result={result}
+            endpoint={`/api/live/feeds/${encodeURIComponent(result.feed.id)}/interpret?day=${result.created_at.slice(0, 10)}&run=${result.run_id}`} />
+        )}
       </div>
     </li>
   );
@@ -395,7 +400,8 @@ export default function Live() {
                 const plane = named && aircraft.find((a) => normalizeCallsign(a.callsign) === named);
                 return <TransmissionStrip key={entry.result.run_id} entry={entry}
                   onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
-                  onLocate={plane ? () => selectAircraft(plane.icao24) : null} />;
+                  onLocate={plane ? () => selectAircraft(plane.icao24) : null}
+                  chatgpt={entry.origin === 'live' && feed?.chatgpt} />;
               })}
             </ul>
           )}
