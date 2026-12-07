@@ -127,7 +127,8 @@ was done in the Python frontend.
 ATCCast follows the same roles as the Python demo. The pass removed generic
 dark-dashboard defaults and replaced them with choices tied to air traffic control:
 
-- **Palette and type.** Light chart palette and chart magenta from the tables above.
+- **Palette and type.** Light chart palette and chart magenta from the tables above
+  (replaced for ATCCast by the aviation palette in the December 7 pass below).
   Atkinson Hyperlegible Next and Mono are bundled in `public/fonts`, so it looks the
   same offline and on any Mac.
 - **Labels.** Sentence case only. Mono is used only for exact values (codes,
@@ -144,29 +145,76 @@ dark-dashboard defaults and replaced them with choices tied to air traffic contr
   ATC" or "Untuned Whisper") and its transcription time. **Compare with untuned
   model** runs the same clip on the base model and shows both results together.
 
-## ATCCast landing page (December 7 design pass)
+## ATCCast redesign (December 7 design pass)
 
-ATCCast opens on **Home** (`#home`), a short page that says what the app does
-and links to the three views. It takes cues from two references: a light
-aviation landing page with large serif headlines, and a live dashboard with
-a dotted globe.
+ATCCast was redesigned from two references the team chose: Shopify's admin
+"Live view" for the app, and the Aerive aviation landing page for **Home**.
+This pass replaces the December 3 palette and surfaces for ATCCast. The Python
+demo keeps the tables above.
 
-- **Hero.** The headline sits beside a dotted globe of the 583 towered U.S.
-  airports. No stock photo is used: the globe shows real data. The calls to action
-  are **Play a recording** (the one filled magenta pill) and **Listen live**.
-  A card with the approved recording count appears only when the recording
-  service answers.
-- **Serif exception.** Instrument Serif (SIL OFL, bundled in `public/fonts`) sets
-  the landing page's `h1` and `h2` only. Everything else, including the rest of
-  the app, stays in Atkinson Hyperlegible Next. Sentence case still applies.
-- **One shadow.** The floating hero card has a soft shadow so it reads above the
-  globe. All other landing surfaces follow the no-shadow rule.
+### Palette: aviation colours
+
+Drawn from sectional charts and glass-cockpit displays. `tests/palette.test.js`
+checks every text pair for WCAG AA and every indicator for 3:1.
+
+| Token | Hex | Role |
+| --- | --- | --- |
+| `--page` / `--surface` / `--line` | `#eef1f4` / `#ffffff` / `#dde3e8` | Haze-grey canvas, white cards, hairlines |
+| `--ink` / `--ink-2` | `#0f1d2e` / `#4b5a6a` | Night-navy text hierarchy |
+| `--nav` / `--nav-ink` | `#0f1d2e` / `#c9d4df` | Sidebar, and the globe band on Home |
+| `--primary` | `#0f1d2e` | Filled primary buttons (**Transcribe and explain**, **Play a recording**) |
+| `--signal` family | `#a01a5f` … | Sectional-chart magenta, only for on air, live, playback, selection and evidence |
+| `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on navy) |
+| `--explained` / `--uncertain` (+ `-edge`) / `--unsupported` | `#1c6644` / `#7a4f00` (`#b07d00`) / `#44515c` | Result states, always an icon and a word. Uncertain borrows taxiway-sign amber |
+| `--water` | `#e3ecf3` | Sky tint for map water and the globe sphere |
+
+### Layout: sidebar and cards
+
+- **Shell** (`src/shell/`). A 240 px navy sidebar with the serif wordmark,
+  Home, Recordings, Live and U.S. towers, and the learning-and-research note.
+  Below 1000 px it becomes a top bar whose menu button opens the same links in a
+  sheet. Escape closes it and returns focus to the button. A tab bar was ruled
+  out because it would fight the map gestures.
+- **Page header.** Each view opens with its name in Instrument Serif, one plain
+  line under it, and its main controls on the right.
+- **Cards** (`src/ui/`). White, 12 px radius, and a hairline shadow
+  (`--shadow-card`) in place of borders. Metrics run across the top of Live
+  (Channel, Aircraft nearby, Transmissions heard, Last transmission) and U.S.
+  towers (Towered airports, States and territories, FAA data cycle). A metric
+  shows only values the page already holds.
+- **Live.** The map card (the dotted globe, with Positron from zoom 6) sits beside
+  the flight, channel and conversation cards. It stacks below 1100 px.
+- **Recordings.** Player, result and comparison cards on the left, and the browse
+  card (coverage map and strips) on the right. The coverage map stays rather than
+  the globe, because it shows the shaded recording regions.
+- **U.S. towers.** The directory card and the map card. A selected tower swaps the
+  directory for its details card. Cards replace the old gradient fades.
+- **Flight strips stay** the signature element: buff paper and a coloured edge,
+  slimmer and inside cards.
+
+### Home: the landing page
+
+- **Hero.** A full-bleed photo, a wing over a cloud deck (Unsplash, recorded in
+  `docs/RESOURCES.md`, credited in the footer), lightened at the top for the nav
+  and faded to white at the bottom. The serif headline ("Air traffic control,
+  in plain English.") sits low over the clouds, with **Play a recording**
+  (navy filled) and **Listen live**.
+- **Stats band.** Large serif figures from `home/stats.js`: the tower count
+  always, the clip count and live channels only when their API answers. Nothing
+  is shown as zero or guessed.
+- **Bands.** Listen (the real clip list as strips), Read (a drawn sketch of
+  evidence highlighting, not a quoted transcript), the three result states, then
+  the globe of 583 towers on navy, three ways in, what this is not, and a closing
+  line.
+- **Serif.** Instrument Serif sets Home's headings and stats, the wordmark, and
+  each app view's page title. Everything else is Atkinson Hyperlegible.
+- **Motion.** One entrance on load: the hero copy rises and the photo settles,
+  both off with `prefers-reduced-motion`. No scroll reveals. The globe's idle turn
+  follows the rules below.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
   Natural Earth land as an even grid of slate dots, with points in chart magenta.
-  It needs no tiles, so it works offline. While idle it turns once in about four
-  minutes, eastward like the Earth. The turn stops on hover or drag, while the
-  tab is hidden, and always with `prefers-reduced-motion`. A move to a new area
-  uses the 750 ms ease-out from Motion.
+  It needs no tiles. While idle it turns once in about four minutes; the turn
+  stops on hover or drag, while the tab is hidden, and always with reduced motion.
 - **Copy.** It states plainly that the app is for learning and research, that
   machine transcripts can be wrong, and that it does not guess a controller's
   reasons.

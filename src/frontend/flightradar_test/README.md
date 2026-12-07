@@ -9,18 +9,28 @@ npm run dev
 ```
 
 `npm run build` creates the static bundle. `npm test` checks the bundled
-tower coverage and search, transcript evidence, and the context contract and
-fallback.
+tower coverage and search, transcript evidence, the context contract and
+fallback, navigation, the landing stats, and palette contrast.
 
 ## Home
 
-ATCCast opens on **Home** (`#home`): what the app does, how a result is
-labelled, and links to the three views. The hero globe (`map/DotGlobe.jsx`) is
-MapLibre's globe projection over `src/data/landDots.json`, Natural Earth land
-sampled by `tools/build_land_dots.py`, so it needs no tiles. The recording
-count card appears only when the recording service answers. Headlines use
-Instrument Serif, bundled in `public/fonts`; see
-[DESIGN.md](../../../DESIGN.md#atccast-landing-page-december-7-design-pass).
+ATCCast opens on **Home** (`#home`), a full-bleed landing page outside the app
+shell: a photo hero (`public/img/`, Unsplash, see `docs/RESOURCES.md`), a stats
+band, bands on listening, reading and the three result states, the tower globe,
+and links into the three views. `home/stats.js` decides which figures show: the
+tower count always, clip and live-feed counts only when their API answers. The
+globe (`map/DotGlobe.jsx`) is MapLibre's globe projection over
+`src/data/landDots.json`, Natural Earth land sampled by
+`tools/build_land_dots.py`, so it needs no tiles. See
+[DESIGN.md](../../../DESIGN.md#atccast-redesign-december-7-design-pass).
+
+## App shell
+
+Every other view sits in the shell: `shell/Sidebar.jsx` (navy sidebar on wide
+screens, a top bar with a menu sheet below 1000 px), `shell/PageHeader.jsx`
+(serif title, subtitle, controls) and the card primitives in `ui/Card.jsx`
+(`Card`, `Metric`). `shell/nav.js` maps the hash to a view. Colour tokens live in
+`src/styles.css`; `npm test` checks their contrast.
 
 ## Recordings
 

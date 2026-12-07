@@ -127,6 +127,11 @@ and its Option A was chosen: run the tested Python service and read its one endp
 - **Map.** The Towers map moved from Leaflet/OpenStreetMap to MapLibre with
   OpenFreeMap's Positron style. The Live map then moved to the dotted globe
   (`DotGlobe`), with Positron fading in from zoom 6, and Leaflet was removed.
+- **Redesign (December 7).** ATCCast moved to an aviation palette, a navy
+  sidebar shell, and card layouts on Recordings, Live and U.S. towers, after the
+  team's Shopify admin reference. Home became a full-bleed photo landing page
+  after the Aerive reference. Serif type is used for Home and page titles. Flight
+  strips stay. See DESIGN.md, "ATCCast redesign".
 
 ### November 27 proposal: live-mode prototype (pending team review)
 
