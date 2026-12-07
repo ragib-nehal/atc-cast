@@ -152,34 +152,51 @@ ATCCast was redesigned from two references the team chose: Shopify's admin
 This pass replaces the December 3 palette and surfaces for ATCCast. The Python
 demo keeps the tables above.
 
-### Palette: aviation colours
+**Going pass (later on December 7).** The team asked for the look of Going's web
+app: a cream page, deep-teal ink, mint bands, pill buttons, soft rounded cards
+and one geometric sans for headings. ATCCast takes those elements, not Going's
+brand: no logo, copy or illustration, and not its violet accent. Chart magenta
+stays the one accent, because it carries meaning here (live, selection,
+evidence). The tables below describe the result.
 
-Drawn from sectional charts and glass-cockpit displays. `tests/palette.test.js`
+### Palette: cream, teal and mint, with aviation signals
+
+The base is cream, deep teal and mint; the signals are drawn from sectional
+charts and glass-cockpit displays. `tests/palette.test.js`
 checks every text pair for WCAG AA and every indicator for 3:1.
 
 | Token | Hex | Role |
 | --- | --- | --- |
-| `--page` / `--surface` / `--line` | `#eef1f4` / `#ffffff` / `#dde3e8` | Haze-grey canvas, white cards, hairlines |
-| `--ink` / `--ink-2` | `#0f1d2e` / `#4b5a6a` | Night-navy text hierarchy |
-| `--nav` / `--nav-ink` | `#0f1d2e` / `#c9d4df` | Sidebar, and the globe band on Home |
-| `--primary` | `#0f1d2e` | Filled primary buttons (**Transcribe and explain**, **Play a recording**) |
+| `--page` / `--surface` / `--line` | `#fffdf2` / `#ffffff` / `#e7e6d3` | Cream canvas, white cards, hairlines |
+| `--ink` / `--ink-2` | `#003f44` / `#3f5f61` | Deep-teal text hierarchy |
+| `--nav` / `--nav-ink` / `--nav-hover` | `#004449` / `#cfe5de` / `#0c5a60` | Sidebar, phone bar, and the globe panel on Home |
+| `--primary` | `#004449` | Filled primary pills (**Transcribe and explain**, **Play a recording**) |
+| `--mint` / `--mint-strong` | `#d8f8c8` / `#b9f0a3` | Home's bands, the active nav item, control hovers |
 | `--signal` family | `#a01a5f` … | Sectional-chart magenta, only for on air, live, playback, selection and evidence |
-| `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on navy) |
+| `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on teal) |
 | `--explained` / `--uncertain` (+ `-edge`) / `--unsupported` | `#1c6644` / `#7a4f00` (`#b07d00`) / `#44515c` | Result states, always an icon and a word. Uncertain borrows taxiway-sign amber |
 | `--water` / `--land` | `#cfe3f1` / `#e4efe8` | Sky-blue water and muted mint-teal land on every map (globe, Positron, coverage map), so the maps carry colour |
-| `--shore` / `--land-dot` / `--map-ink` | `#9fb8b0` / `#6f9a8c` / `#56636e` | Map borders, globe land dots, and place names (4.5:1 on land and water). `--coast` stays the UI hairline |
+| `--shore` / `--land-dot` / `--map-ink` | `#9fb8b0` / `#6f9a8c` / `#56636e` | Map borders, globe land dots, and place names (4.5:1 on land and water). `--coast` (`#b8c3b2`) stays the UI hairline |
+
+**Shape.** Controls are pills (`--radius-control: 999px`): buttons, search,
+selects, the region switch, zoom and replay controls. Cards take 20 px
+(`--radius-card`) and a 1 px `--line` edge, because white on cream is too close
+to stand alone. Flight strips keep their near-square paper corners, and list
+rows, transcripts and map frames keep small radii; a list of pills would read as
+chips.
 
 ### Layout: sidebar and cards
 
-- **Shell** (`src/shell/`). A 240 px navy sidebar with the serif wordmark,
+- **Shell** (`src/shell/`). A 240 px deep-teal sidebar with the Figtree wordmark
+  and a mint pill for the current view,
   Home, Recordings, Live and U.S. towers, and the learning-and-research note.
   Below 1000 px it becomes a top bar whose menu button opens the same links in a
   sheet. Escape closes it and returns focus to the button. A tab bar was ruled
   out because it would fight the map gestures.
-- **Page header.** Each view opens with its name in Atkinson Hyperlegible Next
-  (700, 1.75 rem), one plain line under it, and its main controls on the right.
-- **Cards** (`src/ui/`). White, 12 px radius, and a hairline shadow
-  (`--shadow-card`) in place of borders. Metrics run across the top of Live
+- **Page header.** Each view opens with its name in Figtree (600, 2 rem), one
+  plain line under it, and its main controls on the right.
+- **Cards** (`src/ui/`). White, 20 px radius, and a 1 px hairline ring
+  (`--shadow-card`) in place of a border. Metrics run across the top of Live
   (Channel, Aircraft nearby, Transmissions heard, Last transmission) and U.S.
   towers (Towered airports, States and territories, FAA data cycle). A metric
   shows only values the page already holds.
@@ -195,12 +212,13 @@ checks every text pair for WCAG AA and every indicator for 3:1.
 
 ### App type
 
-One family does the work in the app; size and weight carry the roles.
+Atkinson does the reading; Figtree, a geometric sans, sets only the page title,
+the metric values and the wordmark.
 
 | Role | Setting |
 | --- | --- |
-| Page title | Atkinson Hyperlegible Next 700, 1.75 rem, -0.01 em |
-| Metric value | Next 700, 1.5 rem (1.375 rem on phones). Words and numbers the same size |
+| Page title | Figtree 600, 2 rem, -0.025 em |
+| Metric value | Figtree 600, 1.625 rem (1.125 rem on phones), -0.02 em. Words and numbers the same size |
 | Card title | Next 700, 0.9375 rem |
 | Labels, nav, buttons | Next 600. 600 and 700 are the only bold steps, so a label never looks like a title |
 | Body and notes | Next 400, 1 rem; dense notes 0.8125 rem |
@@ -240,23 +258,28 @@ sheet only fade (120 ms) and presses do not scale.
 
 - **Hero.** A full-bleed photo, a wing over a cloud deck (Unsplash, recorded in
   `docs/RESOURCES.md`, credited in the footer), lightened at the top for the nav
-  and faded to white at the bottom. The serif headline ("Air traffic control,
+  and faded to cream at the bottom. The Figtree headline ("Air traffic control,
   in plain English.") sits low over the clouds, with **Play a recording**
-  (navy filled) and **Listen live**.
-- **Stats band.** Large serif figures from `home/stats.js`: the tower count
+  (teal pill) and **Listen live** (outlined pill).
+- **Stats band.** A full-width mint band of large Figtree figures from `home/stats.js`: the tower count
   always, the clip count and live channels only when their API answers. Nothing
   is shown as zero or guessed.
 - **Bands.** Listen (the real clip list as strips), Read (a drawn sketch of
   evidence highlighting, not a quoted transcript), the three result states, then
-  the globe of 583 towers on navy, three ways in, what this is not, and a closing
-  line.
-- **Serif.** Source Serif 4 at weight 600 (self-hosted as "ATCCast Serif")
-  sets Home's headings, stats and card titles and the ATCCast wordmark, and
-  nothing else. Tracking tightens with size: -0.03em on the display, headings
-  and stats, -0.02em on card titles and the wordmark. It replaced Instrument
-  Serif, whose single hairline weight read as noticeably skinny beside
-  Atkinson. Inside the app a display serif reads as a magazine headline over a
-  tool, so the app's own type is Atkinson only (see "App type" below).
+  the 3D globe of 583 towers in an inset deep-teal panel with a mint call to
+  action, three ways in (white cards on a full-width mint band), what this is
+  not, and a closing line. The listen and read panels are mint.
+- **What this is not** borrows an FAQ layout (heading left, statements between
+  rules on the right) but never collapses: these are safety statements and stay
+  visible.
+- **Display type.** Figtree (OFL, self-hosted, weights 500-700) at 600 sets
+  Home's headings, stats and card titles, the app's page titles and metric
+  values, and the ATCCast wordmark (700). Tracking: -0.035em on the display and
+  stats, -0.025em on headings and page titles, -0.02em on card titles. It is the
+  closest free match to the geometric sans Going uses, and it replaced Source
+  Serif 4, which had itself replaced the hairline Instrument Serif. Body and
+  interface text stay Atkinson Hyperlegible, whose 0/O and 1/l/I shapes keep
+  callsigns and numbers exact.
 - **Motion.** One entrance on load: the hero copy rises and the photo settles,
   both off with `prefers-reduced-motion`. No scroll reveals. The globe's idle turn
   follows the rules below. With a mouse, the three ways in lift 2 px and links

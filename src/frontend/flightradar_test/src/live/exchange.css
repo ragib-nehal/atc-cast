@@ -6,7 +6,7 @@
 .exchange:first-child { border-top: 0; }
 .exchange-meta { display: grid; align-content: start; gap: 6px; font: 700 .8125rem var(--mono); color: var(--ink-2); }
 .exchange-replay { justify-self: start; min-height: 32px; padding: 0 10px; border: 1px solid var(--coast); border-radius: 999px; background: var(--surface); font: 600 .8125rem var(--sans); color: var(--ink); }
-.exchange-replay:hover { background: var(--page); }
+.exchange-replay:hover { background: var(--mint); }
 .exchange-turns { display: grid; gap: 10px; min-width: 0; }
 .turn { padding: 8px 12px 10px; border-left: 4px solid var(--coast); border-radius: 0 10px 10px 0; background: var(--page); }
 .turn.controller { border-left-color: var(--signal); background: var(--signal-wash); }

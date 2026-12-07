@@ -22,6 +22,8 @@ const TEXT = [
   ['nav-ink', 'nav'], ['surface', 'primary'], ['surface', 'signal'], ['signal-ink', 'signal-wash'],
   ['explained', 'explained-wash'], ['uncertain', 'uncertain-wash'], ['unsupported', 'unsupported-wash'],
   ['ink', 'strip'], ['ink-2', 'strip'], ['error', 'surface'],
+  // Mint bands and hovers, and white headings on the deep-teal globe panel.
+  ['ink', 'mint'], ['ink-2', 'mint'], ['ink', 'mint-strong'], ['surface', 'nav'], ['nav-ink', 'nav-hover'],
 ];
 const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip'],
   // Map marks: navy aircraft and towers, magenta selection and on-air points, on water and land.

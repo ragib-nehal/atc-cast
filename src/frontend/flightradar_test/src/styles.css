@@ -1,6 +1,6 @@
-/* ATCCast. Roles follow DESIGN.md: aviation palette, chart magenta for selection, live
-   and evidence, instrument cyan only for keyboard focus, Atkinson Hyperlegible type,
-   ATCCast Serif (Source Serif 4 at 600) for the landing page and the wordmark. */
+/* ATCCast. Roles follow DESIGN.md: cream page, deep-teal ink and navigation, mint bands, chart
+   magenta for selection, live and evidence, instrument cyan only for keyboard focus. Atkinson
+   Hyperlegible reads; Figtree (600) sets the landing headings, page titles and the wordmark. */
 
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
@@ -9,11 +9,10 @@
   font-display: swap;
 }
 @font-face {
-  /* Source Serif 4 (Adobe, OFL 1.1), pinned at weight 600 with its optical-size axis and subset
-     to Latin; renamed because the OFL reserves the name "Source" for unmodified copies. */
-  font-family: "ATCCast Serif";
-  src: url("/fonts/ATCCastSerif.woff2") format("woff2");
-  font-weight: 600;
+  /* Figtree v2.0.3 (OFL 1.1), variable weight limited to 500-700 and subset to Latin. */
+  font-family: "Figtree";
+  src: url("/fonts/Figtree.woff2") format("woff2");
+  font-weight: 500 700;
   font-display: swap;
 }
 @font-face {
@@ -24,18 +23,20 @@
 }
 
 :root {
-  /* Aviation palette (DESIGN.md): haze canvas, night-navy ink, sectional-chart magenta,
-     instrument cyan for focus, glass-cockpit green and taxiway-sign amber for results. */
-  --page: #eef1f4;
+  /* Palette (DESIGN.md): cream page, deep-teal ink and navigation, mint bands, sectional-chart
+     magenta, instrument cyan for focus, glass-cockpit green and taxiway-sign amber for results. */
+  --page: #fffdf2;
   --surface: #ffffff;
-  --ink: #0f1d2e;
-  --ink-2: #4b5a6a;
-  --line: #dde3e8;
-  --nav: #0f1d2e;
-  --nav-ink: #c9d4df;
-  --nav-hover: #1c2d42;
-  --primary: #0f1d2e;
-  --primary-hover: #24384f;
+  --ink: #003f44;
+  --ink-2: #3f5f61;
+  --line: #e7e6d3;
+  --nav: #004449;
+  --nav-ink: #cfe5de;
+  --nav-hover: #0c5a60;
+  --primary: #004449;
+  --primary-hover: #0c5a60;
+  --mint: #d8f8c8;
+  --mint-strong: #b9f0a3;
   /* Basemap: sky-blue water and muted mint-teal land, so the maps carry colour; magenta stays for
      playback, selection and evidence. --shore draws map borders only; --coast stays the UI hairline. */
   --water: #cfe3f1;
@@ -43,7 +44,7 @@
   --shore: #9fb8b0;
   --land-dot: #6f9a8c;
   --map-ink: #56636e;
-  --coast: #b4c1cd;
+  --coast: #b8c3b2;
   --signal: #a01a5f;
   --signal-ink: #7d1149;
   --signal-wash: #f7e4ee;
@@ -60,12 +61,13 @@
   /* Flight progress strip: the controller's paper record of one flight. */
   --strip: #fdf8ea;
   --strip-line: #e3d8b8;
-  --radius-card: 12px;
-  --radius-control: 8px;
-  --shadow-card: 0 1px 0 rgb(15 29 46 / .07), 0 0 0 1px rgb(15 29 46 / .06);
+  /* Pills for controls, soft cards edged by a hairline (white on cream needs one). */
+  --radius-card: 20px;
+  --radius-control: 999px;
+  --shadow-card: 0 0 0 1px var(--line);
   --sans: "Atkinson Hyperlegible Next", "Avenir Next", system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --serif: "ATCCast Serif", "Iowan Old Style", Georgia, serif;
+  --display: "Figtree", "Avenir Next", system-ui, sans-serif;
   /* Motion (DESIGN.md "Motion"): one ease-out for answers to an action, one for sheets. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -101,7 +103,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .directory h2.card-title { margin: 0; }
 .directory p { color: var(--ink-2); font-size: .9375rem; line-height: 1.5; }
 .directory-top p { margin: 4px 0 12px; font-size: .875rem; }
-.search { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); }
+.search { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 1px solid var(--coast); border-radius: var(--radius-control); background: var(--surface); }
 .search:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .search input { min-width: 0; width: 100%; border: 0; outline: none; background: transparent; font-size: .9375rem; }
 .search input::placeholder { color: var(--ink-2); opacity: 1; }
@@ -117,7 +119,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
   align-items: center; min-height: 58px; padding: 8px 12px; border: 0; border-radius: 6px;
   background: transparent; text-align: left;
 }
-.tower-row:hover { background: var(--page); }
+.tower-row:hover { background: var(--mint); }
 .tower-row:focus-visible { outline-offset: -3px; }
 .tower-code { font: 700 .875rem var(--mono); color: var(--ink); letter-spacing: .02em; }
 .tower-row-text { display: grid; gap: 2px; }
@@ -134,10 +136,10 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .details-icon { display: grid; place-items: center; width: 40px; height: 40px; color: var(--signal); }
 .details-icon .tower-art { transform: scale(1.4); }
 .details-close {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px;
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-control);
   background: var(--surface); border: 1px solid var(--coast); font-size: 24px; line-height: 1;
 }
-.details-close:hover { background: var(--page); }
+.details-close:hover { background: var(--mint); }
 .tower-details h2 { margin: 14px 0 6px; font-size: 1.625rem; line-height: 1.15; letter-spacing: -0.01em; }
 .details-location { margin: 0; color: var(--ink-2); }
 .details-facts { margin: 20px 0 0; }
@@ -150,9 +152,9 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .map-surface { position: absolute; inset: 0; background: var(--water); }
 .map-surface:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .map-regions, .map-caption, .map-zoom { position: absolute; z-index: 500; }
-.map-regions { top: 14px; right: 14px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); }
-.map-regions button { background: transparent; padding: 6px 10px; border: 0; border-radius: 6px; font-size: .875rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.map-regions button:hover { color: var(--ink); background: var(--page); }
+.map-regions { top: 14px; right: 14px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--coast); border-radius: var(--radius-control); background: var(--surface); }
+.map-regions button { background: transparent; padding: 6px 12px; border: 0; border-radius: var(--radius-control); font-size: .875rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.map-regions button:hover { color: var(--ink); background: var(--mint); }
 .map-regions button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .map-caption {
   left: 14px; bottom: 24px; display: flex; align-items: center; gap: 8px; min-height: 36px;
@@ -160,10 +162,10 @@ a { color: var(--ink); text-underline-offset: 3px; }
   background: var(--surface); font-size: .875rem; pointer-events: none;
 }
 .map-legend-icon { display: grid; place-items: center; width: 16px; height: 18px; color: var(--ink); }
-.map-zoom { bottom: 40px; right: 14px; display: grid; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.map-zoom { bottom: 40px; right: 14px; display: grid; border: 1px solid var(--coast); border-radius: var(--radius-control); background: var(--surface); overflow: hidden; }
 .map-zoom button { width: 40px; height: 40px; border: 0; background: transparent; font-size: 20px; line-height: 1; }
 .map-zoom button + button { border-top: 1px solid var(--line); }
-.map-zoom button:hover { background: var(--page); }
+.map-zoom button:hover { background: var(--mint); }
 .tower-art { display: block; position: relative; width: 14px; height: 15px; color: inherit; }
 .tower-art::before {
   content: ""; position: absolute; inset: 0; background: currentColor;

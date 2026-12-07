@@ -1,4 +1,4 @@
-/* App shell: a navy sidebar beside a haze-grey canvas of cards (DESIGN.md "Layout"). */
+/* App shell: a deep-teal sidebar beside a cream canvas of cards (DESIGN.md "Layout"). */
 .app-shell {
   --sidebar: 240px;
   min-height: 100dvh;
@@ -14,17 +14,17 @@
 }
 .side-brand {
   padding: 0 10px; color: #fff; text-decoration: none;
-  font: 600 1.5rem/1 var(--serif); letter-spacing: -0.02em;
+  font: 700 1.5rem/1 var(--display); letter-spacing: -0.03em;
 }
 .side-nav { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .side-nav a {
-  display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px;
+  display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 14px;
   border-radius: var(--radius-control); color: var(--nav-ink); font-weight: 600; font-size: .9375rem;
   text-decoration: none;
 }
 .side-nav a:hover { color: #fff; background: var(--nav-hover); }
-.side-nav a[aria-current="page"] { color: var(--ink); background: #fff; }
-.side-nav a[aria-current="page"] .icon { color: var(--signal); }
+.side-nav a[aria-current="page"] { color: var(--ink); background: var(--mint); }
+.side-nav a[aria-current="page"] .icon { color: var(--ink); }
 .sidebar :focus-visible, .mobile-bar :focus-visible { outline-color: #5fd0e4; }
 .side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--nav-hover); }
 .side-foot p { margin: 0; font-size: .8125rem; line-height: 1.45; }
@@ -36,20 +36,20 @@
 .view-inner { width: min(100%, 1360px); margin-inline: auto; display: grid; gap: 16px; align-content: start; }
 
 .page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
-.page-title { margin: 0; font: 700 1.75rem/1.2 var(--sans); letter-spacing: -0.01em; color: var(--ink); }
+.page-title { margin: 0; font: 600 2rem/1.15 var(--display); letter-spacing: -0.025em; color: var(--ink); }
 .page-subtitle { margin: 6px 0 0; color: var(--ink-2); font-size: 1rem; line-height: 1.45; }
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
-/* Buttons shared by the views: navy primary, white secondary. Magenta stays for live and selection. */
+/* Buttons shared by the views: teal pill primary, white outlined secondary. Magenta stays for live and selection. */
 .button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
   border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 600; font-size: .9375rem;
   text-decoration: none; white-space: nowrap;
 }
 .button.primary { color: #fff; background: var(--primary); }
 .button.primary:hover:not(:disabled) { background: var(--primary-hover); }
-.button.secondary { color: var(--ink); background: var(--surface); box-shadow: var(--shadow-card); }
-.button.secondary:hover:not(:disabled) { background: var(--page); }
+.button.secondary { color: var(--ink); background: var(--surface); border-color: var(--ink); }
+.button.secondary:hover:not(:disabled) { background: var(--mint); }
 .button:disabled { opacity: .55; cursor: progress; }
 
 @media (max-width: 999px) {
@@ -68,7 +68,7 @@
   /* The sheet slides down from the bar (240 ms) and leaves faster (160 ms). Closed, it is inert and invisible. */
   .mobile-sheet {
     position: fixed; z-index: 890; top: 56px; left: 0; right: 0; display: grid; gap: 16px;
-    padding: 10px 14px 18px; background: var(--nav); color: var(--nav-ink); box-shadow: 0 18px 30px -18px rgb(15 29 46 / .6);
+    padding: 10px 14px 18px; background: var(--nav); color: var(--nav-ink); box-shadow: 0 18px 30px -18px rgb(0 40 44 / .6);
     opacity: 0; transform: translateY(-8px); visibility: hidden;
     transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out), visibility 0s linear 160ms;
   }

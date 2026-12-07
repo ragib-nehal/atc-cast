@@ -180,7 +180,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="home-section" aria-labelledby="ways-title">
+        <section className="home-section home-ways-band" aria-labelledby="ways-title">
           <h2 id="ways-title" className="home-heading">Three ways in</h2>
           <div className="home-ways">
             <a className="home-way" href="#recordings">

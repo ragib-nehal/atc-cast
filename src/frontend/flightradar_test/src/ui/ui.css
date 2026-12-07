@@ -14,7 +14,7 @@
 .metrics.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .metric { display: grid; align-content: start; gap: 4px; min-height: 108px; }
 .metric-label { margin: 0; font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
-.metric-value { margin: 2px 0 0; font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--ink); overflow-wrap: anywhere; }
+.metric-value { margin: 2px 0 0; font-family: var(--display); font-size: 1.625rem; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; color: var(--ink); overflow-wrap: anywhere; }
 .metric-value.figure { font-variant-numeric: tabular-nums; }
 .metric-note { margin: 0; font-size: .8125rem; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
 
