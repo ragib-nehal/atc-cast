@@ -8,7 +8,7 @@ import { REGIONS } from '../src/map/regions.js';
 const { towers } = JSON.parse(await readFile(new URL('../src/data/towers.json', import.meta.url), 'utf8'));
 
 test('the FAA snapshot has unique tower IDs and valid coordinates in every region', () => {
-  assert.ok(towers.length >= 700);
+  assert.ok(towers.length >= 500);
   assert.equal(new Set(towers.map((tower) => tower.id)).size, towers.length);
   for (const { id, name, position: [lat, lon] } of towers) {
     assert.ok(id && name);
@@ -37,4 +37,10 @@ test('tower places read in title case and keep the state code', async () => {
   assert.equal(towerPlace({ city: "COEUR D'ALENE", state: 'ID' }), "Coeur D'Alene, ID");
   assert.equal(towerPlace({ city: 'WINSTON-SALEM', state: 'NC' }), 'Winston-Salem, NC');
   assert.equal(towerPlace({ state: 'GU' }), 'GU');
+});
+
+test('military-only fields are left out and joint-use airports stay', () => {
+  const ids = new Set(towers.map((tower) => tower.id));
+  for (const military of ['BAB', 'NZY', 'LSV']) assert.ok(!ids.has(military), `${military} should be dropped`);
+  for (const civil of ['JFK', 'LGA', 'EWR', 'CHS']) assert.ok(ids.has(civil), `${civil} should stay`);
 });

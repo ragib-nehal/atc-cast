@@ -16,6 +16,15 @@ def read_rows(archive, member):
             return list(csv.DictReader(stream))
 
 
+# Airport ownership codes for the armed forces and the Coast Guard (NASR APT_BASE).
+MILITARY_OWNERSHIP = {"MA", "MN", "MR", "CG"}
+
+
+def is_military_only(airport):
+    """A military-owned field closed to the public. Joint-use fields (public use) stay."""
+    return airport["OWNERSHIP_TYPE_CODE"] in MILITARY_OWNERSHIP and airport["FACILITY_USE_CODE"] != "PU"
+
+
 def site_key(row):
     return row["SITE_NO"], row["SITE_TYPE_CODE"]
 
@@ -30,6 +39,8 @@ def build_snapshot(atc_path, airport_path):
         airport = airports[site_key(row)]
         if airport["COUNTRY_CODE"] != "US" or airport["EFF_DATE"] != row["EFF_DATE"]:
             raise ValueError(f"Airport country or release mismatch: {row['FACILITY_ID']}")
+        if is_military_only(airport):
+            continue
         lat, lon = (float(airport[key]) for key in ("LAT_DECIMAL", "LONG_DECIMAL"))
         if not (math.isfinite(lat) and math.isfinite(lon) and abs(lat) <= 90 and abs(lon) <= 180):
             raise ValueError(f"Invalid airport reference point: {row['FACILITY_ID']}")
