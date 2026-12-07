@@ -210,6 +210,32 @@ Counts, durations, dates and clock times are figures, not machine text: they use
 tabular numerals in Next (`.figure`) rather than the mono face, so a metric row
 or a strip's duration does not read as terminal output.
 
+### App motion
+
+Motion answers an action or shows something arriving; nothing moves for style.
+Tokens: `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)` and `--ease-drawer`
+`cubic-bezier(0.32, 0.72, 0, 1)`.
+
+| What | Motion | Why |
+| --- | --- | --- |
+| Buttons (`.button`, Listen live, landing calls to action) | Scale to 0.97 on press, 140 ms | Feedback |
+| A new transmission, a new result, an opened flight card | Enters from 6 px above (the flight card from 0.97 scale) with a fade, 200–240 ms, via `@starting-style` | Shows what just arrived |
+| Phone menu sheet | Slides down from the bar in 240 ms (`--ease-drawer`), leaves in 160 ms; closed it is `inert` | Shows where the links came from |
+
+Left still on purpose: switching views, metric values, filtering the tower list,
+and tower markers on hover. Under `prefers-reduced-motion`, arrivals and the
+sheet only fade (120 ms) and presses do not scale.
+
+### Keyboard
+
+- The tower directory list is the keyboard route to every tower: one tab stop,
+  then the arrow keys, Home, End and Page keys. The 583 map markers stay
+  clickable but are out of the tab order.
+- Each recording result (main and comparison) has its own transcript id, so
+  the evidence controls highlight their own transcript.
+- On phones, Live puts the channel straight after Listen live and Towers puts
+  search above the map; the metrics move below and drop their notes.
+
 ### Home: the landing page
 
 - **Hero.** A full-bleed photo, a wing over a cloud deck (Unsplash, recorded in
@@ -230,7 +256,8 @@ or a strip's duration does not read as terminal output.
   "App type" below).
 - **Motion.** One entrance on load: the hero copy rises and the photo settles,
   both off with `prefers-reduced-motion`. No scroll reveals. The globe's idle turn
-  follows the rules below.
+  follows the rules below. With a mouse, the three ways in lift 2 px and links
+  draw a heavier underline.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
   Natural Earth land as an even grid of slate dots, with points in chart magenta.
   It needs no tiles. While idle it turns once in about four minutes; the turn

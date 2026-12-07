@@ -109,7 +109,6 @@
 .home-sketch-lines { display: flex; flex-wrap: wrap; gap: 10px 8px; padding: 18px; border-radius: 10px; background: var(--surface); }
 .home-sketch-lines span { height: 12px; border-radius: 6px; background: var(--line); }
 .home-sketch-lines span.mark { background: var(--signal-wash); box-shadow: inset 0 -3px var(--signal); }
-.home-sketch-note { margin: 14px 0 0; color: var(--ink-2); font-size: .875rem; }
 
 .home-states { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .home-states li { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); line-height: 1.5; color: var(--ink-2); }
@@ -137,7 +136,14 @@
   display: grid; align-content: start; gap: 10px; min-height: 180px; padding: 26px;
   border-radius: 16px; background: var(--page); color: var(--ink); text-decoration: none;
 }
+.home-way { transition: background-color 200ms var(--ease-out), transform 200ms var(--ease-out); }
 .home-way:hover { background: var(--signal-wash); }
+.home-link, .home-footer a { text-decoration-thickness: 1px; transition: text-decoration-thickness 160ms var(--ease-out), text-underline-offset 160ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .home-way:hover { transform: translateY(-2px); }
+  .home-link:hover, .home-footer a:hover { text-decoration-thickness: 2px; text-underline-offset: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-way:hover { transform: none; } }
 .home-way h3 { margin: 0; font: 400 2rem/1 var(--serif); }
 .home-way p { margin: 0; color: var(--ink-2); line-height: 1.55; }
 

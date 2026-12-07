@@ -64,6 +64,9 @@
   --sans: "Atkinson Hyperlegible Next", "Avenir Next", system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  /* Motion (DESIGN.md "Motion"): one ease-out for answers to an action, one for sheets. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   font-family: var(--sans);
   color: var(--ink);
@@ -218,4 +221,23 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
 .dot-globe-surface .maplibregl-canvas:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
+}
+
+/* ---- Motion: only where something arrives, opens or answers a press (DESIGN.md "Motion") ---- */
+/* Press feedback on the buttons people press most; quick enough for tens of presses a day. */
+.button, .listen-button, .recording-action, .home-cta { transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out); }
+.button:active:not(:disabled), .listen-button:active:not(:disabled), .recording-action:active:not(:disabled), .home-cta:active { transform: scale(.97); }
+
+/* Arrivals: a new transmission, a new result, an opened flight. Each enters once, from where it sits. */
+.exchange, .recording-result, .flight-card {
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(-6px); }
+}
+.recording-result { transition-duration: 240ms; }
+.flight-card { transform-origin: top center; transition-duration: 200ms; @starting-style { opacity: 0; transform: scale(.97); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .button, .listen-button, .recording-action, .home-cta { transition: background-color 140ms linear; }
+  .button:active, .listen-button:active, .recording-action:active, .home-cta:active { transform: none; }
+  .exchange, .recording-result, .flight-card { transition: opacity 120ms linear; @starting-style { opacity: 0; transform: none; } }
 }

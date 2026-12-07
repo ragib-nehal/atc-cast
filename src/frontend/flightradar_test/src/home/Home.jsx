@@ -70,7 +70,6 @@ function EvidenceSketch() {
         <span style={{ width: '14%' }} /><span className="mark" style={{ width: '26%' }} /><span style={{ width: '20%' }} />
         <span style={{ width: '34%' }} /><span style={{ width: '16%' }} />
       </div>
-      <p className="home-sketch-note">Marked words are the evidence for each part of the explanation.</p>
     </div>
   );
 }

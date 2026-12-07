@@ -59,7 +59,7 @@ export function Sidebar({ view }) {
           <span className="sr-only">{open ? 'Close menu' : 'Menu'}</span>
         </button>
       </header>
-      <div className={open ? 'mobile-sheet open' : 'mobile-sheet'} id="mobile-sheet" ref={sheet} hidden={!open}>
+      <div className={open ? 'mobile-sheet open' : 'mobile-sheet'} id="mobile-sheet" ref={sheet} inert={!open} aria-hidden={!open}>
         <nav aria-label="Views"><NavLinks view={view} onNavigate={() => setOpen(false)} /></nav>
         <p className="side-note">For learning and research. Not for flying or controlling aircraft.</p>
       </div>
