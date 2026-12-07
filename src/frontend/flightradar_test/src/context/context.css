@@ -11,6 +11,13 @@
 .context-report { font: .8125rem/1.5 var(--mono); overflow-wrap: anywhere; }
 .context-time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .context-caveat { color: var(--ink-2); font-size: .8125rem; }
+.context-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.context-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 9px 12px; font-size: .875rem; line-height: 1.4; }
+.context-list li + li { border-top: 1px solid var(--line); }
+.context-aircraft-name { font-weight: 700; font-variant-numeric: tabular-nums; }
+.context-more { padding: 0; border: 0; background: none; color: var(--signal-ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.context-more:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
+.context-aircraft-facts { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .context-empty, .context-missing p, p.context-missing { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--ink-2); }
 .context-missing { display: grid; gap: 8px; }
 .context-retry { justify-self: start; min-height: 36px; padding: 0 14px; border: 1px solid var(--coast); border-radius: var(--radius-control); background: var(--surface); }

@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Replay release review",
+  "description": "The private record that selects saved runs for a replay export (APP1). It lives in the protected data root, never in Git or a bundle.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "audience",
+    "reviewed_by",
+    "reviewed_at",
+    "model",
+    "model_revision",
+    "sources",
+    "clips"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "audience": {
+      "enum": [
+        "team",
+        "permitted_viewers",
+        "public"
+      ]
+    },
+    "reviewed_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "attribution",
+          "license_url"
+        ],
+        "properties": {
+          "attribution": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license_url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "clip_id",
+          "run_id",
+          "airport_id",
+          "airport_ident",
+          "airport_evidence",
+          "public_clearance"
+        ],
+        "properties": {
+          "clip_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "run_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "airport_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+$"
+          },
+          "airport_ident": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "airport_evidence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "public_clearance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false,
+        "if": {
+          "required": [
+            "airport_id"
+          ],
+          "properties": {
+            "airport_id": {
+              "type": "string"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "airport_ident": {
+              "type": "string"
+            },
+            "airport_evidence": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -142,6 +142,36 @@ export function weatherFor(layer, place) {
     || (icao && item.station_or_area === icao));
 }
 
+/**
+ * The area the context service asks adsb.lol about: the "nyc" region's point and radius in
+ * src/atc_api/main.py (a test keeps the two equal). Aircraft are shown only for a tower
+ * inside it; anywhere else the source was never asked, so "no aircraft" would be untrue.
+ */
+export const AIRCRAFT_AREA = { latitude: 40.7, longitude: -73.9, radiusNm: 25 };
+
+/** Great-circle distance in nautical miles. */
+export function distanceNm(from, to) {
+  const rad = Math.PI / 180;
+  const dLat = (to.latitude - from.latitude) * rad;
+  const dLon = (to.longitude - from.longitude) * rad;
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(from.latitude * rad) * Math.cos(to.latitude * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 3440.065 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Aircraft for a place, nearest first, each with its distance from the place; null when the
+ * place is outside the area the source covers (the section is then left out).
+ */
+export function aircraftFor(layer, place, area = AIRCRAFT_AREA) {
+  if (typeof place.latitude !== 'number' || typeof place.longitude !== 'number') return null;
+  if (distanceNm(area, place) > area.radiusNm) return null;
+  if (!layer || layer.state === 'invalid' || layer.state === 'unavailable') return [];
+  return layer.items
+    .map((item) => ({ ...item, distance_nm: distanceNm(place, item) }))
+    .sort((a, b) => a.distance_nm - b.distance_nm);
+}
+
 /** The honest wording when a source lists nothing for this place. */
 export function emptyAdvisoryText(origin) {
   const list = origin === 'live' ? 'current FAA list' : 'saved FAA list';

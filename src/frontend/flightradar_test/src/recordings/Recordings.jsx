@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
+import { loadRecordings } from './replayCatalog.js';
 import { DEMO_COMMAND } from '../shell/demoCommand.js';
 import { PageHeader } from '../shell/PageHeader.jsx';
 import { Card } from '../ui/Card.jsx';
@@ -19,6 +20,9 @@ async function requestJson(url, options) {
 
 export default function Recordings() {
   const [clips, setClips] = useState(null);
+  // 'live': the recording service answered and transcribes on request. 'saved': a replay
+  // export, whose results are earlier runs shown as saved.
+  const [origin, setOrigin] = useState(null);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
@@ -42,10 +46,12 @@ export default function Recordings() {
   useEffect(() => {
     const controller = new AbortController();
     setCatalogError(false);
-    requestJson('/api/clips', { signal: controller.signal })
-      .then((rows) => {
-        if (!Array.isArray(rows)) throw new Error('Invalid clip list');
-        if (!controller.signal.aborted) setClips(rows);
+    loadRecordings({ base: import.meta.env.BASE_URL, signal: controller.signal })
+      .then((catalog) => {
+        if (controller.signal.aborted) return;
+        setOrigin(catalog.origin);
+        setClips(catalog.clips);
+        setResults(catalog.results);
       })
       .catch(() => {
         if (!controller.signal.aborted) setCatalogError(true);
@@ -56,8 +62,9 @@ export default function Recordings() {
   useEffect(() => () => request.current?.abort(), []);
 
   useEffect(() => {
+    if (origin !== 'live') return;
     requestJson('/api/model').then(setModels).catch(() => setModels(null));
-  }, []);
+  }, [origin]);
 
   const regionCounts = useMemo(() => {
     const counts = new Map();
@@ -114,7 +121,7 @@ export default function Recordings() {
         {catalogError && (
           <div className="empty-card">
             <h2 id="recording-title">The recording service isn't running</h2>
-            <p role="alert">Start the local demo with <code className="mono">{DEMO_COMMAND}</code>, then press Try again.</p>
+            <p role="alert">There are no saved recordings in this build either. Start the local demo with <code className="mono">{DEMO_COMMAND}</code>, then press Try again.</p>
             <button type="button" className="button secondary" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
           </div>
         )}
@@ -132,10 +139,15 @@ export default function Recordings() {
             </p>
             <RecordingPlayer key={selected.clip_id} clip={selected} onListen={() => setMapFocus({ region: selectedRegion })} />
             <div className="recording-actions">
-              <button className="button primary" type="button" disabled={job !== null} onClick={() => transcribe()}>
-                {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
-              </button>
-              {result && compareModel && (
+              {origin === 'live' && (
+                <button className="button primary" type="button" disabled={job !== null} onClick={() => transcribe()}>
+                  {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
+                </button>
+              )}
+              {origin === 'saved' && (
+                <p className="recording-saved">Saved result. The recording service isn't running, so this shows an earlier run as it was saved.</p>
+              )}
+              {origin === 'live' && result && compareModel && (
                 <button className="button secondary" type="button" disabled={job !== null}
                   onClick={() => transcribe(compareModel.name)}>
                   {job === `${selected.clip_id}:${compareModel.name}` ? 'Transcribing…' : 'Compare with untuned model'}

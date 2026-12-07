@@ -131,7 +131,8 @@ class SchemaParityTests(IntakeCase):
 
 
 APP_SAMPLES = REPO_ROOT / "data/samples/app"
-APP_CONTRACTS = {"airports.geojson": "airport_catalog.schema.json",
+APP_CONTRACTS = {"clips.json": "replay_catalog.schema.json",
+                 "airports.geojson": "airport_catalog.schema.json",
                  "context.json": "aviation_context.schema.json"}
 
 
@@ -155,6 +156,52 @@ class AppContractTests(unittest.TestCase):
                 self.assertValid(data, schema)
                 self.assertBroken({**data, "schema_version": 2}, schema)
                 self.assertBroken({k: v for k, v in data.items() if k != "schema_version"}, schema)
+
+    def test_replay_withheld_has_no_explanation(self):
+        schema, catalog = schema_check.load("replay_catalog.schema.json"), app_sample("clips.json")
+        by_status = {clip["status"]: clip for clip in catalog["clips"]}
+        self.assertEqual(set(by_status), {"explained", "uncertain", "unsupported"})
+        for status in ("uncertain", "unsupported"):
+            clip = by_status[status]
+            with self.subTest(status=status):
+                self.assertIsNone(clip["explanation"])
+                self.assertTrue(clip["transcript_raw"])
+                for change in ({"explanation": "Descend to 4,000 feet."}, {"reason": None},
+                               {"reason_code": None}):
+                    self.assertBroken({**catalog, "clips": [{**clip, **change}]}, schema)
+        explained = by_status["explained"]
+        # No commands is allowed only when every clause is understood (December 3 scope decision).
+        incomplete = {**explained["understanding"], "complete": False}
+        for change in ({"explanation": None}, {"commands": [], "understanding": incomplete},
+                       {"callsign": None}, {"reason": "guess"}):
+            with self.subTest(change=change):
+                self.assertBroken({**catalog, "clips": [{**explained, **change}]}, schema)
+
+    def test_replay_projection_is_public_and_bundle_relative(self):
+        schema, catalog = schema_check.load("replay_catalog.schema.json"), app_sample("clips.json")
+        clip = catalog["clips"][0]
+        for clip_ in catalog["clips"]:
+            self.assertEqual(clip_["audio_url"], f"audio/{clip_['clip_id']}.wav")
+            self.assertEqual(clip_["output_origin"], "cached")
+        changes = [{"audio_url": url} for url in
+                   ("../audio/x.wav", "/audio/x.wav", "https://example.org/x.wav", "audio/x.mp3")]
+        changes += [{field: {}} for field in ("decoding", "raw_asr", "timings_s", "clip")]
+        changes += [{"split": "development"}, {"output_origin": "fresh"}, {"airport_id": 3622}]
+        for change in changes:
+            with self.subTest(change=change):
+                self.assertBroken({**catalog, "clips": [{**clip, **change}]}, schema)
+
+    def test_replay_reuses_the_result_schema_shapes(self):
+        replay, result = schema_check.load("replay_catalog.schema.json"), schema_check.load("demo_result.schema.json")
+        clip = replay["$defs"]["clip"]
+        for name in ("status", "reason_code", "reason", "callsign", "commands", "explanation", "glossary",
+                     "understanding"):
+            with self.subTest(field=name):
+                self.assertEqual(clip["properties"][name], result["properties"][name])
+        for keyword in ("if", "then", "else"):
+            self.assertEqual(clip[keyword], result[keyword])
+        for name in ("span", "sha256"):
+            self.assertEqual(replay["$defs"][name], result["$defs"][name])
 
     def test_airport_point_has_longitude_then_latitude(self):
         schema, catalog = schema_check.load("airport_catalog.schema.json"), app_sample("airports.geojson")

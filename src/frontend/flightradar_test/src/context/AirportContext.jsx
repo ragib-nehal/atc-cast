@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import {
-  advisoriesFor, emptyAdvisoryText, emptyWeatherText, formatUtc, weatherFor,
+  advisoriesFor, aircraftFor, emptyAdvisoryText, emptyWeatherText, formatUtc, weatherFor,
 } from './client.js';
 import { EVENT_DEFINITIONS, eventLabel } from './definitions.js';
 import { LayerSource } from './LayerSource.jsx';
@@ -49,7 +49,53 @@ function WeatherCard({ report }) {
   );
 }
 
-function LayerSection({ title, layer, origin, noun, items, emptyText, render }) {
+const aircraftName = (aircraft) => aircraft.callsign ?? `Transponder ${aircraft.aircraft_id}`;
+
+function AircraftRow({ aircraft }) {
+  const facts = [
+    aircraft.altitude_ft === null ? 'Altitude not reported' : `${aircraft.altitude_ft.toLocaleString('en-US')} ft`,
+    aircraft.ground_speed_kt === null ? null : `${Math.round(aircraft.ground_speed_kt)} knots`,
+    `${aircraft.distance_nm.toFixed(1)} NM from this airport`,
+  ].filter(Boolean);
+  return (
+    <li>
+      <span className="context-aircraft-name">{aircraftName(aircraft)}</span>
+      <span className="context-aircraft-facts">{facts.join(', ')}</span>
+    </li>
+  );
+}
+
+const AIRCRAFT_SHOWN = 12;
+
+/** Aircraft near this tower, nearest first; the first twelve, with the rest a press away. */
+function AircraftSection({ layer, origin, aircraft }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? aircraft : aircraft.slice(0, AIRCRAFT_SHOWN);
+  const hidden = aircraft.length - shown.length;
+  return (
+    <LayerSection
+      title="Aircraft nearby" layer={layer} origin={origin} noun="aircraft positions" items={shown} list
+      emptyText={origin === 'live' ? 'The current list has no aircraft in this area.' : 'The saved list has no aircraft in this area.'}
+      render={(item) => <AircraftRow key={item.aircraft_id} aircraft={item} />}
+      note={(
+        <>
+          {hidden > 0 && (
+            <p className="context-caveat">
+              The nearest {shown.length} of {aircraft.length}.{' '}
+              <button type="button" className="context-more" onClick={() => setAll(true)}>Show all {aircraft.length}</button>
+            </p>
+          )}
+          <p className="context-caveat">
+            Positions are not linked to any recording or transmission, and they are not for navigation.
+            {layer.source === 'adsb.lol' && ' Aircraft data © adsb.lol contributors, ODbL 1.0.'}
+          </p>
+        </>
+      )}
+    />
+  );
+}
+
+function LayerSection({ title, layer, origin, noun, items, emptyText, render, list = false, note = null }) {
   const kind = origin === 'live' ? 'Live' : 'Saved';
   let body;
   if (layer.state === 'invalid') {
@@ -67,7 +113,9 @@ function LayerSection({ title, layer, origin, noun, items, emptyText, render }) 
   } else {
     body = (
       <>
-        {items.length ? items.map(render) : <p className="context-empty">{emptyText}</p>}
+        {!items.length && <p className="context-empty">{emptyText}</p>}
+        {items.length > 0 && (list ? <ul className="context-list">{items.map(render)}</ul> : items.map(render))}
+        {note}
         <LayerSource layer={layer} origin={origin} />
       </>
     );
@@ -116,6 +164,7 @@ export function AirportContext({ place, context, onRetry }) {
     const { advisories, weather, origin } = context.data;
     const notices = advisoriesFor(advisories, place);
     const reports = weatherFor(weather, place);
+    const aircraft = aircraftFor(context.data.aircraft, place);
     const definitions = [...new Set(notices.map((a) => a.event_type))]
       .map((type) => EVENT_DEFINITIONS[type]).filter(Boolean);
     body = (
@@ -133,14 +182,17 @@ export function AirportContext({ place, context, onRetry }) {
           emptyText={emptyWeatherText(origin, weather.coverage ?? '')}
           render={(item) => <WeatherCard key={item.report_id} report={item} />}
         />
+        {aircraft && <AircraftSection layer={context.data.aircraft} origin={origin} aircraft={aircraft} />}
         <Definitions entries={definitions} />
       </>
     );
   }
   const live = context.state === 'ready' && context.data.origin === 'live';
+  // Aircraft only where the source was asked about (around New York).
+  const topic = aircraftFor(null, place) === null ? 'notices and weather' : 'notices, weather and aircraft';
   return (
     <section className="airport-context" aria-labelledby="airport-context-title">
-      <h3 id="airport-context-title">{live ? 'Notices and weather' : 'Saved notices and weather'}</h3>
+      <h3 id="airport-context-title">{live ? topic[0].toUpperCase() + topic.slice(1) : `Saved ${topic}`}</h3>
       {body}
     </section>
   );

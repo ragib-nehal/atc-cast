@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ATC replay catalog (data/clips.json)",
+  "description": "The public projection of saved demo runs. Field shapes and withholding rules match demo_result.schema.json; decoding settings, raw recognizer output, splits, and local paths stay in the private run record.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "clips"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "clips": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/clip"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "clip": {
+      "type": "object",
+      "required": [
+        "clip_id",
+        "audio_url",
+        "audio_sha256",
+        "duration_s",
+        "source_id",
+        "source_version",
+        "manifest_version",
+        "context",
+        "attribution",
+        "license_url",
+        "manifest_sha256",
+        "run_id",
+        "model",
+        "model_revision",
+        "pipeline_revision",
+        "output_origin",
+        "speaker_role",
+        "role_source",
+        "transcript_raw",
+        "status",
+        "reason_code",
+        "reason",
+        "explanation",
+        "callsign",
+        "commands",
+        "glossary",
+        "understanding",
+        "airport_id"
+      ],
+      "properties": {
+        "clip_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "audio_url": {
+          "type": "string",
+          "pattern": "^audio/[A-Za-z0-9_-]+\\.wav$"
+        },
+        "audio_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifest_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "context": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The manifest's public context, region first (\"Czech airspace; UWB-ATCC\")."
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pipeline_revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output_origin": {
+          "const": "cached"
+        },
+        "speaker_role": {
+          "enum": [
+            "controller",
+            "mixed",
+            "other",
+            "pilot",
+            "unknown"
+          ]
+        },
+        "role_source": {
+          "enum": [
+            "curated",
+            "unknown"
+          ]
+        },
+        "transcript_raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "explained",
+            "uncertain",
+            "unsupported"
+          ]
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "explanation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "callsign": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "raw",
+            "span"
+          ],
+          "properties": {
+            "raw": {
+              "type": "string"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "designator": {
+              "type": "string",
+              "description": "Normalized callsign, when available."
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "action",
+              "value",
+              "unit",
+              "direction",
+              "maintain_after",
+              "value_raw",
+              "value_span",
+              "span"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "altitude",
+                  "heading"
+                ]
+              },
+              "action": {
+                "enum": [
+                  "climb",
+                  "descend",
+                  "maintain",
+                  "turn",
+                  "fly"
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "unit": {
+                "enum": [
+                  "flight_level",
+                  "feet",
+                  "degrees"
+                ]
+              },
+              "direction": {
+                "enum": [
+                  "left",
+                  "right",
+                  null
+                ]
+              },
+              "maintain_after": {
+                "type": "boolean"
+              },
+              "value_raw": {
+                "type": "string"
+              },
+              "value_span": {
+                "$ref": "#/$defs/span"
+              },
+              "span": {
+                "$ref": "#/$defs/span"
+              }
+            }
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "term",
+              "definition",
+              "source"
+            ],
+            "properties": {
+              "term": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        },
+        "airport_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]+$"
+        },
+        "understanding": {
+          "type": "object",
+          "description": "Clause-by-clause reading of the transcript. Each clause keeps the span of its words; words that match no clause are listed, never dropped.",
+          "required": [
+            "clauses",
+            "unmatched",
+            "flags",
+            "callsign",
+            "coverage",
+            "complete",
+            "summary",
+            "instruction_count"
+          ],
+          "properties": {
+            "clauses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "span",
+                  "words",
+                  "line"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "span": {
+                    "$ref": "#/$defs/span"
+                  },
+                  "words": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "unmatched": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "span",
+                  "words"
+                ],
+                "properties": {
+                  "span": {
+                    "$ref": "#/$defs/span"
+                  },
+                  "words": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "flags": {
+              "type": "array"
+            },
+            "callsign": {
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "coverage": {
+              "type": "number",
+              "minimum": 0
+            },
+            "complete": {
+              "type": "boolean"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "instruction_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "status": {
+            "const": "explained"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "null"
+          },
+          "reason_code": {
+            "type": "null"
+          },
+          "callsign": {
+            "type": "object"
+          },
+          "commands": {
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "properties": {
+            "commands": {
+              "maxItems": 0
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "understanding"
+          ],
+          "properties": {
+            "understanding": {
+              "type": "object",
+              "required": [
+                "complete"
+              ],
+              "properties": {
+                "complete": {
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "null"
+          },
+          "commands": {
+            "maxItems": 0
+          },
+          "explanation": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    "span": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

@@ -14,7 +14,22 @@ The live context work adds two contracts:
   `/api/context` response: advisory, weather, and aircraft layers, each
   `available`, `stale`, or `unavailable`, with a `rejected_count`.
 
-Synthetic fixtures for both are in `../samples/app/`.
+The replay release work (from the `app-demo` branch) adds three more:
+
+- `replay_catalog.schema.json` describes `data/clips.json`, the public
+  projection of saved demo runs. It reuses the result schema's shapes and
+  withholding rules, including the clause-by-clause `understanding`, and
+  allows no private run fields. A test keeps the shared shapes identical to
+  `demo_result.schema.json`.
+- `release_review.schema.json` describes the private review that the replay
+  exporter reads: the audience, the model, one `(clip_id, run_id)` per clip,
+  per-source attribution and licence, airport mappings with evidence, and
+  public clearances. It stays in the protected data root.
+- `release_receipt.schema.json` describes the receipt the bundler writes
+  beside a static release.
+
+Synthetic fixtures are in `../samples/app/`. The steps are in
+[APP_DEMO_RUNBOOK.md](../../docs/APP_DEMO_RUNBOOK.md).
 
 The Python intake enforces the input contract without a JSON Schema dependency.
 

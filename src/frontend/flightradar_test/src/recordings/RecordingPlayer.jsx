@@ -36,7 +36,7 @@ export function RecordingPlayer({ clip, onListen }) {
     <div className="recording-player">
       <audio
         ref={audio}
-        src={`/audio/${encodeURIComponent(clip.clip_id)}`}
+        src={clip.audio_url ?? `/audio/${encodeURIComponent(clip.clip_id)}`}
         preload="metadata"
         onLoadedMetadata={(event) => {
           const seconds = event.currentTarget.duration;

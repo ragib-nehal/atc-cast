@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "clips": [
+    {
+      "clip_id": "synthetic_explained_01",
+      "audio_url": "audio/synthetic_explained_01.wav",
+      "audio_sha256": "244c00460bc7d638f73b9bf2ccbd0c3b97ca986a7441bd763b4c2a6db95210e2",
+      "duration_s": 3.2,
+      "source_id": "synthetic_app0",
+      "source_version": "fixture-v1",
+      "manifest_version": "v0.1",
+      "context": "New York area; synthetic fixture",
+      "attribution": "Synthetic APP0 fixture. Not a real recording; no audio file exists.",
+      "license_url": "https://example.org/synthetic-fixture",
+      "manifest_sha256": "57d9eed041740e99cdc78e6c1048d9480a4ab18c3663b55fd16722bdb82a6144",
+      "run_id": "ea3abc92f12cc183b51f796a8bb0ef18",
+      "model": "synthetic-model",
+      "model_revision": "fixture",
+      "pipeline_revision": "recording-demo-v1",
+      "output_origin": "cached",
+      "speaker_role": "controller",
+      "role_source": "curated",
+      "transcript_raw": "DAL 412 descend and maintain 4,000 feet.",
+      "status": "explained",
+      "reason_code": null,
+      "reason": null,
+      "explanation": "The controller tells DAL 412 to descend to 4,000 feet and stay there.",
+      "callsign": {
+        "raw": "DAL 412",
+        "span": [
+          0,
+          7
+        ],
+        "written": "DAL 412",
+        "designator": "DAL412"
+      },
+      "commands": [
+        {
+          "kind": "altitude",
+          "action": "descend",
+          "value": 4000,
+          "unit": "feet",
+          "direction": null,
+          "maintain_after": true,
+          "value_raw": "4,000",
+          "value_span": [
+            29,
+            34
+          ],
+          "span": [
+            8,
+            39
+          ]
+        }
+      ],
+      "glossary": [],
+      "understanding": {
+        "callsign": {
+          "raw": "DAL 412",
+          "span": [
+            0,
+            7
+          ],
+          "written": "DAL 412",
+          "designator": "DAL412"
+        },
+        "clauses": [
+          {
+            "kind": "callsign",
+            "span": [
+              0,
+              7
+            ],
+            "words": "DAL 412",
+            "line": "Addressed to DAL 412",
+            "written": "DAL 412",
+            "designator": "DAL412"
+          },
+          {
+            "kind": "altitude",
+            "span": [
+              8,
+              39
+            ],
+            "words": "descend and maintain 4,000 feet",
+            "line": "Descend and maintain 4,000 feet",
+            "value": 4000,
+            "unit": "feet",
+            "action": "descend and maintain"
+          }
+        ],
+        "complete": true,
+        "coverage": 1.0,
+        "flags": [],
+        "instruction_count": 1,
+        "summary": "The controller gives DAL 412 1 instruction.",
+        "unmatched": []
+      },
+      "airport_id": "900001"
+    },
+    {
+      "clip_id": "synthetic_uncertain_01",
+      "audio_url": "audio/synthetic_uncertain_01.wav",
+      "audio_sha256": "98d2a83a6a5e0ad63fd78b542663e78c8d6306a94293f906e67fbe71a5e1ea86",
+      "duration_s": 4.2,
+      "source_id": "synthetic_app0",
+      "source_version": "fixture-v1",
+      "manifest_version": "v0.1",
+      "context": "New York area; synthetic fixture",
+      "attribution": "Synthetic APP0 fixture. Not a real recording; no audio file exists.",
+      "license_url": "https://example.org/synthetic-fixture",
+      "manifest_sha256": "57d9eed041740e99cdc78e6c1048d9480a4ab18c3663b55fd16722bdb82a6144",
+      "run_id": "65bc64379f6ca019c25ba24499ead246",
+      "model": "synthetic-model",
+      "model_revision": "fixture",
+      "pipeline_revision": "recording-demo-v1",
+      "output_origin": "cached",
+      "speaker_role": "controller",
+      "role_source": "curated",
+      "transcript_raw": "DAL 412 descend to 4000.",
+      "status": "uncertain",
+      "reason_code": "incomplete_instruction",
+      "reason": "The callsign, exact value, or full wording could not be verified.",
+      "explanation": null,
+      "callsign": null,
+      "commands": [],
+      "glossary": [],
+      "understanding": {
+        "callsign": {
+          "raw": "DAL 412",
+          "span": [
+            0,
+            7
+          ],
+          "written": "DAL 412",
+          "designator": "DAL412"
+        },
+        "clauses": [
+          {
+            "kind": "callsign",
+            "span": [
+              0,
+              7
+            ],
+            "words": "DAL 412",
+            "line": "Addressed to DAL 412",
+            "written": "DAL 412",
+            "designator": "DAL412"
+          },
+          {
+            "kind": "unclear",
+            "span": [
+              8,
+              23
+            ],
+            "words": "descend to 4000",
+            "line": "An altitude whose unit was not said: descend to 4000"
+          }
+        ],
+        "complete": false,
+        "coverage": 1.0,
+        "flags": [],
+        "instruction_count": 0,
+        "summary": "The controller says 2 recognised parts.",
+        "unmatched": []
+      },
+      "airport_id": null
+    },
+    {
+      "clip_id": "synthetic_unsupported_01",
+      "audio_url": "audio/synthetic_unsupported_01.wav",
+      "audio_sha256": "e3956e355f0f2f8f4e7d78eb89af622f42285aa7b323d135fd3b94075195c19a",
+      "duration_s": 5.2,
+      "source_id": "synthetic_app0",
+      "source_version": "fixture-v1",
+      "manifest_version": "v0.1",
+      "context": "New York area; synthetic fixture",
+      "attribution": "Synthetic APP0 fixture. Not a real recording; no audio file exists.",
+      "license_url": "https://example.org/synthetic-fixture",
+      "manifest_sha256": "57d9eed041740e99cdc78e6c1048d9480a4ab18c3663b55fd16722bdb82a6144",
+      "run_id": "0c5f676ed257ae47d063ce877d804b93",
+      "model": "synthetic-model",
+      "model_revision": "fixture",
+      "pipeline_revision": "recording-demo-v1",
+      "output_origin": "cached",
+      "speaker_role": "controller",
+      "role_source": "curated",
+      "transcript_raw": "DAL 412 negative, turn left heading 090.",
+      "status": "unsupported",
+      "reason_code": "additional_content",
+      "reason": "This transmission includes wording outside the demo's supported instructions. A possible problem is mentioned; listen to the recording.",
+      "explanation": null,
+      "callsign": null,
+      "commands": [],
+      "glossary": [],
+      "understanding": {
+        "callsign": {
+          "raw": "DAL 412",
+          "span": [
+            0,
+            7
+          ],
+          "written": "DAL 412",
+          "designator": "DAL412"
+        },
+        "clauses": [
+          {
+            "kind": "callsign",
+            "span": [
+              0,
+              7
+            ],
+            "words": "DAL 412",
+            "line": "Addressed to DAL 412",
+            "written": "DAL 412",
+            "designator": "DAL412"
+          },
+          {
+            "kind": "negative",
+            "span": [
+              8,
+              16
+            ],
+            "words": "negative",
+            "line": "Says no. What it refers to depends on the earlier exchange.",
+            "flag": true
+          },
+          {
+            "kind": "heading",
+            "span": [
+              18,
+              39
+            ],
+            "words": "turn left heading 090",
+            "line": "Turn left to heading 090°",
+            "value": 90,
+            "direction": "left"
+          }
+        ],
+        "complete": true,
+        "coverage": 1.0,
+        "flags": [
+          {
+            "kind": "negative",
+            "span": [
+              8,
+              16
+            ],
+            "words": "negative",
+            "line": "Says no. What it refers to depends on the earlier exchange.",
+            "flag": true
+          }
+        ],
+        "instruction_count": 1,
+        "summary": "The controller gives DAL 412 1 instruction. Something to check is flagged below.",
+        "unmatched": []
+      },
+      "airport_id": null
+    }
+  ]
+}

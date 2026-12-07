@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  advisoriesFor, emptyAdvisoryText, LIVE_CONTEXT_PATH, loadContext, readContext, SAVED_CONTEXT_PATH, weatherFor,
+  advisoriesFor, AIRCRAFT_AREA, aircraftFor, distanceNm, emptyAdvisoryText, LIVE_CONTEXT_PATH, loadContext, readContext,
+  SAVED_CONTEXT_PATH, weatherFor,
 } from '../src/context/client.js';
 
 // The synthetic fixture shared with the Python schema tests.
@@ -107,4 +108,35 @@ test('an empty notice list never reads as normal operations', () => {
   for (const origin of ['live', 'saved']) {
     assert.match(emptyAdvisoryText(origin), /doesn’t confirm normal operations/);
   }
+});
+
+// JFK, LAX and Teterboro airport reference points.
+const JFK = { faaCode: 'JFK', icao: 'KJFK', latitude: 40.6399, longitude: -73.7787 };
+const LAX = { faaCode: 'LAX', icao: 'KLAX', latitude: 33.9425, longitude: -118.4081 };
+
+test('the aircraft area matches the point and radius the context service asks adsb.lol about', async () => {
+  const service = await readFile(new URL('../../../atc_api/main.py', import.meta.url), 'utf8');
+  const [, lat, lon, radius] = service.match(/"nyc":\s*\{[^}]*"point":\s*\(([-\d.]+),\s*([-\d.]+),\s*(\d+)\)/);
+  assert.deepEqual(AIRCRAFT_AREA, { latitude: Number(lat), longitude: Number(lon), radiusNm: Number(radius) });
+});
+
+test('aircraft show only for towers inside the area the source covers, nearest first', () => {
+  const layer = readContext(copy()).aircraft;
+  // Outside the area the section is left out, never shown as "no aircraft".
+  assert.equal(aircraftFor(layer, LAX), null);
+  assert.equal(aircraftFor(layer, { faaCode: 'JFK' }), null);
+  const near = aircraftFor({ ...layer, items: [
+    { ...layer.items[0], aircraft_id: 'far', latitude: 40.9, longitude: -74.1 },
+    { ...layer.items[0], aircraft_id: 'near', latitude: 40.64, longitude: -73.78 },
+  ] }, JFK);
+  assert.deepEqual(near.map((a) => a.aircraft_id), ['near', 'far']);
+  assert.ok(near[0].distance_nm < 1);
+  // In the area, an unavailable or invalid layer lists nothing rather than guessing.
+  assert.deepEqual(aircraftFor({ state: 'unavailable', items: [] }, JFK), []);
+  assert.deepEqual(aircraftFor({ state: 'invalid', message: 'x' }, JFK), []);
+});
+
+test('distances are great-circle nautical miles', () => {
+  // JFK to LAX is about 2,145 NM.
+  assert.ok(Math.abs(distanceNm(JFK, LAX) - 2145) < 10);
 });

@@ -113,8 +113,8 @@ and its Option A was chosen: run the tested Python service and read its one endp
   shows the saved `data/context.json` and gives the reason. The source terms
   (FAA, NWS, adsb.lol ODbL) are not cleared for sharing, so nothing here is
   deployed or shared.
-- **Aircraft.** The service also serves adsb.lol aircraft near NYC. The UI
-  does not show them, and the Live tab keeps OpenSky.
+- **Aircraft.** The service also serves adsb.lol aircraft near NYC. Since the
+  decision below, the tower panel shows them; the Live tab keeps OpenSky.
 - **Airports.** The map and search show only civil airports with an FAA
   control tower (583 in the 2026-11-26 NASR cycle). Airports without a tower
   are out of scope: no controllers means no ATC audio to explain, and LiveATC
@@ -132,6 +132,34 @@ and its Option A was chosen: run the tested Python service and read its one endp
   team's Shopify admin reference. Home became a full-bleed photo landing page
   after the Aerive reference. Serif type is used for Home and page titles. Flight
   strips stay. See DESIGN.md, "ATCCast redesign".
+
+### December 7 decision: replay releases, and one aircraft source per view
+
+- **Replay export and bundle.** `atc_release.replay` and `atc_release.bundle`
+  came over from `app-demo`, adapted to this branch's result record: the
+  clause-by-clause `understanding` is exported, an `explained` run with no
+  altitude or heading command is accepted only when its reading is complete,
+  and a run saved before the reading existed is refused. The catalog also
+  carries the manifest's public `context` and `manifest_version`, which the
+  Recordings page shows. Steps: [APP_DEMO_RUNBOOK.md](APP_DEMO_RUNBOOK.md).
+  `app-demo`'s APP0–APP6 milestone pages were not ported; this section and the
+  runbook replace them.
+- **Saved recordings.** When the recording service isn't running, Recordings
+  and Home read a replay export (`ATC_APP_REPLAY_DIR` in development, or the
+  bundle's own `data/clips.json`). A saved result is shown as it was saved and
+  labelled; it is never re-transcribed or sent for a second reading.
+- **Aircraft.** Live keeps OpenSky (positions in a region box and the flown
+  track). The tower panel shows adsb.lol aircraft from the context service, only
+  for towers within the 25 NM circle the service asks about, nearest first, with
+  the ODbL credit. Neither source is linked to a recording.
+- **First real export, measured on 2026-12-07.** All 30 clips of
+  `02_working/exports/uwb-v0.1/app/development.jsonl` were run with the untuned
+  `mlx-community/whisper-large-v3-turbo-4bit` (revision `0f058d3`). None
+  explained: 23 unsupported and 7 uncertain (12 `no_supported_command`, 11
+  `additional_content`, 6 `asr_signal`, 1 `incomplete_instruction`). This is a
+  qualitative development-split observation, not an evaluation result. The
+  release review is pending the team's audience decision, because team sharing
+  for UWB-ATCC is recorded as unknown.
 
 ### November 27 proposal: live-mode prototype (pending team review)
 

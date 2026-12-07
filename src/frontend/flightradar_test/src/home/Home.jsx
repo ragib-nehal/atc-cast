@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import snapshot from '../data/towers.json';
 import { DotGlobe } from '../map/DotGlobe.jsx';
+import { loadRecordings } from '../recordings/replayCatalog.js';
 import { STATE_ICONS, STATE_LABELS } from '../ui/states.js';
 import { landingStats } from './stats.js';
 import './home.css';
@@ -19,6 +20,18 @@ function useOptional(url) {
     return () => controller.abort();
   }, [url]);
   return value;
+}
+
+/** Clips from the recording service, or from the saved replay when it isn't running; null with neither. */
+function useRecordings() {
+  const [clips, setClips] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadRecordings({ base: import.meta.env.BASE_URL, signal: controller.signal })
+      .then((catalog) => setClips(catalog.clips)).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  return clips;
 }
 
 const STATES = [
@@ -75,7 +88,7 @@ function EvidenceSketch() {
 }
 
 export default function Home() {
-  const clips = useOptional('/api/clips');
+  const clips = useRecordings();
   const feeds = useOptional('/api/live/feeds');
   const points = useMemo(
     () => snapshot.towers.map((t) => ({ id: t.id, lat: t.position[0], lng: t.position[1] })),

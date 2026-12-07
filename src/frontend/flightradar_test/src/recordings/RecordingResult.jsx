@@ -5,7 +5,7 @@ import { ChatGPTReading } from './ChatGPTReading.jsx';
 import { STATE_ICONS as ICONS } from '../ui/states.js';
 
 const LABELS = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
-const CLIP_ORIGIN = { fresh: 'Fresh local transcription', cached: 'Cached transcription', corrected: 'Corrected transcription' };
+const CLIP_ORIGIN = { fresh: 'Fresh local transcription', cached: 'Saved transcription', corrected: 'Corrected transcription' };
 
 /** Which recognizer produced this result, in plain words. */
 export function modelName(result, models) {
@@ -87,7 +87,11 @@ export function RecordingResult({ result, models, compact = false }) {
           <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d={ICONS[result.status]} fill="currentColor" fillRule="evenodd" /></svg>
           {LABELS[result.status]}
         </h2>
-        {modelName(result, models) && <span className="result-model">{modelName(result, models)}, {result.timings_s.transcription.toFixed(1)} s</span>}
+        {modelName(result, models) && (
+          <span className="result-model">
+            {modelName(result, models)}{result.timings_s ? `, ${result.timings_s.transcription.toFixed(1)} s` : ''}
+          </span>
+        )}
       </div>
       {result.status === 'explained' ? (
         <p className="recording-explanation">
@@ -104,7 +108,7 @@ export function RecordingResult({ result, models, compact = false }) {
         disclosure.current.open = true;
         setEvidence((current) => current === clause ? null : clause);
       }} />
-      {!compact && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
+      {!compact && result.output_origin !== 'cached' && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
         disclosure.current.open = true;
         setEvidence((current) => current === part ? null : part);
       }} />}
@@ -133,6 +137,9 @@ export function RecordingResult({ result, models, compact = false }) {
           <div><dt>Output</dt><dd>{CLIP_ORIGIN[result.output_origin] ?? result.output_origin}</dd></div>
           <div><dt>Source</dt><dd>{result.clip.source_id}, revision {result.clip.source_version}</dd></div>
           <div><dt>Manifest</dt><dd>{result.clip.manifest_version}</dd></div>
+          {result.attribution && (
+            <div><dt>Credit</dt><dd>{result.attribution} <a href={result.license_url}>Licence</a></dd></div>
+          )}
           <div><dt>Model</dt><dd>{result.model}</dd></div>
           <div><dt>Model revision</dt><dd className="machine-value">{result.model_revision}</dd></div>
           <div><dt>Pipeline revision</dt><dd>{result.pipeline_revision}</dd></div>

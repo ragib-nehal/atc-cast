@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Release receipt",
+  "description": "Written by python -m atc_release.bundle beside, never inside, a release bundle. It names what the bundle holds and where each part came from. It carries the reviewer's name, so keep it at a private path and out of Git.",
+  "type": "object",
+  "required": ["schema_version", "release_id", "audience", "review", "model", "model_revision", "airports", "context", "clips", "attribution", "files"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "release_id": {"type": "string", "pattern": "^rel-[0-9a-f]{16}$"},
+    "audience": {"enum": ["team", "permitted_viewers", "public"]},
+    "review": {
+      "type": "object",
+      "required": ["reviewed_by", "reviewed_at", "sha256"],
+      "properties": {
+        "reviewed_by": {"type": "string", "minLength": 1},
+        "reviewed_at": {"type": "string", "format": "date"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      },
+      "additionalProperties": false
+    },
+    "model": {"type": "string", "minLength": 1},
+    "model_revision": {"type": "string", "minLength": 1},
+    "airports": {
+      "type": "object",
+      "required": ["source_revision", "source_sha256", "airport_count"],
+      "properties": {
+        "source_revision": {"type": "string", "minLength": 1},
+        "source_sha256": {"$ref": "#/$defs/sha256"},
+        "airport_count": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "required": ["advisories", "weather", "aircraft"],
+      "properties": {
+        "advisories": {"$ref": "#/$defs/layer"},
+        "weather": {"$ref": "#/$defs/layer"},
+        "aircraft": {"$ref": "#/$defs/layer"}
+      },
+      "additionalProperties": false
+    },
+    "clips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["clip_id", "run_id", "status", "source_id", "source_version", "audio_sha256"],
+        "properties": {
+          "clip_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+          "run_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+          "status": {"enum": ["explained", "uncertain", "unsupported"]},
+          "source_id": {"type": "string", "minLength": 1},
+          "source_version": {"type": "string", "minLength": 1},
+          "audio_sha256": {"$ref": "#/$defs/sha256"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "attribution": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "url"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "url": {"type": "string", "format": "uri"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/sha256"}
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "layer": {
+      "type": "object",
+      "required": ["source", "source_url", "state", "retrieved_at", "is_illustrative", "item_count"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "source_url": {"type": "string", "format": "uri"},
+        "state": {"enum": ["available", "stale", "unavailable"]},
+        "retrieved_at": {"type": ["string", "null"], "format": "date-time", "pattern": "Z$"},
+        "is_illustrative": {"type": "boolean"},
+        "item_count": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    }
+  }
+}

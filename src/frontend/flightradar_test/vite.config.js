@@ -10,6 +10,10 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 // (e.g. data/local/app); never commit it.
 const samplesDir = resolve(here, '../../../data/samples/app');
 const dataDirs = [process.env.ATC_APP_DATA_DIR && resolve(process.env.ATC_APP_DATA_DIR), samplesDir].filter(Boolean);
+// A replay export (python -m atc_release.replay; docs/APP_DEMO_RUNBOOK.md): its data/clips.json
+// and audio/<clip_id>.wav let Recordings play saved results without the Python server. The
+// synthetic clips.json fixture is never served: it would show invented clips as recordings.
+const replayDir = process.env.ATC_APP_REPLAY_DIR && resolve(process.env.ATC_APP_REPLAY_DIR);
 // The local context service (python -m atc_api). When set, /api/context is proxied to
 // it and the page asks it before the saved context.json. Local only; see
 // docs/LIVE_DATA_INTEGRATION.md.
@@ -40,22 +44,39 @@ if (contextApi) {
   proxy['/api/context'] = { target: contextApi, changeOrigin: true };
 }
 
-const TYPES = { '.json': 'application/json' };
+const TYPES = { '.json': 'application/json', '.wav': 'audio/wav' };
+
+/** The first file named `name` inside one of `dirs`, never outside them. */
+function findFile(dirs, name) {
+  return dirs.map((dir) => resolve(dir, name)).find((candidate, index) => {
+    try {
+      return candidate.startsWith(dirs[index] + sep) && statSync(candidate).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+
+function send(res, file) {
+  res.setHeader('Content-Type', TYPES[extname(file)]);
+  res.setHeader('Cache-Control', 'no-store');
+  createReadStream(file).pipe(res);
+}
 
 function serveData(middlewares) {
   middlewares.use('/data', (req, res, next) => {
     const name = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
-    const file = dataDirs.map((dir) => resolve(dir, name)).find((candidate, index) => {
-      try {
-        return candidate.startsWith(dataDirs[index] + sep) && statSync(candidate).isFile();
-      } catch {
-        return false;
-      }
-    });
-    if (!file || !(extname(file) in TYPES)) return next();
-    res.setHeader('Content-Type', TYPES[extname(file)]);
-    res.setHeader('Cache-Control', 'no-store');
-    createReadStream(file).pipe(res);
+    const dirs = name === 'clips.json' ? [replayDir && resolve(replayDir, 'data')].filter(Boolean) : dataDirs;
+    const file = findFile(dirs, name);
+    if (!file || extname(file) !== '.json') return next();
+    send(res, file);
+  });
+  // Only <clip_id>.wav: the Python server's /audio/<clip_id> (no extension) stays proxied.
+  middlewares.use('/audio', (req, res, next) => {
+    const name = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
+    const file = replayDir && /^[A-Za-z0-9_-]+\.wav$/.test(name) && findFile([resolve(replayDir, 'audio')], name);
+    if (!file) return next();
+    send(res, file);
   });
 }
 
