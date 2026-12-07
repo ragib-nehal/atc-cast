@@ -105,7 +105,8 @@ callsign sits: controllers open with it, pilots end a readback with it or call a
 station first ("Kennedy tower, Delta 405"). This is a disclosed phrasing rule
 (`phrasing_rule_unverified`); anything else stays "speaker unclear". A heard
 callsign that exactly matches an aircraft OpenSky reports near the feed links to
-it on the map, and that aircraft pulses for 15 s. A one-digit near miss is shown
+it on the map, and that aircraft pulses for 15 s. Its flown path and planned route
+are drawn for 5 minutes without a click, for up to six heard aircraft at a time. A one-digit near miss is shown
 only as "possibly", and the heard callsign is never replaced.
 
 Device feeds are captured by a small native helper,

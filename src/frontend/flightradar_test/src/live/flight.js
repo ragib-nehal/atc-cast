@@ -60,6 +60,18 @@ export function linkedTransmissions(log, aircraft) {
   return log.filter((entry) => entry.origin === 'live' && transmissionAircraftList(entry.result).includes(key));
 }
 
+/** Aircraft on the map whose broadcast callsign exactly equals a heard designator. Never a near miss. */
+export function heardAircraft(designators, aircraft) {
+  const heard = new Set(designators.map(normalizeCallsign).filter(Boolean));
+  return aircraft.filter((a) => heard.has(normalizeCallsign(a.callsign))).map((a) => a.icao24);
+}
+
+/** Heard aircraft whose route is still shown ({icao24: until}), newest first, at most `limit`. */
+export function activeHeard(heard, now, limit = 6) {
+  return Object.entries(heard).filter(([, until]) => until > now).sort((a, b) => b[1] - a[1])
+    .slice(0, limit).map(([icao]) => icao);
+}
+
 /** Every aircraft identified in a result's speaker turns (or its single reading). */
 export function transmissionAircraftList(result) {
   const fromTurns = (result?.turns || []).map((t) => normalizeCallsign(t.direction?.aircraft)).filter(Boolean);

@@ -12,6 +12,17 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
 const line = (points) => ({
   type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(([lat, lon]) => [lon, lat]) },
 });
+const collection = (features) => ({ type: 'FeatureCollection', features });
+/** The last planned airport with a position: where the dashed remainder of a route points. */
+const destinationOf = (flight) => flight?.reference?.route?.airports?.filter((a) => a.latitude != null).at(-1);
+/** A flight's flown path up to where its marker is drawn now, and the great circle on to its destination. */
+function routeLines(entry, flight, destination) {
+  const flown = flight?.track?.status === 'ok'
+    ? line([...flight.track.path.map((p) => [p.latitude, p.longitude]), entry.shown]) : null;
+  const planned = destination && !entry.data.on_ground
+    ? line(greatCircle(entry.shown, [destination.latitude, destination.longitude])) : null;
+  return { flown, planned };
+}
 
 function aircraftElement() {
   const element = document.createElement('button');
@@ -25,6 +36,18 @@ function aircraftElement() {
 /** Route lines live in the style, so they are added again whenever the style is replaced. */
 function addRouteLayers(map) {
   if (map.getSource('route-flown')) return;
+  // Planes heard on the channel: quieter lines, drawn under the selected flight's.
+  map.addSource('heard-flown', { type: 'geojson', data: EMPTY });
+  map.addSource('heard-planned', { type: 'geojson', data: EMPTY });
+  map.addLayer({
+    id: 'heard-planned', type: 'line', source: 'heard-planned',
+    paint: { 'line-color': '#4a4b48', 'line-width': 1.5, 'line-opacity': 0.55, 'line-dasharray': [3, 2.5] },
+  });
+  map.addLayer({
+    id: 'heard-flown', type: 'line', source: 'heard-flown',
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': GLOBE_COLORS.signal, 'line-width': 2, 'line-opacity': 0.6 },
+  });
   map.addSource('route-flown', { type: 'geojson', data: EMPTY });
   map.addSource('route-planned', { type: 'geojson', data: EMPTY });
   map.addLayer({
@@ -43,7 +66,7 @@ function addRouteLayers(map) {
  * detail once zoomed in. Aircraft move every animation frame by dead reckoning from their
  * last report, blending to each new report over 1.5 s.
  */
-export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {}, onSelect }) {
+export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {}, heardFlights = [], onSelect }) {
   const [view, setView] = useState(null); // { map, maplibre }
   const markers = useRef(new Map());
   const selectRef = useRef(onSelect);
@@ -116,9 +139,10 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
     markers.current = new Map();
   }, []);
 
-  const destination = useMemo(
-    () => flight?.reference?.route?.airports?.filter((a) => a.latitude != null).at(-1),
-    [flight],
+  const destination = useMemo(() => destinationOf(flight), [flight]);
+  const heardRoutes = useMemo(
+    () => heardFlights.map((item) => ({ ...item, destination: destinationOf(item.flight) })),
+    [heardFlights],
   );
 
   useEffect(() => {
@@ -126,6 +150,7 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
     const { map } = view;
     let frame = 0;
     let routeShown = true;
+    let heardShown = true;
     const draw = (now) => {
       const seconds = Date.now() / 1000;
       for (const [icao, entry] of markers.current) {
@@ -146,14 +171,28 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
         const until = talkingRef.current[normalizeCallsign(entry.data.callsign)];
         element.classList.toggle('talking', Boolean(until && until > Date.now()));
       }
+      const heardFlown = map.getSource('heard-flown');
+      const heardPlanned = map.getSource('heard-planned');
+      const drawn = heardRoutes.map((item) => {
+        const entry = markers.current.get(item.icao24);
+        return entry?.shown ? routeLines(entry, item.flight, item.destination) : {};
+      });
+      if (drawn.length && heardFlown && heardPlanned) {
+        heardFlown.setData(collection(drawn.map((d) => d.flown).filter(Boolean)));
+        heardPlanned.setData(collection(drawn.map((d) => d.planned).filter(Boolean)));
+        heardShown = true;
+      } else if (heardShown && heardFlown && heardPlanned) {
+        heardFlown.setData(EMPTY);
+        heardPlanned.setData(EMPTY);
+        heardShown = false;
+      }
       const selected = markers.current.get(selectedId);
       const flown = map.getSource('route-flown');
       const planned = map.getSource('route-planned');
       if (selected?.shown && flown && planned) {
-        planned.setData(destination && !selected.data.on_ground
-          ? line(greatCircle(selected.shown, [destination.latitude, destination.longitude])) : EMPTY);
-        flown.setData(flight?.track?.status === 'ok'
-          ? line([...flight.track.path.map((p) => [p.latitude, p.longitude]), selected.shown]) : EMPTY);
+        const lines = routeLines(selected, flight, destination);
+        planned.setData(lines.planned || EMPTY);
+        flown.setData(lines.flown || EMPTY);
         routeShown = true;
       } else if (routeShown && flown && planned) {
         flown.setData(EMPTY);
@@ -164,7 +203,7 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [view, selectedId, flight, destination]);
+  }, [view, selectedId, flight, destination, heardRoutes]);
 
   // Airports on the route, and a view that fits the whole flight when it opens.
   useEffect(() => {

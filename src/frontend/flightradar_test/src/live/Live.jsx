@@ -5,7 +5,7 @@ import { Exchange, isFragment } from './Exchange.jsx';
 import { playPcm } from './pcmPlayer.js';
 import { LiveMap } from './LiveMap.jsx';
 import {
-  clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
+  activeHeard, clock, distanceKm, feet, heardAircraft, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
 import { logStats, outcomeShares } from './stats.js';
 import { PageHeader } from '../shell/PageHeader.jsx';
@@ -20,6 +20,9 @@ function feedNote(feed) {
   if (feed.kind === 'standin') return 'Stand-in: approved recordings, not live radio.';
   return 'Simulated: approved recordings, not live radio.';
 }
+
+/** How long a heard aircraft's route stays drawn without a click. */
+const HEARD_ROUTE_MS = 5 * 60 * 1000;
 
 const OUTCOME_NAMES = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 
@@ -146,6 +149,9 @@ export default function Live() {
   const [flights, setFlights] = useState({});
   const [loadingFlight, setLoadingFlight] = useState(false);
   const [talking, setTalking] = useState({});
+  // Aircraft heard on a live feed, {icao24: until}: their routes are drawn without a click.
+  const [heard, setHeard] = useState({});
+  const [clockNow, setClockNow] = useState(Date.now());
   const [showFragments, setShowFragments] = useState(false);
   const fragments = log.filter((entry) => isFragment(entry.result)).length;
   const shownLog = showFragments ? log : log.filter((entry) => !isFragment(entry.result));
@@ -160,6 +166,10 @@ export default function Live() {
   const offline = Array.isArray(feeds) && feeds.length === 0;
   const startLine = offline ? `No live feed is available. Start the local demo with ${DEMO_COMMAND}, then reload this page.` : 'Press Listen live to start.';
   const kept = useRef(new Map());
+  const flightsRef = useRef(flights);
+  flightsRef.current = flights;
+  const loading = useRef(new Set());
+  const aircraftRef = useRef([]);
 
   useEffect(() => {
     fetch('/api/live/feeds').then((r) => r.json()).then((list) => {
@@ -198,6 +208,7 @@ export default function Live() {
     const selected = selectedId && !list.some((a) => a.icao24 === selectedId) ? kept.current.get(selectedId) : null;
     return selected ? [...list, selected] : list;
   }, [positions, selectedId]);
+  aircraftRef.current = aircraft;
   const selected = aircraft.find((a) => a.icao24 === selectedId);
   const gone = selected && !(positions.aircraft || []).some((a) => a.icao24 === selectedId);
   const towers = useMemo(() => {
@@ -206,20 +217,47 @@ export default function Live() {
     return snapshot.towers.filter(({ position: [lat, lon] }) => lat >= south && lat <= north && lon >= west && lon <= east);
   }, [feed?.box?.join(',')]);
 
-  const selectAircraft = useCallback(async (icao) => {
-    setSelectedId(icao);
-    if (!icao || !feed) return;
-    if (flights[icao] && Date.now() - flights[icao].at < 120000) return;
-    setLoadingFlight(true);
+  /** Fetch one aircraft's track and planned route, at most once per 2 min and never twice at a time. */
+  const loadFlight = useCallback(async (icao) => {
+    const cached = flightsRef.current[icao];
+    if (!feed || loading.current.has(icao) || (cached && Date.now() - cached.at < 120000)) return;
+    loading.current.add(icao);
     try {
       const region = feed.region ? `?region=${encodeURIComponent(feed.region)}` : '';
       const response = await fetch(`/api/flight/${icao}${region}`);
       const data = await response.json();
       if (response.ok) setFlights((all) => ({ ...all, [icao]: { at: Date.now(), data } }));
+    } catch {
+      // The route is optional; the plane stays on the map without it.
+    } finally {
+      loading.current.delete(icao);
+    }
+  }, [feed]);
+
+  const selectAircraft = useCallback(async (icao) => {
+    setSelectedId(icao);
+    if (!icao || !feed) return;
+    setLoadingFlight(true);
+    try {
+      await loadFlight(icao);
     } finally {
       setLoadingFlight(false);
     }
-  }, [feed, flights]);
+  }, [feed, loadFlight]);
+
+  // Heard routes fade out on their own; tick so expired ones leave the map.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setClockNow(now);
+      setHeard((all) => (Object.values(all).some((until) => until <= now)
+        ? Object.fromEntries(Object.entries(all).filter(([, until]) => until > now)) : all));
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
+  const heardFlights = useMemo(() => activeHeard(heard, clockNow)
+    .filter((icao) => icao !== selectedId && flights[icao]?.data)
+    .map((icao) => ({ icao24: icao, flight: flights[icao].data })), [heard, clockNow, selectedId, flights]);
 
   useEffect(() => {
     if (selectedId) closeRef.current?.focus({ preventScroll: true });
@@ -303,6 +341,14 @@ export default function Live() {
       // A live transmission that names an aircraft on the map makes that aircraft pulse.
       const named = data.origin === 'live' ? transmissionAircraftList(data.result) : [];
       if (named.length) setTalking((all) => ({ ...all, ...Object.fromEntries(named.map((n) => [n, Date.now() + 15000])) }));
+      // The same exact match also draws that aircraft's route for a few minutes.
+      const matched = heardAircraft(named, aircraftRef.current);
+      if (matched.length) {
+        const until = Date.now() + HEARD_ROUTE_MS;
+        setHeard((all) => ({ ...all, ...Object.fromEntries(matched.map((icao) => [icao, until])) }));
+        setClockNow(Date.now());
+        matched.forEach(loadFlight);
+      }
       if (current.current?.sequence === data.sequence) {
         current.current = null;
         setAir('quiet');
@@ -340,7 +386,7 @@ export default function Live() {
   const feedPicker = feeds?.length > 1 && (
     <label className="feed-pick">
       <span className="sr-only">Feed</span>
-      <select value={feedId || ''} onChange={(event) => { if (listening) stopListening(); setSelectedId(null); setFeedId(event.target.value); }}>
+      <select value={feedId || ''} onChange={(event) => { if (listening) stopListening(); setSelectedId(null); setHeard({}); setFeedId(event.target.value); }}>
         {feeds.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
     </label>
@@ -363,9 +409,12 @@ export default function Live() {
             action={<span className={`on-air ${air}`}>{AIR[air]}</span>}>
             <div className="live-map-wrap">
               <LiveMap box={feed?.box} aircraft={aircraft} selectedId={selectedId} flight={flights[selectedId]?.data} towers={towers}
-                talking={talking} onSelect={selectAircraft} />
+                talking={talking} heardFlights={heardFlights} onSelect={selectAircraft} />
             </div>
-            <p className="live-status" role="status">{status}</p>
+            <p className="live-status" role="status">
+              {status}
+              {heardFlights.length > 0 && ` Routes shown for ${heardFlights.length} ${heardFlights.length === 1 ? 'plane' : 'planes'} heard in the last 5 minutes.`}
+            </p>
           </Card>
           <div className="live-side">
             {selected && (
