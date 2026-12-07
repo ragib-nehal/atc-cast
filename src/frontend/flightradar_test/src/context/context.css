@@ -1,0 +1,28 @@
+/* FAA notices and weather inside the tower and airport details panels. */
+.airport-context { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+.airport-context h3 { margin: 0; font-size: 1rem; }
+.context-layer { display: grid; gap: 8px; }
+.context-layer-title { margin: 0; font-size: .8125rem; font-weight: 700; color: var(--ink-2); letter-spacing: .04em; text-transform: uppercase; }
+.context-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.context-card h4 { margin: 0; font-size: .9375rem; }
+.context-card p { margin: 0; font-size: .875rem; line-height: 1.45; }
+.context-card a, .context-source a, .context-definitions a { color: var(--signal-ink); font-size: .8125rem; }
+.context-scope { color: var(--ink-2); }
+.context-report { font: .8125rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.context-time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.context-caveat { color: var(--ink-2); font-size: .8125rem; }
+.context-empty, .context-missing p, p.context-missing { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--ink-2); }
+.context-missing { display: grid; gap: 8px; }
+.context-retry { justify-self: start; min-height: 36px; padding: 0 14px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); }
+.context-retry:hover { background: var(--page); }
+.context-source { display: grid; gap: 3px; }
+.context-source p { margin: 0; font-size: .75rem; line-height: 1.45; color: var(--ink-2); }
+.context-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.context-tag { padding: 1px 7px; border-radius: 999px; background: var(--unsupported-wash); color: var(--ink); font-size: .6875rem; font-weight: 700; }
+.context-tag.is-stale { background: var(--uncertain-wash); color: var(--uncertain); }
+.context-tag.is-sample { background: var(--signal-wash); color: var(--signal-ink); }
+.context-definitions dl { margin: 6px 0 0; display: grid; gap: 8px; }
+.context-definitions dt { font-weight: 700; font-size: .875rem; }
+.context-definitions dd { margin: 2px 0 0; font-size: .8125rem; line-height: 1.45; color: var(--ink-2); }
+
+/* Header pill: is the context live or the saved snapshot? */

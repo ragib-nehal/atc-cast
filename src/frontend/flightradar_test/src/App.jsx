@@ -4,26 +4,29 @@ import { TowerDetails } from './components/TowerDetails.jsx';
 import { TowerDirectory } from './components/TowerDirectory.jsx';
 import { TowerMap } from './map/TowerMap.jsx';
 import snapshot from './data/towers.json';
+import { useContextFeed } from './context/useContextFeed.js';
+import './context/context.css';
 
 const Recordings = lazy(() => import('./recordings/Recordings.jsx'));
 const Live = lazy(() => import('./live/Live.jsx'));
 const VIEWS = ['recordings', 'live', 'towers'];
 const viewFromHash = () => VIEWS.find((view) => location.hash === `#${view}`) ?? 'recordings';
 
-function Towers() {
+const towerPoint = (tower) => ({ latitude: tower.position[0], longitude: tower.position[1] });
+
+function Towers({ context, onRetryContext }) {
   const [selection, setSelection] = useState(null);
   const closeButton = useRef(null);
   const returnFocus = useRef(null);
-  const selected = selection?.tower;
 
   function selectFromDirectory(tower, trigger) {
     returnFocus.current = trigger;
-    setSelection({ tower, revealOnMap: true });
+    setSelection({ tower, reveal: towerPoint(tower) });
   }
 
   const selectFromMap = useCallback((tower, trigger) => {
     returnFocus.current = trigger;
-    setSelection({ tower, revealOnMap: false });
+    setSelection({ tower, reveal: null });
   }, []);
 
   function closeDetails() {
@@ -42,23 +45,28 @@ function Towers() {
   return (
     <>
       <main
-        className={selected ? 'workspace has-selection' : 'workspace'}
+        className={selection ? 'workspace has-selection' : 'workspace'}
         onKeyDown={(event) => {
-          if (event.key === 'Escape' && selected) closeDetails();
+          if (event.key === 'Escape' && selection) closeDetails();
         }}
       >
         <TowerDirectory
           towers={snapshot.towers}
-          hidden={Boolean(selected)}
+          hidden={Boolean(selection)}
           onSelect={selectFromDirectory}
         />
         <TowerMap
           towers={snapshot.towers}
-          selected={selected}
-          reveal={selection?.revealOnMap ? selected : null}
+          selected={selection?.tower ?? null}
+          reveal={selection?.reveal ?? null}
           onSelect={selectFromMap}
         />
-        {selected && <TowerDetails tower={selected} onClose={closeDetails} closeButtonRef={closeButton} />}
+        {selection && (
+          <TowerDetails
+            tower={selection.tower} context={context} onRetryContext={onRetryContext}
+            onClose={closeDetails} closeButtonRef={closeButton}
+          />
+        )}
       </main>
       <footer className="footer">
         <span>Markers use airport reference coordinates.</span>
@@ -70,6 +78,7 @@ function Towers() {
 
 export default function App() {
   const [view, setView] = useState(viewFromHash);
+  const { context, retry } = useContextFeed();
 
   React.useEffect(() => {
     const updateView = () => setView(viewFromHash());
@@ -90,7 +99,7 @@ export default function App() {
           <a href="#towers" aria-current={view === 'towers' ? 'page' : undefined}>U.S. towers</a>
         </nav>
       </header>
-      {view === 'towers' ? <Towers /> : (
+      {view === 'towers' ? <Towers context={context} onRetryContext={retry} /> : (
         <Suspense fallback={<main className="recordings-loading" role="status">Loading…</main>}>
           {view === 'live' ? <Live /> : <Recordings />}
         </Suspense>

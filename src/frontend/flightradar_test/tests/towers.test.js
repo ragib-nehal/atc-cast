@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { findTowers } from '../src/data/towers.js';
+import { regionBounds } from '../src/map/mapStyle.js';
 import { REGIONS } from '../src/map/regions.js';
 
 const { towers } = JSON.parse(await readFile(new URL('../src/data/towers.json', import.meta.url), 'utf8'));
@@ -43,4 +44,9 @@ test('military-only fields are left out and joint-use airports stay', () => {
   const ids = new Set(towers.map((tower) => tower.id));
   for (const military of ['BAB', 'NZY', 'LSV']) assert.ok(!ids.has(military), `${military} should be dropped`);
   for (const civil of ['JFK', 'LGA', 'EWR', 'CHS']) assert.ok(ids.has(civil), `${civil} should stay`);
+});
+
+test('MapLibre region bounds put longitude first', () => {
+  const [[west, south], [east, north]] = regionBounds(REGIONS[0]);
+  assert.ok(west < east && south < north && west < -100);
 });

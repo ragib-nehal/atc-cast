@@ -229,3 +229,21 @@ button { cursor: pointer; }
   .map-surface .leaflet-bottom { bottom: 0; }
   .directory, .tower-details { border-top: 0; }
 }
+
+/* ---- Towers map on MapLibre (Positron basemap) ----
+   The Live map stays on Leaflet; these rules only touch MapLibre's own classes. */
+.map-surface.maplibregl-map { font-family: var(--sans); }
+.map-surface .maplibregl-marker { z-index: 600; }
+.map-surface .maplibregl-marker:has(.is-selected), .map-surface .tower-marker.is-selected { z-index: 601; }
+.map-surface .maplibregl-ctrl-bottom-right, .map-surface .maplibregl-ctrl-bottom-left { z-index: 500; }
+.map-surface .maplibregl-ctrl-attrib { font: .6875rem var(--sans); color: var(--ink-2); }
+.workspace.has-selection .map-surface .maplibregl-ctrl-bottom-right { right: clamp(64px, 9vw, 140px); }
+button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.map-tip { z-index: 700; }
+.map-tip .maplibregl-popup-content { display: flex; align-items: baseline; gap: 6px; padding: 5px 9px; border: 1px solid var(--coast); border-radius: 6px; box-shadow: none; font: .8125rem var(--sans); color: var(--ink); }
+.map-tip .maplibregl-popup-content strong { font: 700 .8125rem var(--mono); }
+.map-tip .maplibregl-popup-tip { display: none; }
+.map-note { position: absolute; z-index: 500; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; padding: 10px 14px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: .875rem; }
+@media (max-width: 720px) {
+  .workspace.has-selection .map-surface .maplibregl-ctrl-bottom-right { right: 0; }
+}

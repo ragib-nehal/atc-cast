@@ -1,13 +1,14 @@
 import React from 'react';
 
 import { towerName, towerPlace } from '../data/towers.js';
+import { AirportContext } from '../context/AirportContext.jsx';
 import { TowerLive } from '../live/TowerLive.jsx';
 
 function formatCoordinate(value, positive, negative) {
   return `${Math.abs(value).toFixed(4)}° ${value < 0 ? negative : positive}`;
 }
 
-export function TowerDetails({ tower, onClose, closeButtonRef }) {
+export function TowerDetails({ tower, context, onRetryContext, onClose, closeButtonRef }) {
   const [latitude, longitude] = tower.position;
   const location = towerPlace(tower);
 
@@ -36,6 +37,7 @@ export function TowerDetails({ tower, onClose, closeButtonRef }) {
         </div>
       </dl>
       {tower.icao && <TowerLive icao={tower.icao} />}
+      <AirportContext place={{ faaCode: tower.id, icao: tower.icao }} context={context} onRetry={onRetryContext} />
     </aside>
   );
 }
