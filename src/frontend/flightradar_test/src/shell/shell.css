@@ -14,7 +14,7 @@
 }
 .side-brand {
   padding: 0 10px; color: #fff; text-decoration: none;
-  font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em;
+  font: 600 1.5rem/1 var(--serif); letter-spacing: -0.02em;
 }
 .side-nav { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .side-nav a {

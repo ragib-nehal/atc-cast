@@ -11,12 +11,12 @@
 .home-display, .home-heading {
   margin: 0;
   font-family: var(--serif);
-  font-weight: 400;
+  font-weight: 600;
   color: var(--ink);
   text-wrap: balance;
 }
-.home-display { font-size: clamp(3.25rem, 8.2vw, 7.25rem); line-height: .94; letter-spacing: -0.025em; }
-.home-heading { font-size: clamp(2.25rem, 4.2vw, 3.75rem); line-height: 1; letter-spacing: -0.02em; }
+.home-display { font-size: clamp(3rem, 7.4vw, 6.5rem); line-height: .98; letter-spacing: -0.03em; }
+.home-heading { font-size: clamp(2rem, 3.8vw, 3.25rem); line-height: 1.05; letter-spacing: -0.025em; }
 .home-figure { font-variant-numeric: tabular-nums; }
 
 /* Top navigation floats over the photo. */
@@ -24,7 +24,7 @@
   position: absolute; z-index: 10; top: 0; left: 0; right: 0;
   display: flex; align-items: center; gap: 28px; padding: 22px var(--gutter);
 }
-.home-brand { color: var(--ink); text-decoration: none; font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em; }
+.home-brand { color: var(--ink); text-decoration: none; font: 600 1.5rem/1 var(--serif); letter-spacing: -0.02em; }
 .home-nav nav { display: flex; gap: 24px; margin-left: auto; }
 .home-nav nav a { color: var(--ink); font-weight: 600; font-size: .9375rem; text-decoration: none; }
 .home-nav nav a:hover { text-decoration: underline; }
@@ -80,7 +80,7 @@
 }
 .home-stat { padding: 8px 28px 8px 0; }
 .home-stat + .home-stat { padding-left: 28px; border-left: 1px solid var(--line); }
-.home-stat-value { margin: 0; font: 400 clamp(3.5rem, 6vw, 5.5rem)/1 var(--serif); letter-spacing: -0.02em; font-variant-numeric: lining-nums; }
+.home-stat-value { margin: 0; font: 600 clamp(3.25rem, 5.4vw, 4.75rem)/1 var(--serif); letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
 .home-stat-label { margin: 10px 0 0; max-width: 24ch; color: var(--ink-2); line-height: 1.45; }
 
 /* Alternating bands: copy on one side, a piece of the product on the other. */
@@ -144,7 +144,7 @@
   .home-link:hover, .home-footer a:hover { text-decoration-thickness: 2px; text-underline-offset: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-way:hover { transform: none; } }
-.home-way h3 { margin: 0; font: 400 2rem/1 var(--serif); }
+.home-way h3 { margin: 0; font: 600 1.625rem/1.1 var(--serif); letter-spacing: -0.02em; }
 .home-way p { margin: 0; color: var(--ink-2); line-height: 1.55; }
 
 .home-not ul { margin: 28px 0 0; padding: 0; list-style: none; max-width: 62ch; }
@@ -159,7 +159,7 @@
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px;
   padding: 28px var(--gutter) 36px; border-top: 1px solid var(--line); font-size: .875rem;
 }
-.home-footer .home-brand { font-size: 1.375rem; margin-right: auto; }
+.home-footer .home-brand { font-size: 1.25rem; margin-right: auto; }
 .home-footer a { color: var(--ink-2); }
 
 @media (max-width: 860px) {

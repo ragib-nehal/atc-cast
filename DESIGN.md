@@ -250,10 +250,13 @@ sheet only fade (120 ms) and presses do not scale.
   evidence highlighting, not a quoted transcript), the three result states, then
   the globe of 583 towers on navy, three ways in, what this is not, and a closing
   line.
-- **Serif.** Instrument Serif sets Home's headings and stats and the ATCCast
-  wordmark, and nothing else. Inside the app the condensed display serif read as
-  a magazine headline over a tool, so the app's own type is Atkinson only (see
-  "App type" below).
+- **Serif.** Source Serif 4 at weight 600 (self-hosted as "ATCCast Serif")
+  sets Home's headings, stats and card titles and the ATCCast wordmark, and
+  nothing else. Tracking tightens with size: -0.03em on the display, headings
+  and stats, -0.02em on card titles and the wordmark. It replaced Instrument
+  Serif, whose single hairline weight read as noticeably skinny beside
+  Atkinson. Inside the app a display serif reads as a magazine headline over a
+  tool, so the app's own type is Atkinson only (see "App type" below).
 - **Motion.** One entrance on load: the hero copy rises and the photo settles,
   both off with `prefers-reduced-motion`. No scroll reveals. The globe's idle turn
   follows the rules below. With a mouse, the three ways in lift 2 px and links

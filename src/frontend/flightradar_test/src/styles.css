@@ -1,6 +1,6 @@
 /* ATCCast. Roles follow DESIGN.md: aviation palette, chart magenta for selection, live
    and evidence, instrument cyan only for keyboard focus, Atkinson Hyperlegible type,
-   Instrument Serif for page titles and the landing page. */
+   ATCCast Serif (Source Serif 4 at 600) for the landing page and the wordmark. */
 
 @font-face {
   font-family: "Atkinson Hyperlegible Next";
@@ -9,9 +9,11 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("/fonts/InstrumentSerif.woff2") format("woff2");
-  font-weight: 400;
+  /* Source Serif 4 (Adobe, OFL 1.1), pinned at weight 600 with its optical-size axis and subset
+     to Latin; renamed because the OFL reserves the name "Source" for unmodified copies. */
+  font-family: "ATCCast Serif";
+  src: url("/fonts/ATCCastSerif.woff2") format("woff2");
+  font-weight: 600;
   font-display: swap;
 }
 @font-face {
@@ -63,7 +65,7 @@
   --shadow-card: 0 1px 0 rgb(15 29 46 / .07), 0 0 0 1px rgb(15 29 46 / .06);
   --sans: "Atkinson Hyperlegible Next", "Avenir Next", system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --serif: "ATCCast Serif", "Iowan Old Style", Georgia, serif;
   /* Motion (DESIGN.md "Motion"): one ease-out for answers to an action, one for sheets. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
