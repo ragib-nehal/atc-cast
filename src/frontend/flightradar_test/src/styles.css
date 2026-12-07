@@ -247,3 +247,19 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
 @media (max-width: 720px) {
   .workspace.has-selection .map-surface .maplibregl-ctrl-bottom-right { right: 0; }
 }
+
+/* Dotted globe (map/DotGlobe.jsx): sized by its parent. */
+.dot-globe {
+  position: relative;
+  min-height: 0;
+}
+
+.dot-globe-surface {
+  position: absolute;
+  inset: 0;
+}
+
+.dot-globe-surface .maplibregl-canvas:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
