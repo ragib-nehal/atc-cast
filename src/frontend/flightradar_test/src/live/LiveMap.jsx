@@ -1,77 +1,98 @@
-import React, { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { addBaseMap } from '../map/BaseMap.js';
-import { TowerLayer } from '../map/TowerLayer.jsx';
+import { towerName } from '../data/towers.js';
+import { DotGlobe } from '../map/DotGlobe.jsx';
+import { boxBounds } from '../map/globe.js';
 import { STALE_S, estimatePosition, greatCircle, normalizeCallsign } from './flight.js';
 
 const PLANE = 'M0-10L1.6-3.2L9-.5V1.6L1.6.4L1.2 6L4 8V9.4L0 8.4L-4 9.4V8L-1.2 6L-1.6.4L-9 1.6V-.5L-1.6-3.2Z';
 const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const noop = () => {};
+const EMPTY = { type: 'FeatureCollection', features: [] };
+// flight.js works in [lat, lon] pairs; GeoJSON wants [lon, lat].
+const line = (points) => ({
+  type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(([lat, lon]) => [lon, lat]) },
+});
 
-function aircraftIcon(aircraft) {
-  return L.divIcon({
-    className: 'aircraft-marker',
-    html: `<span class="aircraft-turn"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${PLANE}"/></svg></span>` +
-      '<span class="aircraft-tag"></span>',
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+function aircraftElement() {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = 'aircraft-marker';
+  element.innerHTML = `<span class="aircraft-turn"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${PLANE}"/></svg></span>`
+    + '<span class="aircraft-tag"></span>';
+  return element;
+}
+
+/** Route lines live in the style, so they are added again whenever the style is replaced. */
+function addRouteLayers(map) {
+  if (map.getSource('route-flown')) return;
+  map.addSource('route-flown', { type: 'geojson', data: EMPTY });
+  map.addSource('route-planned', { type: 'geojson', data: EMPTY });
+  map.addLayer({
+    id: 'route-planned', type: 'line', source: 'route-planned',
+    paint: { 'line-color': '#4a5864', 'line-width': 2, 'line-dasharray': [3, 2.5] },
+  });
+  map.addLayer({
+    id: 'route-flown', type: 'line', source: 'route-flown',
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#a01a5f', 'line-width': 3 },
   });
 }
 
 /**
- * Leaflet map for the Live tab. Aircraft move every animation frame by dead reckoning
- * from their last report, blending to each new report over 1.5 s.
+ * The Live tab's map: the dotted globe, which flies to the channel's area, with OpenFreeMap
+ * detail once zoomed in. Aircraft move every animation frame by dead reckoning from their
+ * last report, blending to each new report over 1.5 s.
  */
 export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {}, onSelect }) {
-  const node = useRef(null);
-  const [map, setMap] = useState(null);
+  const [view, setView] = useState(null); // { map, maplibre }
   const markers = useRef(new Map());
-  const route = useRef(null);
   const selectRef = useRef(onSelect);
   const talkingRef = useRef(talking);
   talkingRef.current = talking;
   selectRef.current = onSelect;
+  const [focus, setFocus] = useState(null);
 
-  useEffect(() => {
-    const instance = L.map(node.current, { zoomControl: false, zoomSnap: 0.25, minZoom: 2, maxZoom: 14, worldCopyJump: true });
-    instance.setView([45, 0], 3);
-    addBaseMap(instance);
-    instance.on('click', () => selectRef.current(null));
-    const resize = new ResizeObserver(() => instance.invalidateSize());
-    resize.observe(node.current);
-    route.current = {
-      planned: L.polyline([], { className: 'route-planned', interactive: false }).addTo(instance),
-      flown: L.polyline([], { className: 'route-flown', interactive: false }).addTo(instance),
-      airports: L.layerGroup().addTo(instance),
-    };
-    setMap(instance);
-    return () => {
-      resize.disconnect();
-      instance.remove();
-    };
+  const onMap = useCallback((map, maplibre) => {
+    addRouteLayers(map);
+    map.on('style.load', () => addRouteLayers(map));
+    map.on('click', () => selectRef.current(null));
+    setView({ map, maplibre });
   }, []);
 
   // Fly to the channel's area when it changes.
+  const boxKey = box?.join(',');
   useEffect(() => {
-    if (!map || !box) return;
-    const [south, west, north, east] = box;
-    map.flyToBounds([[south, west], [north, east]], { padding: [20, 20], duration: still ? 0 : 1.2 });
-  }, [map, box?.join(',')]);
+    if (box) setFocus({ bounds: boxBounds(box), maxZoom: 10 });
+  }, [boxKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Towers in the channel's area, as quiet landmarks.
+  useEffect(() => {
+    if (!view) return undefined;
+    const placed = towers.map((tower) => {
+      const element = document.createElement('span');
+      element.className = 'tower-marker live-tower';
+      element.title = `${tower.id}, ${towerName(tower)}`;
+      element.innerHTML = '<span class="tower-art" aria-hidden="true"></span>';
+      return new view.maplibre.Marker({ element }).setLngLat([tower.position[1], tower.position[0]]).addTo(view.map);
+    });
+    return () => placed.forEach((marker) => marker.remove());
+  }, [view, towers]);
 
   // Keep one marker per aircraft; remember where it was drawn so new reports blend in.
   useEffect(() => {
-    if (!map) return;
+    if (!view) return;
     const seen = new Set();
     const now = performance.now();
     for (const item of aircraft) {
       seen.add(item.icao24);
       let entry = markers.current.get(item.icao24);
       if (!entry) {
-        const marker = L.marker([item.latitude, item.longitude], {
-          icon: aircraftIcon(item), keyboard: true, title: item.callsign || item.icao24, riseOnHover: true,
-        }).addTo(map);
-        marker.on('click', () => selectRef.current(item.icao24));
+        const element = aircraftElement();
+        element.addEventListener('click', (event) => {
+          event.stopPropagation();
+          selectRef.current(item.icao24);
+        });
+        const marker = new view.maplibre.Marker({ element }).setLngLat([item.longitude, item.latitude]).addTo(view.map);
         entry = { marker };
         markers.current.set(item.icao24, entry);
       }
@@ -80,7 +101,7 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
       entry.data = item;
       const element = entry.marker.getElement();
       element.querySelector('.aircraft-tag').textContent = item.callsign || item.icao24;
-      element.classList.toggle('ground', item.on_ground);
+      element.classList.toggle('ground', Boolean(item.on_ground));
       element.setAttribute('aria-label', `${item.callsign || 'No callsign'}, aircraft ${item.icao24}`);
     }
     for (const [icao, entry] of markers.current) {
@@ -88,11 +109,23 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
       entry.marker.remove();
       markers.current.delete(icao);
     }
-  }, [map, aircraft, selectedId]);
+  }, [view, aircraft, selectedId]);
+
+  useEffect(() => () => {
+    for (const entry of markers.current.values()) entry.marker.remove();
+    markers.current = new Map();
+  }, []);
+
+  const destination = useMemo(
+    () => flight?.reference?.route?.airports?.filter((a) => a.latitude != null).at(-1),
+    [flight],
+  );
 
   useEffect(() => {
-    if (!map) return undefined;
+    if (!view) return undefined;
+    const { map } = view;
     let frame = 0;
+    let routeShown = true;
     const draw = (now) => {
       const seconds = Date.now() / 1000;
       for (const [icao, entry] of markers.current) {
@@ -105,7 +138,7 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
           if (t >= 1) entry.from = null;
         }
         entry.shown = point;
-        entry.marker.setLatLng(point);
+        entry.marker.setLngLat([point[1], point[0]]);
         const element = entry.marker.getElement();
         element.firstChild.style.transform = `rotate(${entry.data.true_track_deg ?? 0}deg)`;
         element.classList.toggle('stale', seconds - entry.data.last_contact > STALE_S);
@@ -114,55 +147,71 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
         element.classList.toggle('talking', Boolean(until && until > Date.now()));
       }
       const selected = markers.current.get(selectedId);
-      const destination = flight?.reference?.route?.airports?.filter((a) => a.latitude != null).at(-1);
-      if (selected?.shown && destination && !selected.data.on_ground) {
-        const remaining = greatCircle(selected.shown, [destination.latitude, destination.longitude]);
-        route.current.planned.setLatLngs(remaining);
-      } else {
-        route.current.planned.setLatLngs([]);
-      }
-      if (selected?.shown && flight?.track?.status === 'ok') {
-        route.current.flown.setLatLngs([...flight.track.path.map((p) => [p.latitude, p.longitude]), selected.shown]);
-      } else {
-        route.current.flown.setLatLngs([]);
+      const flown = map.getSource('route-flown');
+      const planned = map.getSource('route-planned');
+      if (selected?.shown && flown && planned) {
+        planned.setData(destination && !selected.data.on_ground
+          ? line(greatCircle(selected.shown, [destination.latitude, destination.longitude])) : EMPTY);
+        flown.setData(flight?.track?.status === 'ok'
+          ? line([...flight.track.path.map((p) => [p.latitude, p.longitude]), selected.shown]) : EMPTY);
+        routeShown = true;
+      } else if (routeShown && flown && planned) {
+        flown.setData(EMPTY);
+        planned.setData(EMPTY);
+        routeShown = false;
       }
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [map, selectedId, flight]);
+  }, [view, selectedId, flight, destination]);
 
   // Airports on the route, and a view that fits the whole flight when it opens.
   useEffect(() => {
-    if (!map) return;
-    node.current.classList.toggle('has-selection', Boolean(selectedId));
-    route.current.airports.clearLayers();
+    if (!view) return undefined;
     const stops = flight?.reference?.route?.airports?.filter((a) => a.latitude != null) ?? [];
-    stops.forEach((airport, index) => {
-      L.circleMarker([airport.latitude, airport.longitude], {
-        radius: 6, className: index === 0 ? 'route-airport origin' : 'route-airport', interactive: false,
-      }).bindTooltip(`${airport.code} ${airport.location || airport.name || ''}`.trim(), {
-        permanent: true, direction: 'right', offset: [8, 0], className: 'route-label',
-      }).addTo(route.current.airports);
+    const placed = stops.map((airport, index) => {
+      const element = document.createElement('span');
+      element.className = index === 0 ? 'route-airport origin' : 'route-airport';
+      const label = document.createElement('span');
+      label.className = 'route-label';
+      label.textContent = `${airport.code} ${airport.location || airport.name || ''}`.trim();
+      element.append(label);
+      return new view.maplibre.Marker({ element }).setLngLat([airport.longitude, airport.latitude]).addTo(view.map);
     });
     const selected = markers.current.get(selectedId);
-    if (!flight || !selected) return;
-    const points = [
-      ...(flight.track?.status === 'ok' ? flight.track.path.map((p) => [p.latitude, p.longitude]) : []),
-      ...stops.map((a) => [a.latitude, a.longitude]),
-      [selected.data.latitude, selected.data.longitude],
-    ];
-    if (points.length > 1) map.flyToBounds(points, { padding: [40, 40], duration: still ? 0 : 1.1, maxZoom: 9 });
-  }, [map, flight, selectedId]);
+    if (flight && selected) {
+      const points = [
+        ...(flight.track?.status === 'ok' ? flight.track.path.map((p) => [p.longitude, p.latitude]) : []),
+        ...stops.map((a) => [a.longitude, a.latitude]),
+        [selected.data.longitude, selected.data.latitude],
+      ];
+      if (points.length > 1) {
+        const lngs = points.map((p) => p[0]);
+        const lats = points.map((p) => p[1]);
+        setFocus({ bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], maxZoom: 9, padding: { top: 60, bottom: 90, left: 70, right: 150 } });
+      }
+    }
+    return () => placed.forEach((marker) => marker.remove());
+  }, [view, flight, selectedId]);
 
   function zoom(direction) {
-    map?.setZoom(map.getZoom() + direction);
+    if (!view) return;
+    if (direction > 0) view.map.zoomIn();
+    else view.map.zoomOut();
   }
 
   return (
     <section className="map-panel live-map" aria-label="Live aircraft map">
-      <div className="map-surface" ref={node} aria-label="Map. Use arrow keys to pan and plus or minus to zoom. Tab to an aircraft and press Enter to open it." />
-      {map && towers.length > 0 && <TowerLayer map={map} towers={towers} selected={null} onSelect={noop} />}
+      <DotGlobe
+        className={selectedId ? 'map-surface has-selection' : 'map-surface'}
+        detail
+        focus={focus}
+        initial={{ center: box ? [(box[1] + box[3]) / 2, (box[0] + box[2]) / 2] : [-40, 40], zoom: 1.4 }}
+        role="region"
+        label="Map of aircraft near the channel. Tab to an aircraft and press Enter to open it."
+        onMap={onMap}
+      />
       <div className="map-zoom" aria-label="Zoom">
         <button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>−</button>

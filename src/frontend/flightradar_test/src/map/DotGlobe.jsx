@@ -14,15 +14,16 @@ const easeOut = (t) => 1 - (1 - t) ** 3;
  * A globe drawn as land dots, with optional highlighted points. It needs no tiles.
  *
  * - `points`: [{ id, lng, lat }] drawn in the signal color.
- * - `focus`: { bounds: [[w, s], [e, n]], maxZoom } or { center: [lng, lat], zoom }; the globe eases there.
+ * - `focus`: { bounds: [[w, s], [e, n]], maxZoom, padding } or { center: [lng, lat], zoom }; the globe eases there.
  * - `spin`: turn slowly while idle. Off with reduced motion, paused on hover, drag or a hidden tab.
  * - `detail`: add OpenFreeMap's Positron under the dots when zoomed in (needs internet; dots stay if it fails).
  * - `initial.zoom: 'fit'` sizes the globe to its box until someone zooms.
+ * - `role`: 'img' for a picture; 'region' when the caller adds focusable markers.
  * - `onMap(map, maplibre)`: for callers that add their own markers and layers.
  */
 export function DotGlobe({
   points, focus, spin = false, interactive = true, detail = false,
-  initial = { center: [-96, 36], zoom: 1.6 }, label = 'Globe', className = '', onMap, children,
+  initial = { center: [-96, 36], zoom: 1.6 }, label = 'Globe', role = 'img', className = '', onMap, children,
 }) {
   const node = useRef(null);
   const mapRef = useRef(null);
@@ -120,7 +121,7 @@ export function DotGlobe({
     map.stop();
     const animate = !reducedMotion();
     const options = { duration: animate ? 750 : 0, easing: easeOut, essential: false };
-    if (focus.bounds) map.fitBounds(focus.bounds, { ...options, padding: 32, maxZoom: focus.maxZoom ?? 9 });
+    if (focus.bounds) map.fitBounds(focus.bounds, { ...options, padding: focus.padding ?? 32, maxZoom: focus.maxZoom ?? 9 });
     else map.easeTo({ ...options, center: focus.center, zoom: focus.zoom ?? map.getZoom() });
   }, [focusKey, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -131,7 +132,7 @@ export function DotGlobe({
       onPointerEnter={() => { paused.current = true; }}
       onPointerLeave={() => { if (!focus) paused.current = false; }}
     >
-      <div className="dot-globe-surface" ref={node} role="img" aria-label={label} />
+      <div className="dot-globe-surface" ref={node} role={role} aria-label={label} />
       {children}
     </div>
   );

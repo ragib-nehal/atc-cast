@@ -134,8 +134,9 @@ dark-dashboard defaults and replaced them with choices tied to air traffic contr
   callsigns, times, coordinates, raw transcripts). Metadata reads as plain sentences
   ("Czech airspace. Controller, as labeled in the dataset.") instead of dot-joined
   fragments. FAA city names are shown in title case.
-- **Basemap.** OpenStreetMap tiles muted to grey (`.leaflet-tile-pane` filter), so
-  towers, aircraft, and routes carry the only colour. No API key is required.
+- **Basemap.** OpenFreeMap's Positron, tinted to the palette, so towers, aircraft,
+  and routes carry the only colour. The Live map opens on the dotted globe and
+  fades Positron in from zoom 6. No API key is required.
 - **One bold element: flight progress strips.** Recordings and transmissions appear
   as buff paper strips with a coloured left edge, like the strips controllers keep
   for each flight. The selected strip's edge is magenta.

@@ -71,8 +71,8 @@ The map is [MapLibre](https://maplibre.org/) with
 [OpenFreeMap](https://openfreemap.org/)'s Positron style, tinted to the
 palette when it loads. It needs internet access, and MapLibre adds the
 attribution. Do not bundle or bulk-download tiles. If the style can't load, the
-map says so and search and details keep working. The Live tab keeps its
-Leaflet map with OpenStreetMap tiles.
+map says so and search and details keep working. The Live tab uses the dotted
+globe (`map/DotGlobe.jsx`), which fades Positron in under the dots from zoom 6.
 
 The map shows the 583 civil airports with an FAA control tower, one focusable
 tower marker each, labelled by airport name. Airports without a tower are out
@@ -118,8 +118,9 @@ station.
 while details are open. `TowerMap` owns the MapLibre viewport, the tower
 markers; `map/mapStyle.js` holds the basemap tint and region bounds.
 `TowerDetails` renders `context/AirportContext.jsx`. `context/client.js` validates the context
-contract (`data/schemas/aviation_context.schema.json`) layer by layer. The
-Leaflet `TowerLayer` and `BaseMap` remain for the Live map.
+contract (`data/schemas/aviation_context.schema.json`) layer by layer.
+`live/LiveMap.jsx` draws aircraft and routes on `DotGlobe`; Leaflet is no
+longer a dependency.
 
 ## Data and coverage
 

@@ -131,10 +131,9 @@ button { cursor: pointer; }
 .details-facts dt { color: var(--ink-2); font-size: .875rem; }
 .details-facts dd { margin: 0; font: 1rem var(--mono); font-variant-numeric: tabular-nums; }
 
-/* Leaflet maps (Towers and Live) */
+/* Maps (Towers and Live) */
 .map-panel { grid-area: map; position: relative; min-height: 0; isolation: isolate; }
 .map-surface { position: absolute; inset: 0; background: var(--water); }
-.map-surface .leaflet-tile-pane { filter: grayscale(1) contrast(.78) brightness(1.08); }
 .map-surface:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .map-regions, .map-caption, .map-zoom { position: absolute; z-index: 500; }
 .map-regions { top: 14px; right: 14px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); }
@@ -151,8 +150,6 @@ button { cursor: pointer; }
 .map-zoom button { width: 40px; height: 40px; border: 0; background: transparent; font-size: 20px; line-height: 1; }
 .map-zoom button + button { border-top: 1px solid var(--line); }
 .map-zoom button:hover { background: var(--page); }
-.map-surface .leaflet-control-attribution { padding: 2px 6px; color: var(--ink-2); font: .6875rem var(--sans); background: rgb(255 255 255 / .85); }
-.map-surface .leaflet-control-attribution a { color: var(--ink-2); text-decoration: underline; }
 .tower-art { display: block; position: relative; width: 14px; height: 15px; color: inherit; }
 .tower-art::before {
   content: ""; position: absolute; inset: 0; background: currentColor;
@@ -169,9 +166,6 @@ button { cursor: pointer; }
 .tower-marker:hover .tower-art::after, .tower-marker:focus-visible .tower-art::after, .tower-marker.is-selected .tower-art::after {
   background: var(--signal); box-shadow: 2.5px 0 var(--signal), 5px 0 var(--signal);
 }
-.leaflet-container { font-family: var(--sans); }
-.leaflet-tooltip { background: var(--surface); color: var(--ink); border-color: var(--coast); box-shadow: none; font: .8125rem var(--sans); padding: 4px 8px; }
-.leaflet-tooltip-top::before { border-top-color: var(--coast); }
 
 .footer { justify-content: space-between; gap: 12px; min-height: 40px; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: .8125rem; }
 .footer a { color: var(--ink-2); text-underline-offset: 3px; white-space: nowrap; }
@@ -214,7 +208,6 @@ button { cursor: pointer; }
 .tower-details { border-left: 0; }
 .workspace:not(.has-selection) .map-caption { left: clamp(64px, 9vw, 140px); }
 .workspace.has-selection .map-regions, .workspace.has-selection .map-zoom { right: clamp(64px, 9vw, 140px); }
-.workspace.has-selection .map-surface .leaflet-bottom.leaflet-right { right: clamp(64px, 9vw, 140px); }
 
 @media (max-width: 720px) {
   /* Phone: the map fades down into the list or details underneath. */
@@ -225,13 +218,10 @@ button { cursor: pointer; }
   .workspace.has-selection .map-regions { right: auto; }
   .workspace.has-selection .map-zoom { right: 9px; }
   .map-zoom { bottom: 76px; }
-  .workspace.has-selection .map-surface .leaflet-bottom.leaflet-right { right: 0; }
-  .map-surface .leaflet-bottom { bottom: 0; }
   .directory, .tower-details { border-top: 0; }
 }
 
-/* ---- Towers map on MapLibre (Positron basemap) ----
-   The Live map stays on Leaflet; these rules only touch MapLibre's own classes. */
+/* ---- MapLibre maps: Towers (Positron) and Live (dotted globe, Positron when zoomed in) ---- */
 .map-surface.maplibregl-map { font-family: var(--sans); }
 .map-surface .maplibregl-marker { z-index: 600; }
 .map-surface .maplibregl-marker:has(.is-selected), .map-surface .tower-marker.is-selected { z-index: 601; }

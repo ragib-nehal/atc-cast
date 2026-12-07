@@ -25,11 +25,18 @@
 }
 .aircraft-marker.selected .aircraft-tag { display: block; color: var(--signal-ink); font-size: .8125rem; }
 .map-surface.has-selection .aircraft-marker:not(.selected) { opacity: .3; }
-.route-flown { stroke: var(--signal); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.route-planned { stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 6 5; fill: none; }
-.route-airport { stroke: var(--ink); stroke-width: 2; fill: #fff; fill-opacity: 1; }
-.route-airport.origin { fill: var(--signal); stroke: #fff; }
-.leaflet-tooltip.route-label { font: 700 .8125rem var(--sans); padding: 2px 6px; border-color: var(--coast); }
+button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+/* Route lines are MapLibre layers (LiveMap.jsx); airports on the route are markers. */
+.route-airport { width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 50%; background: #fff; pointer-events: none; }
+.route-airport.origin { border-color: #fff; background: var(--signal); }
+.route-label {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%); white-space: nowrap;
+  padding: 2px 6px; border: 1px solid var(--coast); border-radius: 4px; background: var(--surface);
+  font: 700 .8125rem var(--sans); color: var(--ink);
+}
+/* Towers in the channel's area are landmarks here, not controls. */
+.tower-marker.live-tower { width: 25px; height: 25px; pointer-events: none; color: var(--ink-2); }
+.live .dot-globe.map-surface { position: absolute; inset: 0; background: var(--page); }
 
 /* Stat cards: four small panels over the channel */
 .stat-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -143,7 +150,8 @@
 .live .map-panel::after { right: 0; left: auto; background: linear-gradient(to right, transparent, var(--fade-to)); }
 .live-side { border-left: 0; }
 .live .map-zoom { left: 14px; right: auto; }
-.live .map-surface .leaflet-bottom.leaflet-right { right: clamp(64px, 9vw, 140px); }
+/* Attribution sits top right on Live, clear of the status line. */
+.live .map-surface .maplibregl-ctrl-bottom-right { top: 30px; bottom: auto; right: clamp(64px, 9vw, 140px); }
 .live-status {
   position: absolute; z-index: 1; left: 66px; bottom: 24px; max-width: calc(100% - 220px);
   padding: 6px 12px; border: 1px solid var(--coast); border-top: 1px solid var(--coast); border-radius: 999px;
@@ -155,7 +163,7 @@
   .live .map-panel::after { inset: auto 0 0 0; width: auto; height: 72px; background: linear-gradient(to bottom, transparent, var(--fade-to)); }
   .live .map-zoom { left: 9px; bottom: 76px; }
   .live-status { left: 58px; bottom: 82px; max-width: calc(100% - 70px); }
-  .live .map-surface .leaflet-bottom.leaflet-right { right: 0; }
+  .live .map-surface .maplibregl-ctrl-bottom-right { right: 0; }
 }
 /* Live has no footer row, so it fills the space under the header. */
 .live { height: calc(100dvh - 60px); }

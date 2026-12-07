@@ -125,7 +125,8 @@ and its Option A was chosen: run the tested Python service and read its one endp
   only by the context service, not drawn. The header Live/Saved pill was
   removed; each section in the details says whether it is live or saved.
 - **Map.** The Towers map moved from Leaflet/OpenStreetMap to MapLibre with
-  OpenFreeMap's Positron style. The Live map stays on Leaflet.
+  OpenFreeMap's Positron style. The Live map then moved to the dotted globe
+  (`DotGlobe`), with Positron fading in from zoom 6, and Leaflet was removed.
 
 ### November 27 proposal: live-mode prototype (pending team review)
 
