@@ -7,7 +7,7 @@ data/local folder, then run from this app's folder:
       https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson
     python3 tools/build_land_dots.py ../../../data/local/naturalearth/ne_110m_land.geojson
 
-The output is a roughly equal-area grid of lon/lat points that fall on land,
+The output is a roughly equal-area honeycomb of lon/lat points that fall on land,
 one row a line, with the source and its SHA-256.
 """
 
@@ -19,17 +19,22 @@ from pathlib import Path
 
 OUTPUT = Path(__file__).resolve().parents[1] / "src/data/landDots.json"
 SOURCE = "Natural Earth v5.1.2 ne_110m_land.geojson (public domain)"
-STEP = 1.2  # degrees of latitude between rows; columns widen toward the poles to keep spacing even
+STEP = 1.2  # degrees between neighbouring dots; columns widen toward the poles to keep spacing even
+ROW = math.sqrt(3) / 2  # a honeycomb: rows sit this fraction of a step apart
 
 
 def grid(step=STEP):
-    """Points about `step` degrees apart on the sphere, rows by latitude."""
-    rows = int(180 / step)
+    """A honeycomb of points about `step` degrees apart on the sphere: rows by latitude,
+    every other row shifted half a column, so each dot has six even neighbours."""
+    rise = step * ROW
+    rows = int(180 / rise)
     for row in range(rows):
-        lat = -90 + step * (row + 0.5)
+        lat = -90 + rise * (row + 0.5)
         count = max(1, round(360 * math.cos(math.radians(lat)) / step))
+        shift = 0.5 if row % 2 else 0.0
         for column in range(count):
-            yield -180 + 360 * (column + 0.5) / count, lat
+            lon = -180 + 360 * (column + 0.5 + shift) / count
+            yield (lon + 180) % 360 - 180, lat
 
 
 def in_ring(lon, lat, ring):

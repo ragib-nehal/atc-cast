@@ -155,9 +155,13 @@ demo keeps the tables above.
 **Going pass (later on December 7).** The team asked for the look of Going's web
 app: a cream page, deep-teal ink, mint bands, pill buttons, soft rounded cards
 and one geometric sans for headings. ATCCast takes those elements, not Going's
-brand: no logo, copy or illustration, and not its violet accent. Chart magenta
-stays the one accent, because it carries meaning here (live, selection,
-evidence). The tables below describe the result.
+brand: no logo, copy or illustration. The tables below describe the result.
+
+**Violet and the globe (later still).** Chart magenta stood out against cream,
+teal and mint, so the one accent became electric violet (`--signal`). It keeps
+every role magenta had: live, playback, selection, evidence, the controller's
+turns, and the towers on the globe. The globe took its look from Shopify's Live
+View: a lit pale sphere with a soft glow and a mint-teal honeycomb of land.
 
 ### Palette: cream, teal and mint, with aviation signals
 
@@ -172,11 +176,11 @@ checks every text pair for WCAG AA and every indicator for 3:1.
 | `--nav` / `--nav-ink` / `--nav-hover` | `#004449` / `#cfe5de` / `#0c5a60` | Sidebar, phone bar, and the globe panel on Home |
 | `--primary` | `#004449` | Filled primary pills (**Transcribe and explain**, **Play a recording**) |
 | `--mint` / `--mint-strong` | `#d8f8c8` / `#b9f0a3` | Home's bands, the active nav item, control hovers |
-| `--signal` family | `#a01a5f` … | Sectional-chart magenta, only for on air, live, playback, selection and evidence |
+| `--signal` / `-ink` / `-wash` / `-line` | `#5440e8` / `#3a27c2` / `#ecebfd` / `#c8c0f6` | Electric violet, only for on air, live, playback, selection and evidence |
 | `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on teal) |
 | `--explained` / `--uncertain` (+ `-edge`) / `--unsupported` | `#1c6644` / `#7a4f00` (`#b07d00`) / `#44515c` | Result states, always an icon and a word. Uncertain borrows taxiway-sign amber |
 | `--water` / `--land` | `#cfe3f1` / `#e4efe8` | Sky-blue water and muted mint-teal land on every map (globe, Positron, coverage map), so the maps carry colour |
-| `--shore` / `--land-dot` / `--map-ink` | `#9fb8b0` / `#6f9a8c` / `#56636e` | Map borders, globe land dots, and place names (4.5:1 on land and water). `--coast` (`#b8c3b2`) stays the UI hairline |
+| `--shore` / `--land-dot` / `--map-ink` | `#9fb8b0` / `#6f9a8c` / `#56636e` | Map borders, the globe's mint-teal hexagon land (`--land-dot` `#3dbd9c`), and place names (4.5:1 on land and water). `--coast` (`#b8c3b2`) stays the UI hairline |
 
 **Shape.** Controls are pills (`--radius-control: 999px`): buttons, search,
 selects, the region switch, zoom and replay controls. Cards take 20 px
@@ -285,7 +289,11 @@ sheet only fade (120 ms) and presses do not scale.
   follows the rules below. With a mouse, the three ways in lift 2 px and links
   draw a heavier underline.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
-  Natural Earth land as an even grid of slate dots, with points in chart magenta.
+  Natural Earth land as a honeycomb of mint-teal hexagons (rows offset half a
+  column, 1.2 degrees apart, sized with zoom so they nearly touch), with points in
+  violet. The sphere is a CSS disc behind the canvas, kept the globe's size on
+  every frame: lit from the top left, soft blue at the limb, with a faint mint
+  and violet glow. It fades out as Live's street map takes over from zoom 4.5.
   It needs no tiles. While idle it turns once in about four minutes; the turn
   stops on hover or drag, while the tab is hidden, and always with reduced motion.
 - **Copy.** It states plainly that the app is for learning and research, that

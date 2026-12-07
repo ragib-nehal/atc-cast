@@ -8,7 +8,7 @@
 .live-side { min-width: 0; display: grid; align-content: start; gap: 16px; }
 .live h2, .live h3, .live p { margin: 0; }
 
-/* Aircraft on the map: ink glyphs rotated to their track; the open flight in magenta. */
+/* Aircraft on the map: ink glyphs rotated to their track; the open flight in violet. */
 .aircraft-marker { display: grid; place-items: center; }
 .aircraft-turn { display: grid; place-items: center; width: 24px; height: 24px; will-change: transform; }
 .aircraft-turn svg { width: 22px; height: 22px; fill: var(--ink); stroke: #fff; stroke-width: 1.4; paint-order: stroke; }

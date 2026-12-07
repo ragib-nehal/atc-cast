@@ -3,7 +3,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre finds its worker beside its own module, which Vite relocates, so name the file.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
-import { fitZoom, globeStyle, pointCollection, spinStep, withDetail } from './globe.js';
+import {
+  DETAIL_FROM, DETAIL_FULL, dotCollection, fitZoom, globeRadius, globeStyle, HEX_ICON, hexImage, pointCollection, spinStep, withDetail,
+} from './globe.js';
 import { STYLE_URL, tintBasemap } from './mapStyle.js';
 
 const reducedMotion = () => typeof window.matchMedia === 'function'
@@ -11,9 +13,11 @@ const reducedMotion = () => typeof window.matchMedia === 'function'
 const easeOut = (t) => 1 - (1 - t) ** 3;
 
 /**
- * A globe drawn as land dots, with optional highlighted points. It needs no tiles.
+ * A globe drawn as a honeycomb of hexagon land dots over a lit sphere, with optional highlighted
+ * points. It needs no tiles. The sphere is a CSS gradient disc behind the canvas, kept the
+ * globe's size on every frame, so the light stays put while the land turns.
  *
- * - `points`: [{ id, lng, lat }] drawn in the signal color.
+ * - `points`: [{ id, lng, lat }] drawn in the signal (violet) color.
  * - `focus`: { bounds: [[w, s], [e, n]], maxZoom, padding } or { center: [lng, lat], zoom }; the globe eases there.
  * - `spin`: turn slowly while idle. Off with reduced motion, paused on hover, drag or a hidden tab.
  * - `detail`: add OpenFreeMap's Positron under the dots when zoomed in (needs internet; dots stay if it fails).
@@ -26,6 +30,7 @@ export function DotGlobe({
   initial = { center: [-96, 36], zoom: 1.6 }, label = 'Globe', role = 'img', className = '', onMap, children,
 }) {
   const node = useRef(null);
+  const sphere = useRef(null);
   const mapRef = useRef(null);
   const pointsRef = useRef(points);
   pointsRef.current = points;
@@ -54,6 +59,32 @@ export function DotGlobe({
         minZoom: 0.6,
       });
       mapRef.current = map;
+      // The hexagon icon. Each style (the first, and the Positron swap) needs it before the land is
+      // laid out, so add it on style.load and resend the dots: tiles laid out without it stay empty.
+      const addHex = () => {
+        if (!map.hasImage(HEX_ICON)) map.addImage(HEX_ICON, hexImage(Math.min(window.devicePixelRatio || 1, 3)));
+      };
+      map.on('styleimagemissing', (event) => { if (event.id === HEX_ICON) addHex(); });
+      map.on('style.load', () => {
+        addHex();
+        map.getSource('land-dots')?.setData(dotCollection(land.default.dots));
+      });
+      // Keep the sphere disc under the globe: centred in the box, the globe's radius, and gone once
+      // the street-level basemap has taken over.
+      const placeSphere = () => {
+        const disc = sphere.current;
+        if (!disc || !node.current) return;
+        const zoom = map.getZoom();
+        const radius = globeRadius(zoom);
+        const { clientWidth: w, clientHeight: h } = node.current;
+        disc.style.width = `${radius * 2}px`;
+        disc.style.height = `${radius * 2}px`;
+        disc.style.transform = `translate(${w / 2 - radius}px, ${h / 2 - radius}px)`;
+        const fade = Math.min(1, Math.max(0, (zoom - DETAIL_FROM) / (DETAIL_FULL - DETAIL_FROM)));
+        disc.style.opacity = String(1 - fade);
+      };
+      map.on('render', placeSphere);
+      placeSphere();
       let fitting = fit;
       map.on('movestart', (event) => {
         if (event.originalEvent) paused.current = true;
@@ -132,6 +163,7 @@ export function DotGlobe({
       onPointerEnter={() => { paused.current = true; }}
       onPointerLeave={() => { if (!focus) paused.current = false; }}
     >
+      <div className="dot-globe-sphere" ref={sphere} aria-hidden="true" />
       <div className="dot-globe-surface" ref={node} role={role} aria-label={label} />
       {children}
     </div>

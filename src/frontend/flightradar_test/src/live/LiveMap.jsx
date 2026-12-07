@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { towerName } from '../data/towers.js';
 import { DotGlobe } from '../map/DotGlobe.jsx';
-import { boxBounds } from '../map/globe.js';
+import { boxBounds, GLOBE_COLORS } from '../map/globe.js';
 import { STALE_S, estimatePosition, greatCircle, normalizeCallsign } from './flight.js';
 
 const PLANE = 'M0-10L1.6-3.2L9-.5V1.6L1.6.4L1.2 6L4 8V9.4L0 8.4L-4 9.4V8L-1.2 6L-1.6.4L-9 1.6V-.5L-1.6-3.2Z';
@@ -29,12 +29,12 @@ function addRouteLayers(map) {
   map.addSource('route-planned', { type: 'geojson', data: EMPTY });
   map.addLayer({
     id: 'route-planned', type: 'line', source: 'route-planned',
-    paint: { 'line-color': '#4a5864', 'line-width': 2, 'line-dasharray': [3, 2.5] },
+    paint: { 'line-color': '#3f5f61', 'line-width': 2, 'line-dasharray': [3, 2.5] },
   });
   map.addLayer({
     id: 'route-flown', type: 'line', source: 'route-flown',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#a01a5f', 'line-width': 3 },
+    paint: { 'line-color': GLOBE_COLORS.signal, 'line-width': 3 },
   });
 }
 

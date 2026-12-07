@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  boxBounds, DETAIL_FROM, globeStyle, pointCollection, spinStep, withDetail,
+  boxBounds, DETAIL_FROM, fitZoom, globeRadius, globeStyle, HEX_ICON, HEX_PX, hexIconSize, pointCollection, spinStep, withDetail,
 } from '../src/map/globe.js';
 
 const land = JSON.parse(await readFile(new URL('../src/data/landDots.json', import.meta.url), 'utf8'));
@@ -56,4 +56,38 @@ test('feed boxes become MapLibre bounds and the spin wraps the dateline', () => 
   const [lng, lat] = spinStep([-179.5, 20], 1);
   assert.ok(lng > 170 && lng < 180);
   assert.equal(lat, 20);
+});
+
+test('land is drawn as hexagon icons over a clear sphere, so the CSS sphere shows through', () => {
+  const style = globeStyle({ dots: [], points: [] });
+  const land = style.layers.find((layer) => layer.id === 'land-dots');
+  assert.equal(land.type, 'symbol');
+  assert.equal(land.layout['icon-image'], HEX_ICON);
+  assert.equal(land.layout['icon-allow-overlap'], true);
+  assert.match(style.layers[0].paint['background-color'], /rgba\(.*,\s*0\)$/);
+});
+
+test('the honeycomb hexagons nearly touch at every zoom', () => {
+  // At zoom 0 the gap between dots 1.2 degrees apart is the globe radius times the angle.
+  const gap = globeRadius(0) * (1.2 * Math.PI / 180);
+  const hex = hexIconSize(1.2) * HEX_PX;
+  assert.ok(hex / gap > 0.85 && hex / gap < 1.1, (hex / gap).toFixed(2));
+  const size = globeStyle({ dots: [] }).layers[1].layout['icon-size'];
+  assert.deepEqual(size.slice(0, 2), ['interpolate', ['exponential', 2]]);
+});
+
+test('the sphere disc and the fitted globe agree on size', () => {
+  // fitZoom sizes the globe to 92% of the box; the disc's diameter must match.
+  const zoom = fitZoom(600);
+  assert.ok(Math.abs(globeRadius(zoom) * 2 - 600 * 0.92) < 2);
+});
+
+test('the land dots form a honeycomb: neighbouring rows are offset by half a column', () => {
+  const rows = new Map();
+  for (const [lng, lat] of land.dots) rows.set(lat, [...(rows.get(lat) ?? []), lng]);
+  const lats = [...rows.keys()].sort((a, b) => a - b);
+  const near0 = lats.filter((lat) => Math.abs(lat) < 3);
+  assert.ok(near0.length >= 2);
+  const gaps = near0.map((lat) => { const l = rows.get(lat).sort((a, b) => a - b); return ((l[0] % 1.2) + 1.2) % 1.2; });
+  assert.ok(Math.abs(Math.abs(gaps[0] - gaps[1]) - 0.6) < 0.05, gaps.join(' '));
 });

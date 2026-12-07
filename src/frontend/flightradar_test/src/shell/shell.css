@@ -40,7 +40,7 @@
 .page-subtitle { margin: 6px 0 0; color: var(--ink-2); font-size: 1rem; line-height: 1.45; }
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
-/* Buttons shared by the views: teal pill primary, white outlined secondary. Magenta stays for live and selection. */
+/* Buttons shared by the views: teal pill primary, white outlined secondary. Violet stays for live and selection. */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
   border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 600; font-size: .9375rem;

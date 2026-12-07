@@ -1,5 +1,5 @@
-/* ATCCast. Roles follow DESIGN.md: cream page, deep-teal ink and navigation, mint bands, chart
-   magenta for selection, live and evidence, instrument cyan only for keyboard focus. Atkinson
+/* ATCCast. Roles follow DESIGN.md: cream page, deep-teal ink and navigation, mint bands, electric
+   violet for selection, live and evidence, instrument cyan only for keyboard focus. Atkinson
    Hyperlegible reads; Figtree (600) sets the landing headings, page titles and the wordmark. */
 
 @font-face {
@@ -23,8 +23,8 @@
 }
 
 :root {
-  /* Palette (DESIGN.md): cream page, deep-teal ink and navigation, mint bands, sectional-chart
-     magenta, instrument cyan for focus, glass-cockpit green and taxiway-sign amber for results. */
+  /* Palette (DESIGN.md): cream page, deep-teal ink and navigation, mint bands, electric violet
+     for live and selection, instrument cyan for focus, glass-cockpit green and taxiway-sign amber for results. */
   --page: #fffdf2;
   --surface: #ffffff;
   --ink: #003f44;
@@ -37,18 +37,18 @@
   --primary-hover: #0c5a60;
   --mint: #d8f8c8;
   --mint-strong: #b9f0a3;
-  /* Basemap: sky-blue water and muted mint-teal land, so the maps carry colour; magenta stays for
+  /* Basemap: sky-blue water and muted mint-teal land, so the maps carry colour; violet stays for
      playback, selection and evidence. --shore draws map borders only; --coast stays the UI hairline. */
   --water: #cfe3f1;
   --land: #e4efe8;
   --shore: #9fb8b0;
-  --land-dot: #6f9a8c;
+  --land-dot: #3dbd9c;
   --map-ink: #56636e;
   --coast: #b8c3b2;
-  --signal: #a01a5f;
-  --signal-ink: #7d1149;
-  --signal-wash: #f7e4ee;
-  --signal-line: #e4b5cd;
+  --signal: #5440e8;
+  --signal-ink: #3a27c2;
+  --signal-wash: #ecebfd;
+  --signal-line: #c8c0f6;
   --focus: #00788f;
   --explained: #1c6644;
   --explained-wash: #e2f1e8;
@@ -220,6 +220,14 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
 .dot-globe-surface {
   position: absolute;
   inset: 0;
+}
+
+/* The lit sphere under the land dots: light from the top left, soft blue at the limb, and a faint
+   mint and violet glow around it. Sized and placed by DotGlobe on every frame. */
+.dot-globe-sphere {
+  position: absolute; top: 0; left: 0; width: 0; height: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 34% 28%, #fbfdff 0, #eaf4fa 38%, #d6e8f4 72%, #c3dcef 100%);
+  box-shadow: 0 0 60px 14px rgb(61 189 156 / .16), 0 0 120px 36px rgb(84 64 232 / .06);
 }
 
 .dot-globe-surface .maplibregl-canvas:focus-visible {

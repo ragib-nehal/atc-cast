@@ -1,13 +1,49 @@
 // Pure helpers for the dotted globe, so node --test can check them.
 
-// Mirrors the CSS tokens, because MapLibre paints on a canvas.
+// Mirrors the CSS tokens, because MapLibre paints on a canvas. The sphere itself is a CSS
+// gradient behind the canvas (.dot-globe-sphere), so the globe's own background is clear.
 export const GLOBE_COLORS = {
-  sphere: '#cfe3f1',
   land: '#e4efe8',
-  dot: '#6f9a8c',
-  signal: '#a01a5f',
+  dot: '#3dbd9c',
+  signal: '#5440e8',
   halo: '#ffffff',
 };
+const CLEAR = 'rgba(255, 255, 255, 0)';
+
+/** The land-dot icon: a pointy-top hexagon, so the honeycomb rows interlock. */
+export const HEX_ICON = 'hex';
+export const HEX_PX = 16; // CSS pixels across, before icon-size
+
+/** Fraction of the gap between neighbouring dots that a hexagon fills. */
+const HEX_FILL = 1.02;
+/** Land-dot step in degrees (landDots.json "step"); MapLibre draws the globe 512 * 2^z / pi px across. */
+export function hexIconSize(step = 1.2) {
+  const gapAtZ0 = (512 / (2 * Math.PI)) * (step * Math.PI / 180);
+  return (gapAtZ0 * HEX_FILL) / HEX_PX;
+}
+
+/** Draws the hexagon icon as RGBA pixels for map.addImage, at `ratio` device pixels per CSS pixel. */
+export function hexImage(ratio = 1) {
+  const size = Math.round(HEX_PX * ratio);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const r = size / 2;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i += 1) {
+    const a = Math.PI / 6 + (i * Math.PI) / 3; // pointy top
+    ctx.lineTo(r + r * Math.cos(a) * 0.98, r + r * Math.sin(a) * 0.98);
+  }
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = size * 0.08;
+  ctx.fillStyle = GLOBE_COLORS.dot;
+  ctx.strokeStyle = GLOBE_COLORS.dot;
+  ctx.fill();
+  ctx.stroke();
+  return { width: size, height: size, data: ctx.getImageData(0, 0, size, size).data, pixelRatio: ratio };
+}
 // The dots give way to the real basemap between these zooms.
 export const DETAIL_FROM = 4.5;
 export const DETAIL_FULL = 6;
@@ -36,20 +72,25 @@ export function boxBounds([south, west, north, east]) {
   return [[west, south], [east, north]];
 }
 
-/** The globe's own layers: a sphere, land dots, then highlighted points with a soft halo. */
-export function globeLayers({ fadeDots = false } = {}) {
+/** The globe's own layers: hexagon land dots in a honeycomb, then highlighted points with a soft halo. */
+export function globeLayers({ fadeDots = false, step = 1.2 } = {}) {
   const fade = (full) => (fadeDots
     ? ['interpolate', ['linear'], ['zoom'], DETAIL_FROM, full, DETAIL_FULL, 0]
     : full);
+  const size = hexIconSize(step);
   return [
     {
-      id: 'land-dots', type: 'circle', source: 'land-dots',
-      paint: {
-        'circle-color': GLOBE_COLORS.dot,
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 1.3, 3, 2.4, 5, 3.2],
-        'circle-opacity': fade(0.85),
-        'circle-pitch-alignment': 'map',
+      // Sized with zoom so the gaps stay even. Viewport-aligned: map-aligned symbols drop out on MapLibre's globe.
+      id: 'land-dots', type: 'symbol', source: 'land-dots',
+      layout: {
+        'icon-image': HEX_ICON,
+        'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 0, size, 8, size * 256],
+        'icon-pitch-alignment': 'viewport',
+        'icon-rotation-alignment': 'viewport',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
       },
+      paint: { 'icon-opacity': fade(0.9) },
     },
     {
       id: 'points-halo', type: 'circle', source: 'points',
@@ -75,7 +116,7 @@ export function globeStyle({ dots, points } = {}) {
       points: { type: 'geojson', data: pointCollection(points) },
     },
     layers: [
-      { id: 'sphere', type: 'background', paint: { 'background-color': GLOBE_COLORS.sphere } },
+      { id: 'sphere', type: 'background', paint: { 'background-color': CLEAR } },
       ...globeLayers(),
     ],
   };
@@ -98,7 +139,7 @@ export function withDetail(base, detail) {
         id: 'sphere', type: 'background',
         paint: {
           'background-color': ['interpolate', ['linear'], ['zoom'],
-            DETAIL_FROM, GLOBE_COLORS.sphere, DETAIL_FULL, GLOBE_COLORS.land],
+            DETAIL_FROM, CLEAR, DETAIL_FULL, GLOBE_COLORS.land],
         },
       },
       ...layers,
@@ -119,4 +160,9 @@ export function spinStep([lng, lat], seconds) {
 /** The zoom at which a globe fills `fraction` of a square `size` px wide (MapLibre draws it about 163 px across at zoom 0). */
 export function fitZoom(size, fraction = 0.92) {
   return Math.log2(Math.max(size, 1) * fraction / 163);
+}
+
+/** The globe's on-screen radius in CSS pixels at a zoom (MapLibre draws it 512 * 2^z / pi px across). */
+export function globeRadius(zoom) {
+  return (512 * 2 ** zoom) / (2 * Math.PI);
 }

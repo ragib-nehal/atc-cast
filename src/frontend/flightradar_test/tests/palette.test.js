@@ -24,10 +24,12 @@ const TEXT = [
   ['ink', 'strip'], ['ink-2', 'strip'], ['error', 'surface'],
   // Mint bands and hovers, and white headings on the deep-teal globe panel.
   ['ink', 'mint'], ['ink-2', 'mint'], ['ink', 'mint-strong'], ['surface', 'nav'], ['nav-ink', 'nav-hover'],
+  // Violet accent: links and on-air text on white, the accent on mint.
+  ['signal-ink', 'surface'], ['signal-ink', 'page'],
 ];
 const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip'],
   // Map marks: navy aircraft and towers, magenta selection and on-air points, on water and land.
-  ['ink', 'water'], ['ink', 'land'], ['signal', 'water'], ['signal', 'land']];
+  ['ink', 'water'], ['ink', 'land'], ['signal', 'water'], ['signal', 'land'], ['signal', 'mint']];
 // Map place names are text on the basemap.
 TEXT.push(['map-ink', 'water'], ['map-ink', 'land']);
 
@@ -46,7 +48,7 @@ test('the canvas map colours mirror the CSS basemap tokens', async () => {
   const { MAP_COLORS } = await import('../src/map/mapStyle.js');
   const { GLOBE_COLORS } = await import('../src/map/globe.js');
   assert.deepEqual(MAP_COLORS, { land: tokens.land, water: tokens.water, shore: tokens.shore, ink: tokens['map-ink'] });
-  assert.equal(GLOBE_COLORS.sphere, tokens.water);
   assert.equal(GLOBE_COLORS.land, tokens.land);
   assert.equal(GLOBE_COLORS.dot, tokens['land-dot']);
+  assert.equal(GLOBE_COLORS.signal, tokens.signal);
 });
