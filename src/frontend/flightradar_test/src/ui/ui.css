@@ -38,9 +38,12 @@
 @media (max-width: 999px) {
   .metrics, .metrics.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 420px) {
-  .metric { min-height: 0; }
-  .metric-value { font-size: 1.375rem; }
+@media (max-width: 760px) {
+  /* Compact on phones: label and value only, so the metrics never push the task down. */
+  .metrics, .metrics.three { gap: 8px; }
+  .metric { min-height: 0; padding: 12px 14px; gap: 2px; }
+  .metric-value { font-size: 1.125rem; }
+  .metric-note { display: none; }
 }
 @media (max-width: 999px) {
   .metric { min-height: 0; }

@@ -172,9 +172,14 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 
 @media (max-width: 760px) {
-  .workspace, .workspace.has-selection { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "directory"; }
-  .workspace.has-selection { grid-template-areas: "map" "details"; }
-  .map-panel { height: clamp(320px, 54dvh, 540px); }
+  /* Phones: the task first. Search (or the chosen tower) above the map, the metrics after both. */
+  .workspace, .workspace.has-selection { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "directory" "map"; }
+  .workspace.has-selection { grid-template-areas: "details" "map"; }
+  .workspace { order: 1; }
+  .view-inner > .metrics { order: 2; }
+  .view-inner > .view-foot { order: 3; }
+  .workspace .map-panel { height: clamp(320px, 50dvh, 520px); }
+  .tower-list { max-height: 300px; }
   .map-regions { left: 9px; right: auto; top: 9px; max-width: calc(100% - 18px); overflow-x: auto; }
   .map-zoom { right: 9px; }
   .map-caption { left: 9px; }

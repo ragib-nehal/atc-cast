@@ -109,6 +109,19 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
   .live-grid { grid-template-columns: minmax(0, 1fr); }
   .live-map-card { position: static; height: clamp(360px, 58dvh, 620px); }
 }
+/* Phones: what is on the channel comes straight after Listen live, then the map, then the log.
+   The metrics move below; the DOM order stays the desktop order. */
+@media (max-width: 760px) {
+  .live-grid { order: 1; }
+  .live .view-inner > .metrics { order: 2; }
+  .metric-value.on-air { font-size: 1.125rem; }
+  .live-side { display: contents; }
+  .live-grid > *, .live-side > * { min-width: 0; }
+  .channel { order: 0; }
+  .live-map-card { order: 1; height: clamp(300px, 46dvh, 480px); }
+  .flight-card { order: 2; }
+  .log { order: 3; }
+}
 @media (prefers-reduced-motion: reduce) {
   .on-air.on::before, .channel-partial::after { animation: none; }
 }
@@ -133,4 +146,3 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .live .map-zoom { left: 12px; right: auto; bottom: 12px; }
 .live .map-panel { border-radius: 0; box-shadow: none; }
 .live .dot-globe.map-surface { background: var(--surface); }
-@media (max-width: 420px) { .metric-value.on-air { font-size: 1.375rem; } }
