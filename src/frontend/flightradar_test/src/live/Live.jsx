@@ -8,6 +8,8 @@ import {
   clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
 import { logStats, outcomeShares } from './stats.js';
+import { PageHeader } from '../shell/PageHeader.jsx';
+import { Card, Metric } from '../ui/Card.jsx';
 import './live.css';
 
 const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Transcribing', connecting: 'Connecting' };
@@ -20,45 +22,28 @@ function feedNote(feed) {
 
 const OUTCOME_NAMES = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 
-/** Four small cards over the channel: what is on, what is near, what was heard. */
+/** Four metrics across the top: what is on, what is near, what was heard. */
 function StatCards({ feed, air, positions, log }) {
   const { heard, counts, last } = logStats(log);
   const planes = positions.status === 'ok' ? (positions.aircraft || []).length : null;
   return (
-    <section className="stat-cards" aria-label="This session at a glance">
-      <div className="stat-card">
-        <h2>Channel</h2>
-        <p className={`stat-value on-air ${air}`}>{AIR[air]}</p>
-        <p className="stat-note">{feed?.name || 'No feed listed'}</p>
-      </div>
-      <div className="stat-card">
-        <h2>Aircraft nearby</h2>
-        <p className="stat-value mono">{planes ?? '–'}</p>
-        <p className="stat-note">
-          {planes == null ? 'Positions not loaded' : `OpenSky, every ${positions.poll_s} s`}
-        </p>
-      </div>
-      <div className="stat-card">
-        <h2>Transmissions heard</h2>
-        <p className="stat-value mono">{heard}</p>
-        {heard > 0 ? (
+    <section className="metrics" aria-label="This session at a glance">
+      <Metric label="Channel" mono={false} tone={`word on-air ${air}`} value={AIR[air]} note={feed?.name || 'No feed listed'} />
+      <Metric label="Aircraft nearby" value={planes ?? '–'}
+        note={planes == null ? 'Positions not loaded' : `OpenSky, every ${positions.poll_s} s`} />
+      <Metric label="Transmissions heard" value={heard} note={heard > 0 ? null : 'This session'}>
+        {heard > 0 && (
           <div className="stat-bar" role="img"
             aria-label={outcomeShares(counts).map((s) => `${s.count} ${OUTCOME_NAMES[s.kind].toLowerCase()}`).join(', ')}>
             {outcomeShares(counts).filter((s) => s.count).map((s) => (
               <span key={s.kind} className={s.kind} style={{ width: `${s.percent}%` }} title={`${OUTCOME_NAMES[s.kind]}: ${s.count}`} />
             ))}
           </div>
-        ) : <p className="stat-note">This session</p>}
-      </div>
-      <div className="stat-card">
-        <h2>Last transmission</h2>
-        {last ? (
-          <>
-            <p className="stat-value mono">{last.at.toLocaleTimeString([], { hourCycle: 'h23' })}</p>
-            <p className="stat-note">{last.callsign ? <span className="mono">{last.callsign}</span> : 'No callsign identified'}</p>
-          </>
-        ) : <p className="stat-note stat-empty">Nothing heard yet</p>}
-      </div>
+        )}
+      </Metric>
+      <Metric label="Last transmission"
+        value={last ? last.at.toLocaleTimeString([], { hourCycle: 'h23' }) : 'Nothing yet'} mono={Boolean(last)} tone={last ? undefined : 'word'}
+        note={last ? (last.callsign ? <span className="mono">{last.callsign}</span> : 'No callsign identified') : 'Heard transmissions appear here'} />
     </section>
   );
 }
@@ -105,7 +90,7 @@ function FlightCard({ aircraft, flight, loading, log, gone, onClose, closeRef })
     ['Last position', gone ? 'Left the covered area' : `${aircraft.position_source || 'Unknown source'}, ${Math.max(0, Math.round(Date.now() / 1000 - aircraft.time_position))} s before this update`],
   ];
   return (
-    <section className="flight-card" aria-labelledby="flight-title">
+    <section className="card flight-card" aria-labelledby="flight-title">
       <div className="flight-head">
         <div>
           <h2 id="flight-title" className="flight-callsign">{aircraft.callsign || 'No callsign broadcast'}</h2>
@@ -348,70 +333,75 @@ export default function Live() {
     ok: `${(positions.aircraft || []).length} aircraft in ${positions.region || 'this area'} from OpenSky Network, updated every ${positions.poll_s} s. Movement between updates is estimated from reported speed and track.`,
   }[positions.status] || 'Aircraft positions are unavailable.';
 
+  const feedPicker = feeds?.length > 1 && (
+    <label className="feed-pick">
+      <span className="sr-only">Feed</span>
+      <select value={feedId || ''} onChange={(event) => { if (listening) stopListening(); setSelectedId(null); setFeedId(event.target.value); }}>
+        {feeds.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </label>
+  );
+
   return (
-    <main className="live">
-      <div className="live-map-wrap">
-        <LiveMap box={feed?.box} aircraft={aircraft} selectedId={selectedId} flight={flights[selectedId]?.data} towers={towers}
-          talking={talking} onSelect={selectAircraft} />
-        <p className="live-status" role="status">{status}</p>
-      </div>
-      <div className="live-side">
+    <main className="view live">
+      <div className="view-inner">
+        <PageHeader title="Live" id="live-title"
+          subtitle={feed ? `${feed.region || feed.name}. ${feedNote(feed)}` : 'Hear a channel as it happens and read each transmission.'}>
+          {feedPicker}
+          <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}>
+            <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop listening' : 'Listen live'}
+          </button>
+        </PageHeader>
         <StatCards feed={feed} air={air} positions={positions} log={log} />
-        {selected && (
-          <FlightCard aircraft={selected} flight={flights[selectedId]?.data} loading={loadingFlight && !flights[selectedId]}
-            log={log} gone={gone} onClose={() => setSelectedId(null)} closeRef={closeRef} />
-        )}
-        <section className="channel" aria-labelledby="channel-title">
-          <div className="channel-top">
-            <h1 id="channel-title">{feed?.region || feed?.name || 'Live'}</h1>
-            {feeds?.length > 1 && (
-              <label className="feed-pick">
-                <span>Feed</span>
-                <select value={feedId || ''} onChange={(event) => { if (listening) stopListening(); setSelectedId(null); setFeedId(event.target.value); }}>
-                  {feeds.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-              </label>
+        <div className="live-grid">
+          <Card flush className="live-map-card" title="Aircraft and towers" titleId="live-map-title"
+            action={<span className={`on-air ${air}`}>{AIR[air]}</span>}>
+            <div className="live-map-wrap">
+              <LiveMap box={feed?.box} aircraft={aircraft} selectedId={selectedId} flight={flights[selectedId]?.data} towers={towers}
+                talking={talking} onSelect={selectAircraft} />
+            </div>
+            <p className="live-status" role="status">{status}</p>
+          </Card>
+          <div className="live-side">
+            {selected && (
+              <FlightCard aircraft={selected} flight={flights[selectedId]?.data} loading={loadingFlight && !flights[selectedId]}
+                log={log} gone={gone} onClose={() => setSelectedId(null)} closeRef={closeRef} />
             )}
-          </div>
-          {feed && <p className="channel-note">{feedNote(feed)}</p>}
-          <div className="channel-row">
-            <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}>
-              <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop listening' : 'Listen live'}
-            </button>
-            <span className={`on-air ${air}`}>{AIR[air]}</span>
-          </div>
-          <div className="channel-now" aria-live="polite">
-            <p className="channel-label">{now.label}</p>
-            {now.partial && <p className="channel-partial">{now.partial}</p>}
-          </div>
-          <audio ref={audio} preload="none" />
-          <audio ref={replay} preload="none" />
-        </section>
-        <section className="log" aria-labelledby="log-title">
-          <h2 id="log-title">Conversation</h2>
-          {log.length === 0 ? <p className="muted">Nothing heard yet in this session.</p> : (
-            <>
-              <ul className="exchanges">
-                {shownLog.map((entry) => {
-                  const url = clipUrl(entry);
-                  const locate = (designator) => {
-                    if (entry.origin !== 'live' || !designator) return null;
-                    const plane = aircraft.find((a) => normalizeCallsign(a.callsign) === normalizeCallsign(designator));
-                    return plane ? () => selectAircraft(plane.icao24) : null;
-                  };
-                  return <Exchange key={entry.result.run_id} entry={entry} locate={locate}
-                    onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
-                    chatgpt={entry.origin === 'live' && feed?.chatgpt} />;
-                })}
-              </ul>
-              {fragments > 0 && (
-                <button type="button" className="fragments-toggle" onClick={() => setShowFragments((v) => !v)}>
-                  {showFragments ? 'Hide short fragments' : `Show ${fragments} short fragment${fragments > 1 ? 's' : ''} (a word or two)`}
-                </button>
+            <Card className="channel" title="On the channel now" titleId="channel-title">
+              <div className="channel-now" aria-live="polite">
+                <p className="channel-label">{now.label}</p>
+                {now.partial && <p className="channel-partial">{now.partial}</p>}
+              </div>
+              <audio ref={audio} preload="none" />
+              <audio ref={replay} preload="none" />
+            </Card>
+            <Card className="log" title="Conversation" titleId="log-title"
+              action={log.length ? <span className="mono">{log.length}</span> : null}>
+              {log.length === 0 ? <p className="muted">Nothing heard yet in this session. Press Listen live to start.</p> : (
+                <>
+                  <ul className="exchanges">
+                    {shownLog.map((entry) => {
+                      const url = clipUrl(entry);
+                      const locate = (designator) => {
+                        if (entry.origin !== 'live' || !designator) return null;
+                        const plane = aircraft.find((a) => normalizeCallsign(a.callsign) === normalizeCallsign(designator));
+                        return plane ? () => selectAircraft(plane.icao24) : null;
+                      };
+                      return <Exchange key={entry.result.run_id} entry={entry} locate={locate}
+                        onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
+                        chatgpt={entry.origin === 'live' && feed?.chatgpt} />;
+                    })}
+                  </ul>
+                  {fragments > 0 && (
+                    <button type="button" className="fragments-toggle" onClick={() => setShowFragments((v) => !v)}>
+                      {showFragments ? 'Hide short fragments' : `Show ${fragments} short fragment${fragments > 1 ? 's' : ''} (a word or two)`}
+                    </button>
+                  )}
+                </>
               )}
-            </>
-          )}
-        </section>
+            </Card>
+          </div>
+        </div>
       </div>
     </main>
   );

@@ -1,14 +1,12 @@
-.live {
-  grid-row: 2; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr);
-  gap: 0; min-height: 0; height: calc(100dvh - 60px - 40px);
-}
-.live-map-wrap { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.live-map { grid-area: auto; position: relative; min-height: 0; }
-.live-status { margin: 0; padding: 8px 14px; font-size: .875rem; color: var(--ink-2); background: var(--surface); border-top: 1px solid var(--line); }
-.live-side { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 12px; padding: 14px; background: var(--page); border-left: 1px solid var(--line); }
-.live h1, .live h2, .live h3, .live p { margin: 0; }
-.muted { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; }
-.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* Live: header, four metrics, then the globe card beside the channel and conversation. */
+.live-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(330px, 1fr); gap: 16px; align-items: start; }
+.live-map-card { position: sticky; top: 16px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: clamp(460px, calc(100dvh - 300px), 820px); }
+.live-map-wrap { position: relative; min-height: 0; }
+.live-map { grid-area: auto; position: absolute; inset: 0; }
+.live-status { margin: 0; padding: 9px 16px; border-top: 1px solid var(--line); font-size: .8125rem; color: var(--ink-2); line-height: 1.4; }
+.live-status:empty { display: none; }
+.live-side { min-width: 0; display: grid; align-content: start; gap: 16px; }
+.live h2, .live h3, .live p { margin: 0; }
 
 /* Aircraft on the map: ink glyphs rotated to their track; the open flight in magenta. */
 .aircraft-marker { display: grid; place-items: center; }
@@ -38,41 +36,29 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .tower-marker.live-tower { width: 25px; height: 25px; pointer-events: none; color: var(--ink-2); }
 .live .dot-globe.map-surface { position: absolute; inset: 0; background: var(--page); }
 
-/* Stat cards: four small panels over the channel */
-.stat-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.stat-card { display: grid; align-content: start; gap: 4px; min-height: 104px; padding: 12px 14px; border-radius: 12px; background: var(--surface); }
-.stat-card h2 { font-size: .8125rem; font-weight: 650; color: var(--ink-2); }
-.stat-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
-.stat-value.on-air { font-size: 1.125rem; margin-top: 4px !important; color: var(--ink); }
-.stat-value.on-air.on { color: var(--signal-ink); }
-.stat-note { font-size: .8125rem; color: var(--ink-2); line-height: 1.35; overflow-wrap: anywhere; }
-.stat-empty { margin-top: 6px !important; font-size: .9375rem; }
+/* Outcome bar under "Transmissions heard" */
 .stat-bar { display: flex; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: var(--line); gap: 1px; }
 .stat-bar .explained { background: var(--explained); }
-.stat-bar .uncertain { background: var(--uncertain); }
+.stat-bar .uncertain { background: var(--uncertain-edge); }
 .stat-bar .unsupported { background: var(--unsupported); }
+.metric-value.on-air { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.metric-value.on-air.on { color: var(--signal-ink); }
 
 /* Channel */
-.channel, .log, .flight-card { background: var(--surface); border-radius: 12px; padding: 16px 18px; }
-.channel-top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.channel h1 { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.01em; }
-.feed-pick { display: grid; gap: 2px; font-size: .8125rem; font-weight: 650; color: var(--ink-2); }
-.feed-pick select { min-height: 40px; max-width: 15rem; padding: 0 8px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 500; }
-.channel-note { margin-top: 6px !important; font-size: .875rem; color: var(--ink-2); line-height: 1.45; }
-.channel-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
-.live .listen-button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px 0 18px; border: 0; border-radius: 999px; color: #fff; background: var(--signal); font-weight: 700; }
+.feed-pick select { min-height: 40px; max-width: 16rem; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: var(--surface); box-shadow: var(--shadow-card); color: var(--ink); font-weight: 600; }
+.live .listen-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px 0 14px; border: 0; border-radius: var(--radius-control); color: #fff; background: var(--signal); font-weight: 700; }
 .live .listen-button:hover { background: var(--signal-ink); }
+.live .listen-button:disabled { opacity: .55; cursor: default; }
 .on-air { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: .875rem; color: var(--ink-2); }
 .on-air::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--coast); }
 .on-air.on { color: var(--signal-ink); }
 .on-air.on::before { background: var(--signal); animation: blink 1s steps(2, start) infinite; }
 .on-air.checking::before, .on-air.connecting::before { background: var(--ink-2); }
-.channel-now { margin-top: 14px; min-height: 3.5rem; }
-.channel-label { color: var(--ink-2); font-size: .875rem; font-weight: 650; }
-.channel-partial { margin-top: 6px !important; font: 1rem/1.5 var(--mono); color: var(--ink-2); }
+.channel-now { min-height: 2.5rem; }
+.channel-label { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; }
+.channel-partial { margin-top: 6px !important; font: 1rem/1.5 var(--mono); color: var(--ink); }
 .channel-partial::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: .15em; vertical-align: -.15em; background: var(--signal); animation: blink 1s steps(2, start) infinite; }
-.channel-now .strips { margin-top: 8px; }
-.log h2 { font-size: 1rem; margin-bottom: 10px !important; }
+.card-action .mono { color: var(--ink); font-weight: 700; }
 
 /* Flight progress strips */
 .strips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -81,7 +67,7 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
   border: 1px solid var(--strip-line); border-left: 6px solid var(--coast); border-radius: 3px;
 }
 .strip.explained { border-left-color: var(--explained); }
-.strip.uncertain { border-left-color: #c98b00; }
+.strip.uncertain { border-left-color: var(--uncertain-edge); }
 .strip.unsupported { border-left-color: var(--unsupported); }
 .strip-meta { display: grid; align-content: start; gap: 4px; padding: 8px; border-right: 1px dashed var(--strip-line); }
 .strip-time { font: 700 .875rem var(--mono); font-variant-numeric: tabular-nums; }
@@ -118,11 +104,9 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .flight-sub { margin-top: 14px !important; margin-bottom: 6px !important; font-size: .875rem; color: var(--ink-2); }
 
 @keyframes blink { to { opacity: .25; } }
-@media (max-width: 760px) {
-  .live { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .live-map-wrap { height: auto; }
-  .live-map { height: 46dvh; }
-  .live-side { border-left: 0; padding: 10px; }
+@media (max-width: 1100px) {
+  .live-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-map-card { position: static; height: clamp(360px, 58dvh, 620px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .on-air.on::before, .channel-partial::after { animation: none; }
@@ -144,27 +128,7 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .strip-parts li.unmatched { color: var(--ink-2); }
 .strip-possible { font-weight: 400; color: var(--ink-2); }
 
-/* ---- Live: the map melts into the side panel; status floats on the map ---- */
-.live-map-wrap { grid-template-rows: minmax(0, 1fr); }
-.live .map-panel { --fade-to: var(--page); }
-.live .map-panel::after { right: 0; left: auto; background: linear-gradient(to right, transparent, var(--fade-to)); }
-.live-side { border-left: 0; }
-.live .map-zoom { left: 14px; right: auto; }
-/* Attribution sits top right on Live, clear of the status line. */
-.live .map-surface .maplibregl-ctrl-bottom-right { top: 30px; bottom: auto; right: clamp(64px, 9vw, 140px); }
-.live-status {
-  position: absolute; z-index: 1; left: 66px; bottom: 24px; max-width: calc(100% - 220px);
-  padding: 6px 12px; border: 1px solid var(--coast); border-top: 1px solid var(--coast); border-radius: 999px;
-  background: rgb(255 255 255 / .92); box-shadow: 0 1px 4px rgb(21 33 43 / .08);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
-}
-.live-status:empty { display: none; }
-@media (max-width: 760px) {
-  .live .map-panel::after { inset: auto 0 0 0; width: auto; height: 72px; background: linear-gradient(to bottom, transparent, var(--fade-to)); }
-  .live .map-zoom { left: 9px; bottom: 76px; }
-  .live-status { left: 58px; bottom: 82px; max-width: calc(100% - 70px); }
-  .live .map-surface .maplibregl-ctrl-bottom-right { right: 0; }
-}
-/* Live has no footer row, so it fills the space under the header. */
-.live { height: calc(100dvh - 60px); }
-@media (max-width: 760px) { .live { height: auto; } }
+/* MapLibre controls inside the globe card */
+.live .map-zoom { left: 12px; right: auto; bottom: 12px; }
+.live .map-panel { border-radius: 0; box-shadow: none; }
+.live .dot-globe.map-surface { background: var(--surface); }
