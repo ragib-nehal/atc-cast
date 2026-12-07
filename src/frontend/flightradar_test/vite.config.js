@@ -1,4 +1,19 @@
+import { createReadStream, statSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+// data/context.json (the saved snapshot) is served from ATC_APP_DATA_DIR first,
+// then from the synthetic fixtures. The page labels fixture context as
+// illustrative. Point ATC_APP_DATA_DIR at a locally captured folder
+// (e.g. data/local/app); never commit it.
+const samplesDir = resolve(here, '../../../data/samples/app');
+const dataDirs = [process.env.ATC_APP_DATA_DIR && resolve(process.env.ATC_APP_DATA_DIR), samplesDir].filter(Boolean);
+// The local context service (python -m atc_api). When set, /api/context is proxied to
+// it and the page asks it before the saved context.json. Local only; see
+// docs/LIVE_DATA_INTEGRATION.md.
+const contextApi = process.env.VITE_ATC_CONTEXT_API;
 
 const port = Number(process.env.ATC_RECORDING_PORT || 8770);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -20,8 +35,40 @@ const proxy = {
     },
   },
 };
+if (contextApi) {
+  // The service answers only its own loopback Host, so rewrite Host to match it.
+  proxy['/api/context'] = { target: contextApi, changeOrigin: true };
+}
+
+const TYPES = { '.json': 'application/json' };
+
+function serveData(middlewares) {
+  middlewares.use('/data', (req, res, next) => {
+    const name = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '');
+    const file = dataDirs.map((dir) => resolve(dir, name)).find((candidate, index) => {
+      try {
+        return candidate.startsWith(dataDirs[index] + sep) && statSync(candidate).isFile();
+      } catch {
+        return false;
+      }
+    });
+    if (!file || !(extname(file) in TYPES)) return next();
+    res.setHeader('Content-Type', TYPES[extname(file)]);
+    res.setHeader('Cache-Control', 'no-store');
+    createReadStream(file).pipe(res);
+  });
+}
+
+function contextData() {
+  return {
+    name: 'atc-context-data',
+    configureServer: (server) => serveData(server.middlewares),
+    configurePreviewServer: (server) => serveData(server.middlewares),
+  };
+}
 
 export default defineConfig({
+  plugins: [contextData()],
   server: { host: '127.0.0.1', proxy },
   preview: { host: '127.0.0.1', proxy },
   build: {
