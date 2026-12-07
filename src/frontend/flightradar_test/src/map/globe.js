@@ -15,14 +15,14 @@ export const HEX_ICON = 'hex';
 export const HEX_PX = 16; // CSS pixels across, before icon-size
 
 /** Fraction of the gap between neighbouring dots that a hexagon fills. */
-const HEX_FILL = 1.02;
+const HEX_FILL = 0.95;
 /** Land-dot step in degrees (landDots.json "step"); MapLibre draws the globe 512 * 2^z / pi px across. */
 export function hexIconSize(step = 1.2) {
   const gapAtZ0 = (512 / (2 * Math.PI)) * (step * Math.PI / 180);
   return (gapAtZ0 * HEX_FILL) / HEX_PX;
 }
 
-/** Draws the hexagon icon as RGBA pixels for map.addImage, at `ratio` device pixels per CSS pixel. */
+/** Draws the hexagon icon as RGBA pixels for map.addImage(id, image, { pixelRatio: ratio }). */
 export function hexImage(ratio = 1) {
   const size = Math.round(HEX_PX * ratio);
   const canvas = document.createElement('canvas');
@@ -37,12 +37,12 @@ export function hexImage(ratio = 1) {
   }
   ctx.closePath();
   ctx.lineJoin = 'round';
-  ctx.lineWidth = size * 0.08;
+  ctx.lineWidth = size * 0.04;
   ctx.fillStyle = GLOBE_COLORS.dot;
   ctx.strokeStyle = GLOBE_COLORS.dot;
   ctx.fill();
   ctx.stroke();
-  return { width: size, height: size, data: ctx.getImageData(0, 0, size, size).data, pixelRatio: ratio };
+  return { width: size, height: size, data: ctx.getImageData(0, 0, size, size).data };
 }
 // The dots give way to the real basemap between these zooms.
 export const DETAIL_FROM = 4.5;

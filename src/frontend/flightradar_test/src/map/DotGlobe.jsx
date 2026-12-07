@@ -62,7 +62,9 @@ export function DotGlobe({
       // The hexagon icon. Each style (the first, and the Positron swap) needs it before the land is
       // laid out, so add it on style.load and resend the dots: tiles laid out without it stay empty.
       const addHex = () => {
-        if (!map.hasImage(HEX_ICON)) map.addImage(HEX_ICON, hexImage(Math.min(window.devicePixelRatio || 1, 3)));
+        if (map.hasImage(HEX_ICON)) return;
+        const ratio = Math.min(window.devicePixelRatio || 1, 3);
+        map.addImage(HEX_ICON, hexImage(ratio), { pixelRatio: ratio });
       };
       map.on('styleimagemissing', (event) => { if (event.id === HEX_ICON) addHex(); });
       map.on('style.load', () => {
