@@ -1,0 +1,9 @@
+{
+  "source": "FAA NAS Status (synthetic fixture)",
+  "source_url": "https://nasstatus.faa.gov/api/airport-status-information",
+  "retrieved_at": "2026-11-27T14:00:05Z",
+  "data_as_of": "2026-11-27T14:00:00Z",
+  "coverage": "Illustrative fixture; U.S. airports in the NAS Status feed",
+  "is_illustrative": true,
+  "input_sha256": "d1d485ee181d409d28f9df560f934de4e31fb1205f20cbd06e253bd33edb0c2c"
+}

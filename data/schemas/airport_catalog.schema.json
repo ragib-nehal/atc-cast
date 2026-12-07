@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "U.S. airport catalog (data/airports.geojson)",
+  "description": "A GeoJSON FeatureCollection built from one pinned OurAirports revision. Feature id is the OurAirports id as a string. Coordinates are [longitude, latitude]; the latitude bounds cover the 50 states and D.C., so swapped coordinates fail.",
+  "type": "object",
+  "required": [
+    "type",
+    "schema_version",
+    "source_revision",
+    "source_sha256",
+    "features"
+  ],
+  "properties": {
+    "type": {
+      "const": "FeatureCollection"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "source_revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/feature"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "geometry",
+        "properties"
+      ],
+      "properties": {
+        "type": {
+          "const": "Feature"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "geometry": {
+          "type": "object",
+          "required": [
+            "type",
+            "coordinates"
+          ],
+          "properties": {
+            "type": {
+              "const": "Point"
+            },
+            "coordinates": {
+              "type": "array",
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": 17,
+                  "maximum": 72
+                }
+              ],
+              "items": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "required": [
+            "name",
+            "ident",
+            "iata_code",
+            "icao_code",
+            "local_code",
+            "state",
+            "type",
+            "scheduled_service"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ident": {
+              "type": "string",
+              "minLength": 1
+            },
+            "iata_code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "icao_code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "local_code": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "state": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "type": {
+              "enum": [
+                "large_airport",
+                "medium_airport",
+                "small_airport"
+              ]
+            },
+            "scheduled_service": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

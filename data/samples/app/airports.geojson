@@ -1,0 +1,92 @@
+{
+  "type": "FeatureCollection",
+  "schema_version": 1,
+  "source_revision": "synthetic-fixture-v1",
+  "source_sha256": "b04b77a5e61c4fd3816b4c762cd3850d59d3080bbc7d3ca5bef204a863a179f4",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "900001",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.8,
+          40.6
+        ]
+      },
+      "properties": {
+        "name": "Synthetic Harbor Field (fixture)",
+        "ident": "ZZ01",
+        "iata_code": "ZZA",
+        "icao_code": "KZZA",
+        "local_code": "ZZ01",
+        "state": "NY",
+        "type": "large_airport",
+        "scheduled_service": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "900002",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.5,
+          40.9
+        ]
+      },
+      "properties": {
+        "name": "Synthetic Meadow Strip (fixture)",
+        "ident": "ZZ02",
+        "iata_code": null,
+        "icao_code": null,
+        "local_code": "ZZ02",
+        "state": "NY",
+        "type": "small_airport",
+        "scheduled_service": false
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "900003",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -149.99,
+          61.17
+        ]
+      },
+      "properties": {
+        "name": "Synthetic Tundra Field (fixture)",
+        "ident": "PZZB",
+        "iata_code": "ZZB",
+        "icao_code": "PZZB",
+        "local_code": "ZZB",
+        "state": "AK",
+        "type": "medium_airport",
+        "scheduled_service": true
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "900004",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -157.92,
+          21.32
+        ]
+      },
+      "properties": {
+        "name": "Synthetic Lagoon Field (fixture)",
+        "ident": "PHZC",
+        "iata_code": null,
+        "icao_code": "PHZC",
+        "local_code": "HZC",
+        "state": "HI",
+        "type": "medium_airport",
+        "scheduled_service": true
+      }
+    }
+  ]
+}

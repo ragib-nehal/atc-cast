@@ -36,6 +36,19 @@ class SchemaCheckerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsupported schema keywords"):
             schema_check.errors({}, {"oneOf": []})
 
+    def test_checker_applies_maximum_and_positional_items(self):
+        schema = {"type": "array", "prefixItems": [{"type": "string"}, {"maximum": 10}],
+                  "items": False}
+        self.assertEqual(schema_check.errors(["a", 10], schema), [])
+        for value in (["a", 11], [1, 5], ["a", 5, 6]):
+            with self.subTest(value=value):
+                self.assertTrue(schema_check.errors(value, schema))
+
+    def test_checker_reports_an_unparseable_date_instead_of_raising(self):
+        for kind, value in (("date-time", "yesterday"), ("date", "2026-02-30")):
+            with self.subTest(kind=kind):
+                self.assertEqual(schema_check.errors(value, {"type": "string", "format": kind}),
+                                 [f"$: not a {kind}"])
 
 class SchemaParityTests(IntakeCase):
     def assertValid(self, instance, schema):
@@ -115,6 +128,90 @@ class SchemaParityTests(IntakeCase):
                        {"status": "uncertain"}, {"clip": {**result["clip"], "split": "test"}}):
             with self.subTest(change=change):
                 self.assertTrue(schema_check.errors({**result, **change}, schema))
+
+
+APP_SAMPLES = REPO_ROOT / "data/samples/app"
+APP_CONTRACTS = {"airports.geojson": "airport_catalog.schema.json",
+                 "context.json": "aviation_context.schema.json"}
+
+
+def app_sample(name: str):
+    return json.loads((APP_SAMPLES / name).read_text(encoding="utf-8"))
+
+
+class AppContractTests(unittest.TestCase):
+    """The APP0 release contracts: each fixture is valid, and breaking an invariant fails it."""
+
+    def assertValid(self, instance, schema):
+        self.assertEqual(schema_check.errors(instance, schema), [])
+
+    def assertBroken(self, instance, schema):
+        self.assertTrue(schema_check.errors(instance, schema))
+
+    def test_app_fixtures_match_their_schemas_and_version(self):
+        for fixture, name in APP_CONTRACTS.items():
+            schema, data = schema_check.load(name), app_sample(fixture)
+            with self.subTest(fixture=fixture):
+                self.assertValid(data, schema)
+                self.assertBroken({**data, "schema_version": 2}, schema)
+                self.assertBroken({k: v for k, v in data.items() if k != "schema_version"}, schema)
+
+    def test_airport_point_has_longitude_then_latitude(self):
+        schema, catalog = schema_check.load("airport_catalog.schema.json"), app_sample("airports.geojson")
+        feature = catalog["features"][0]
+        longitude, latitude = feature["geometry"]["coordinates"]
+        self.assertLess(longitude, 0)
+        self.assertGreater(latitude, 0)
+        for coordinates in ([latitude, longitude], [longitude, latitude, 0], [longitude]):
+            with self.subTest(coordinates=coordinates):
+                moved = {**feature, "geometry": {"type": "Point", "coordinates": coordinates}}
+                self.assertBroken({**catalog, "features": [moved]}, schema)
+        for change in ({"id": 3622}, {"id": "JFK"}):
+            with self.subTest(change=change):
+                self.assertBroken({**catalog, "features": [{**feature, **change}]}, schema)
+
+    def test_unavailable_context_carries_no_items(self):
+        schema, context = schema_check.load("aviation_context.schema.json"), app_sample("context.json")
+        for name in ("advisories", "weather", "aircraft"):
+            layer = context[name]
+            self.assertTrue(layer["items"], name)
+            unavailable = {**layer, "state": "unavailable", "retrieved_at": None, "data_as_of": None}
+            with self.subTest(layer=name):
+                self.assertBroken({**context, name: unavailable}, schema)
+                self.assertValid({**context, name: {**unavailable, "items": []}}, schema)
+                self.assertValid({**context, name: {**layer, "items": []}}, schema)
+                self.assertBroken({**context, name: {**layer, "retrieved_at": None}}, schema)
+                self.assertBroken({**context, name: {**layer, "rejected_count": -1}}, schema)
+                self.assertBroken({**context, name: {**layer, "retrieved_at": "2026-11-27T09:00:00-05:00"}},
+                                  schema)
+
+    def test_advisory_start_may_be_unknown_but_never_local_time(self):
+        schema, context = schema_check.load("aviation_context.schema.json"), app_sample("context.json")
+        item = context["advisories"]["items"][0]
+        for starts_at, valid in ((None, True), ("2026-11-27T13:30:00Z", True), ("2026-11-27T08:30:00-05:00", False)):
+            with self.subTest(starts_at=starts_at):
+                layer = {**context["advisories"], "items": [{**item, "starts_at": starts_at}]}
+                self.assertEqual(not schema_check.errors({**context, "advisories": layer}, schema), valid)
+
+    def test_weather_items_carry_the_matching_time(self):
+        schema, context = schema_check.load("aviation_context.schema.json"), app_sample("context.json")
+        items = {item["kind"]: item for item in context["weather"]["items"]}
+        self.assertEqual(set(items), {"METAR", "TAF"})
+        for kind, field in (("METAR", "observed_at"), ("TAF", "issued_at")):
+            with self.subTest(kind=kind):
+                weather = {**context["weather"], "items": [{**items[kind], field: None}]}
+                self.assertBroken({**context, "weather": weather}, schema)
+
+    def test_aircraft_without_observation_time_is_rejected(self):
+        schema, context = schema_check.load("aviation_context.schema.json"), app_sample("context.json")
+        layer = context["aircraft"]
+        self.assertGreater(layer["rejected_count"], 0)
+        item = layer["items"][0]
+        changes = [{k: v for k, v in item.items() if k != "observed_at"}, {**item, "observed_at": None},
+                   {**item, "observed_at": "2026-11-27 14:00"}, {**item, "latitude": 91}]
+        for changed in changes:
+            with self.subTest(item=changed):
+                self.assertBroken({**context, "aircraft": {**layer, "items": [changed]}}, schema)
 
 
 if __name__ == "__main__":

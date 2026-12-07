@@ -1,0 +1,9 @@
+{
+  "source": "adsb.lol (synthetic fixture)",
+  "source_url": "https://api.adsb.lol/v2/point/40.70/-73.90/25",
+  "retrieved_at": "2026-11-27T14:00:00Z",
+  "data_as_of": "2026-11-27T14:00:00Z",
+  "coverage": "Illustrative fixture; 25 nautical miles around New York City",
+  "is_illustrative": true,
+  "input_sha256": "820ee4ec271797d6144a0bd9174b5c7d7131b3a42d02494e07b6da8de0521a45"
+}

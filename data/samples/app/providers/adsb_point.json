@@ -1,0 +1,10 @@
+{
+  "now": 1795788000000,
+  "total": 4,
+  "ac": [
+    {"hex": "a1b2c3", "flight": "ZZZ123  ", "lat": 40.7, "lon": -73.9, "alt_baro": 3000, "gs": 180.5, "seen": 0.4, "seen_pos": 1.5},
+    {"hex": "a1b2c4", "lat": 40.64, "lon": -73.78, "alt_baro": "ground", "seen": 2.0, "seen_pos": 2.0},
+    {"hex": "a1b2c5", "flight": "ZZZ456 ", "lat": 40.8, "lon": -73.95, "alt_baro": 5000, "gs": 220},
+    {"hex": "a1b2c6", "flight": "ZZZ789", "lat": 95.0, "lon": -73.9, "alt_baro": 4000, "gs": 200, "seen_pos": 1.0}
+  ]
+}

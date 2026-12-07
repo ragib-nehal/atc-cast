@@ -1,0 +1,6 @@
+[
+  {"icaoId": "KZZA", "metarType": "METAR", "name": "Synthetic Harbor Field", "obsTime": 1795788360, "reportTime": "2026-11-27T14:00:00.000Z", "rawOb": "METAR KZZA 271406Z 27010KT 10SM FEW040 08/02 A3001", "lat": 40.6, "lon": -73.8},
+  {"icaoId": "PHZC", "name": "Synthetic Lagoon Field", "issueTime": "2026-11-27T11:40:00.000Z", "bulletinTime": "2026-11-27T11:40:00.000Z", "validTimeFrom": 1795780800, "rawTAF": "TAF PHZC 271140Z 2712/2812 06012KT P6SM FEW025", "lat": 21.32, "lon": -157.92},
+  {"icaoId": "KZZA", "metarType": "SPECI", "name": "Synthetic Harbor Field", "reportTime": "2026-11-27T14:20:00.000Z", "rawOb": "SPECI KZZA 2714XXZ synthetic report with no observation time", "lat": 40.6, "lon": -73.8},
+  {"icaoId": "KQQQ", "metarType": "METAR", "name": "Synthetic station not in the catalog", "obsTime": 1795788000, "reportTime": "2026-11-27T14:00:00.000Z", "rawOb": "METAR KQQQ 271400Z 00000KT 10SM CLR 05/M01 A3010", "lat": 41.0, "lon": -74.0}
+]

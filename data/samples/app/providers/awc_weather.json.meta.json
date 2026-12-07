@@ -1,0 +1,9 @@
+{
+  "source": "Aviation Weather Center Data API (synthetic fixture)",
+  "source_url": "https://aviationweather.gov/api/data/metar",
+  "retrieved_at": "2026-11-27T14:10:00Z",
+  "data_as_of": "2026-11-27T14:06:00Z",
+  "coverage": "Illustrative fixture; selected stations",
+  "is_illustrative": true,
+  "input_sha256": "e37e845f6aa84311ed701e6f100eb9fcfc0fd6c0957ee5ed4b4e1a6a623de1cc"
+}
