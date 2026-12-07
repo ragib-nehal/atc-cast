@@ -11,9 +11,12 @@ web
 Python 3.11 or later. Data intake and the local demo server use only the
 standard library. Optional extras add local speech recognition on Apple
 Silicon (`local-asr`, mlx-whisper), Whisper LoRA training (`train`,
-transformers and PEFT) and the UWB-ATCC catalog reader (`uwb`, pyarrow). A
-local browser demo exists for development. The production frontend, backend
-service, and deployment remain open.
+transformers and PEFT) and the UWB-ATCC catalog reader (`uwb`, pyarrow).
+
+The product frontend is **ATCCast**, a React and Vite app in
+`src/frontend/flightradar_test` that reads the local Python demo server and the
+local context service (`python -m atc_api`) over loopback. Deployment remains
+open.
 
 ## Users
 
@@ -25,7 +28,7 @@ The internal user is a team member or evaluator who needs to inspect intermediat
 
 ## Product Purpose
 
-ATC Plain English is a retrospective educational and research demo for understanding approved recorded English-language ATC transmissions. For a supported clip, it combines audio replay, a machine transcript, structured instructions, a faithful plain-English explanation, and reviewed terminology definitions.
+ATCCast is a retrospective educational and research demo for understanding English-language ATC transmissions, from approved recordings and from permitted live feeds. For a supported transmission, it combines audio replay, a machine transcript, structured instructions, a faithful plain-English explanation, and reviewed terminology definitions. ATC Plain English is the name of the research project behind it.
 
 The product exists because a transcript alone can leave a beginner unsure which aircraft was addressed, what action was requested, and what specialized terms mean. Its central research question is whether structured extraction and explicit uncertainty can produce understandable explanations at useful coverage despite transcription errors.
 
@@ -39,7 +42,7 @@ It is intentionally designed to avoid making an incorrect transcript sound more 
 
 ## Operating Context
 
-The learner selects a curated recorded clip, plays or replays it, and inspects the machine transcript and explanation. The interface presents one of three explicit states: `explained`, `uncertain`, or `unsupported`. Definitions are separate from clip-specific facts, and cached, corrected, and fresh outputs are distinguishable.
+ATCCast has three views behind a landing page. In **Recordings**, the learner selects a curated recorded clip, plays or replays it, and inspects the machine transcript and explanation. In **Live**, the learner listens to a permitted tower channel, reads each transmission as it is transcribed, and follows nearby aircraft from OpenSky positions. In **U.S. towers**, the learner browses the 583 civil airports with an FAA-listed control tower, with FAA notices and weather where available. The interface presents one of three explicit states: `explained`, `uncertain`, or `unsupported`. Definitions are separate from clip-specific facts, and cached, corrected, and fresh outputs are distinguishable.
 
 The four-person team is working toward an approximately six-week demo. Large or restricted data, model weights, annotations, caches, and run artifacts live in a team-controlled shared drive. Git stores source registries, manifests, schemas, code, small permitted fixtures, and reports.
 
@@ -47,7 +50,10 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 
 ## Capabilities and Constraints
 
-- Use curated, permissioned recordings with known clip boundaries; no live feeds, continuous streaming, or arbitrary public uploads in the MVP.
+- Use curated, permissioned recordings with known clip boundaries; no arbitrary public uploads.
+- Live audio comes only from feeds with written permission. LiveATC.net NYC feeds are approved under conditions: credit LiveATC.net, no rebroadcast or public redistribution, non-commercial use only, no excessive connections. LiveATC audio never leaves the Mac. All other LiveATC feeds stay blocked.
+- A live transmission is linked to an aircraft only when its explained callsign exactly matches a broadcast callsign. Recordings and stand-in or simulated feeds are never linked to aircraft flying now.
+- FAA notices and weather run through a local-only context service. Each layer states its source, fetch time, and whether it is live, stale, or unavailable; an empty list is never presented as normal operations.
 - Support English transmissions in one selected recording or phraseology context before making broader claims.
 - Support altitude changes or maintenance and heading changes first; additional command families are optional.
 - Extract callsigns and complete command-value relationships while preserving original evidence spans and command order.
@@ -59,15 +65,15 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 - Use pretrained ASR rather than training a new speech recognizer within the six-week minimum. LoRA fine-tuning of a pinned pretrained model is an optional experiment, adopted only on validation evidence.
 - Treat public availability, dataset licensing, media redistribution, and third-party processing permission as separate checks.
 - No paid infrastructure, public deployment, or live inference on every interaction is required for the minimum demo.
-- The deployment target and production frontend remain undecided.
+- The deployment target remains undecided. ATCCast is the frontend.
 
 ## Brand Commitments
 
-The working product name is **ATC Plain English**.
+The product name is **ATCCast**. **ATC Plain English** remains the research project's name.
 
 The voice must be plain, precise, calm, and candid about uncertainty. It must never sound operationally authoritative, sensationalize mistakes, invent controller intent, or imply that a machine interpretation replaces replaying the source audio.
 
-No visual identity, palette, typography, logo, or design system has been selected.
+The visual system is recorded in `DESIGN.md`.
 
 ## Evidence on Hand
 
@@ -76,8 +82,9 @@ No visual identity, palette, typography, logo, or design system has been selecte
 - `docs/RESOURCES.md` catalogs candidate datasets, models, research references, compute, APIs, and hosting options.
 - `docs/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, manifests, split controls, and release review.
 - `data/manifests/source_registry.csv` records the initial candidate and blocked-source decisions.
+- `src/frontend/flightradar_test/src/data/towers.json` is the bundled FAA NASR snapshot of towered airports, with its cycle date and checksum.
 
-No dataset has been approved as the final source, no product performance has been measured, no user study has been completed. A local development demo exists, but no visual identity or design system has been selected. Future work must not fabricate testimonials, measured outcomes, permissions, operational suitability, or broad geographic generalization.
+No dataset has been approved as the final source, no product performance has been measured, no user study has been completed. ATCCast runs locally; its visual system is recorded in `DESIGN.md`. Future work must not fabricate testimonials, measured outcomes, permissions, operational suitability, or broad geographic generalization.
 
 ## Product Principles
 
