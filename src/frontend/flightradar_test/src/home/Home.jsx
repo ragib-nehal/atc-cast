@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import snapshot from '../data/towers.json';
 import { DotGlobe } from '../map/DotGlobe.jsx';
+import { STATE_ICONS, STATE_LABELS } from '../ui/states.js';
+import { landingStats } from './stats.js';
 import './home.css';
 
 const json = (url, signal) => fetch(url, { signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
@@ -20,10 +22,58 @@ function useOptional(url) {
 }
 
 const STATES = [
-  ['explained', 'Explained', 'Every part of the instruction was found in the transcript.'],
-  ['uncertain', 'Uncertain', 'Something needed was missing or unclear, so the app shows the words and holds back.'],
-  ['unsupported', 'Unsupported', 'The phrasing is outside what the app knows. It says so instead of guessing.'],
+  ['explained', 'Every part of the instruction was found in the transcript, and each part points back to the words.'],
+  ['uncertain', 'Something needed was missing or unclear, so the app shows the words and holds back.'],
+  ['unsupported', 'The phrasing is outside what the app knows. It says so instead of guessing.'],
 ];
+
+function StateBadge({ kind }) {
+  return (
+    <span className={`result-label ${kind}`}>
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d={STATE_ICONS[kind]} fill="currentColor" fillRule="evenodd" /></svg>
+      {STATE_LABELS[kind]}
+    </span>
+  );
+}
+
+/** Real clips as flight strips when the recording service answers; a plain note when it doesn't. */
+function ClipStrips({ clips }) {
+  if (!clips) {
+    return (
+      <div className="home-panel home-panel-empty">
+        <p>Recordings appear here when the local recording service is running.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="home-panel">
+      <p className="home-panel-title">Approved recordings</p>
+      <ul className="home-strips">
+        {clips.slice(0, 4).map((clip, index) => (
+          <li key={clip.clip_id} className={index === 0 ? 'current' : undefined}>
+            <span><strong>Recording {index + 1}</strong><small>{clipRegion(clip)}</small></span>
+            <span className="home-mono">{clip.duration_s.toFixed(1)} s</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** How a result reads: the badge, then the transcript with its evidence marked. Drawn, not quoted. */
+function EvidenceSketch() {
+  return (
+    <div className="home-panel" role="img" aria-label="Sketch of a result: a state badge above a transcript in which the words used as evidence are highlighted">
+      <div className="home-sketch-head"><StateBadge kind="explained" /></div>
+      <div className="home-sketch-lines" aria-hidden="true">
+        <span style={{ width: '22%' }} /><span className="mark" style={{ width: '18%' }} /><span style={{ width: '30%' }} />
+        <span style={{ width: '14%' }} /><span className="mark" style={{ width: '26%' }} /><span style={{ width: '20%' }} />
+        <span style={{ width: '34%' }} /><span style={{ width: '16%' }} />
+      </div>
+      <p className="home-sketch-note">Marked words are the evidence for each part of the explanation.</p>
+    </div>
+  );
+}
 
 export default function Home() {
   const clips = useOptional('/api/clips');
@@ -33,114 +83,145 @@ export default function Home() {
     [],
   );
   const clipList = Array.isArray(clips) && clips.length > 0 ? clips : null;
-  const liveFeed = Array.isArray(feeds) ? feeds.find((f) => f.kind === 'live') : null;
-  const regions = clipList ? [...new Set(clipList.map(clipRegion))] : [];
+  const stats = landingStats({ towers: snapshot.towers, clips, feeds });
 
   return (
-    <main className="home">
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-hero-copy">
-          <h1 id="home-title" className="home-display"><span>Air traffic control,</span> <span>in plain English.</span></h1>
-          <p className="home-lede">
-            Listen to approved recordings or the live JFK tower, read the machine transcript, and see what
-            each instruction means, with anything uncertain marked.
-          </p>
-          <div className="home-actions">
-            <a className="home-cta primary" href="#recordings">Play a recording</a>
-            <a className="home-cta" href="#live">Listen live</a>
+    <div className="home">
+      <header className="home-nav">
+        <a className="home-brand" href="#home">ATCCast</a>
+        <nav aria-label="Views">
+          <a href="#recordings">Recordings</a>
+          <a href="#live">Live</a>
+          <a href="#towers">U.S. towers</a>
+        </nav>
+        <a className="home-cta small" href="#recordings">Open the app</a>
+      </header>
+
+      <main>
+        <section className="home-hero" aria-labelledby="home-title">
+          <picture className="home-hero-photo">
+            <source media="(max-width: 760px)" srcSet="/img/wing-over-clouds-1200.jpg" />
+            <img src="/img/wing-over-clouds-2400.jpg" alt="" width="2400" height="1600" fetchpriority="high" />
+          </picture>
+          <div className="home-hero-copy">
+            <h1 id="home-title" className="home-display">Air traffic control, in plain English.</h1>
+            <p className="home-lede">
+              Listen to approved recordings or a live tower channel, read the machine transcript,
+              and see what each instruction means. Anything uncertain is marked, never guessed.
+            </p>
+            <div className="home-actions">
+              <a className="home-cta primary" href="#recordings">Play a recording</a>
+              <a className="home-cta" href="#live">Listen live</a>
+            </div>
+            <p className="home-hero-note">For learning and research. Not for flying or controlling aircraft.</p>
           </div>
-          <p className="home-note">For learning and research. Not for flying or controlling aircraft.</p>
-        </div>
-        <div className="home-hero-globe">
-          <DotGlobe
-            points={points}
-            spin
-            interactive
-            initial={{ center: [-90, 32], zoom: 'fit' }}
-            label={`Globe with the ${points.length} U.S. airports that have an FAA control tower`}
-          />
-          {clipList && (
-            <a className="home-float" href="#recordings">
-              <span className="home-float-label">Approved recordings</span>
-              <strong className="home-float-value">{clipList.length}</strong>
-              <span className="home-float-detail">
-                {regions.join(', ')} · Recording 1 is {clipList[0].duration_s.toFixed(1)} s
-              </span>
-            </a>
-          )}
-          <p className="home-globe-caption">
-            <span className="home-dot" aria-hidden="true" /> {points.length} U.S. airports with a control tower
-          </p>
-        </div>
-      </section>
+        </section>
 
-      <section className="home-section" aria-labelledby="how-title">
-        <h2 id="how-title" className="home-heading">How it works</h2>
-        <ol className="home-steps">
-          <li>
-            <span className="home-step-number" aria-hidden="true">1</span>
-            <h3>Listen</h3>
-            <p>Play a recording from an approved research corpus, or the live tower at JFK.</p>
-          </li>
-          <li>
-            <span className="home-step-number" aria-hidden="true">2</span>
-            <h3>Transcribe</h3>
-            <p>A speech model on this computer writes down what it heard. The raw transcript is always there to read.</p>
-          </li>
-          <li>
-            <span className="home-step-number" aria-hidden="true">3</span>
-            <h3>Explain</h3>
-            <p>Rules turn standard phrases into plain English, and each part points back to the exact words.</p>
-          </li>
-        </ol>
-        <ul className="home-states" aria-label="Every result is one of three kinds">
-          {STATES.map(([kind, name, text]) => (
-            <li key={kind}>
-              <span className={`home-badge ${kind}`}>{name}</span>
-              <span>{text}</span>
-            </li>
+        <section className="home-stats" aria-label="ATCCast in numbers">
+          {stats.map((stat) => (
+            <div key={stat.id} className="home-stat">
+              <p className="home-stat-value">{stat.value.toLocaleString('en-US')}</p>
+              <p className="home-stat-label">{stat.label}</p>
+            </div>
           ))}
-        </ul>
-      </section>
+        </section>
 
-      <section className="home-section" aria-labelledby="ways-title">
-        <h2 id="ways-title" className="home-heading">Three ways in</h2>
-        <div className="home-ways">
-          <a className="home-way" href="#recordings">
-            <h3>Recordings</h3>
-            <p>Transcribe and explain approved clips, and compare the tuned model with the original.</p>
-            <span className="home-way-stat">
-              {clipList ? <><span className="home-mono">{clipList.length}</span> approved recordings</> : 'Needs the local recording service'}
-            </span>
-          </a>
-          <a className="home-way" href="#live">
-            <h3>Live</h3>
-            <p>Hear a channel as it happens, follow nearby aircraft, and read each transmission as a strip.</p>
-            <span className="home-way-stat">{liveFeed ? liveFeed.name : 'Live feed, stand-in or simulated replay'}</span>
-          </a>
-          <a className="home-way" href="#towers">
-            <h3>U.S. towers</h3>
-            <p>Find any towered U.S. airport, with FAA notices and weather where they are available.</p>
-            <span className="home-way-stat"><span className="home-mono">{points.length}</span> towered airports</span>
-          </a>
-        </div>
-      </section>
+        <section className="home-band" aria-labelledby="listen-title">
+          <div className="home-band-copy">
+            <h2 id="listen-title" className="home-heading">Hear the radio as it happened.</h2>
+            <p>
+              Recordings come from approved research corpora, each with its source and terms on record.
+              Live mode follows a tower channel and the aircraft near it, with every transmission kept as a strip.
+            </p>
+            <a className="home-link" href="#recordings">Browse recordings</a>
+          </div>
+          <ClipStrips clips={clipList} />
+        </section>
 
-      <section className="home-section home-not" aria-labelledby="not-title">
-        <h2 id="not-title" className="home-heading">What this is not</h2>
-        <ul>
-          <li>It is not an operational aid. Never use it to fly, control or plan a flight.</li>
-          <li>Machine transcripts can be wrong. The app shows its evidence so you can check it.</li>
-          <li>It looks back at what was said. It does not guess why a controller said it.</li>
-        </ul>
-      </section>
+        <section className="home-band reverse" aria-labelledby="read-title">
+          <div className="home-band-copy">
+            <h2 id="read-title" className="home-heading">Read every word, then check it.</h2>
+            <p>
+              A speech model on this computer writes down what it heard. Rules turn standard phrases into
+              plain English, and each part of the explanation points back to the exact words it came from.
+            </p>
+          </div>
+          <EvidenceSketch />
+        </section>
+
+        <section className="home-band home-states-band" aria-labelledby="states-title">
+          <div className="home-band-copy">
+            <h2 id="states-title" className="home-heading">It says when it doesn't know.</h2>
+            <p>Every result is one of three kinds. The app would rather hold back than complete a missing number.</p>
+          </div>
+          <ul className="home-states">
+            {STATES.map(([kind, text]) => (
+              <li key={kind}><StateBadge kind={kind} /><span>{text}</span></li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="home-globe-band" aria-labelledby="globe-title">
+          <div className="home-globe-copy">
+            <h2 id="globe-title" className="home-heading">Every towered airport in the U.S.</h2>
+            <p>
+              {points.length} civil airports with an FAA-listed control tower, from the NASR cycle
+              of {snapshot.effectiveDate}, with notices and weather where they are available.
+            </p>
+            <a className="home-cta" href="#towers">Explore the towers</a>
+          </div>
+          <div className="home-globe">
+            <DotGlobe
+              points={points}
+              spin
+              interactive
+              initial={{ center: [-96, 34], zoom: 'fit' }}
+              label={`Globe with the ${points.length} U.S. airports that have an FAA control tower`}
+            />
+          </div>
+        </section>
+
+        <section className="home-section" aria-labelledby="ways-title">
+          <h2 id="ways-title" className="home-heading">Three ways in</h2>
+          <div className="home-ways">
+            <a className="home-way" href="#recordings">
+              <h3>Recordings</h3>
+              <p>Transcribe and explain approved clips, and compare the tuned model with the original.</p>
+            </a>
+            <a className="home-way" href="#live">
+              <h3>Live</h3>
+              <p>Hear a channel as it happens, follow nearby aircraft, and read each transmission as it arrives.</p>
+            </a>
+            <a className="home-way" href="#towers">
+              <h3>U.S. towers</h3>
+              <p>Find any towered U.S. airport, with FAA notices and weather where they are available.</p>
+            </a>
+          </div>
+        </section>
+
+        <section className="home-section home-not" aria-labelledby="not-title">
+          <h2 id="not-title" className="home-heading">What this is not</h2>
+          <ul>
+            <li>It is not an operational aid. Never use it to fly, control or plan a flight.</li>
+            <li>Machine transcripts can be wrong. The app shows its evidence so you can check it.</li>
+            <li>It looks back at what was said. It does not guess why a controller said it.</li>
+          </ul>
+        </section>
+
+        <section className="home-closing" aria-labelledby="closing-title">
+          <h2 id="closing-title" className="home-display">Start with one transmission.</h2>
+          <a className="home-cta primary" href="#recordings">Open the app</a>
+        </section>
+      </main>
 
       <footer className="home-footer">
+        <span className="home-brand">ATCCast</span>
         <a href={snapshot.sourceUrl}>FAA NASR cycle {snapshot.effectiveDate}</a>
         <a href="https://www.naturalearthdata.com/">Natural Earth</a>
         <a href="https://www.liveatc.net/">LiveATC.net</a>
         <a href="https://openfreemap.org/">OpenFreeMap</a>
+        <a href="https://unsplash.com/photos/Q_Bseq3N5wc">Photo by Eric Karim Cornelis on Unsplash</a>
       </footer>
-    </main>
+    </div>
   );
 }
