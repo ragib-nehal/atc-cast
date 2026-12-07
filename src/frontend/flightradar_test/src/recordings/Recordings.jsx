@@ -3,6 +3,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
+import { PageHeader } from '../shell/PageHeader.jsx';
+import { Card } from '../ui/Card.jsx';
 import './recordings.css';
 
 const roles = { controller: 'Controller', pilot: 'Pilot', mixed: 'Mixed speakers', other: 'Other speaker', unknown: 'Unknown speaker' };
@@ -105,59 +107,74 @@ export default function Recordings() {
   }
 
   const player = (
-    <section className="listen-panel" ref={playerSection} tabIndex={-1} aria-labelledby="recordings-title">
-      <h1 id="recordings-title">{selected ? `Recording ${selectedNumber}` : 'Recordings'}</h1>
-      {!clips && !catalogError && <p role="status">Loading approved recordings…</p>}
-      {catalogError && (
-        <div className="recordings-empty">
-          <p role="alert">The recording service is unavailable. Start the local ATC demo, then try again.</p>
-          <button type="button" className="recording-action" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
+    <div className="recordings-main">
+      <section className="card listen-panel" ref={playerSection} tabIndex={-1} aria-labelledby="recording-title">
+        {!clips && !catalogError && <p role="status" className="muted">Loading approved recordings…</p>}
+        {catalogError && (
+          <div className="empty-card">
+            <h2 id="recording-title">The recording service isn't running</h2>
+            <p role="alert">Start the local ATC demo with ./scripts/dev demo, then try again.</p>
+            <button type="button" className="button secondary" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
+          </div>
+        )}
+        {clips?.length === 0 && <p role="status" className="muted">There are no approved recordings in this demo manifest.</p>}
+        {selected && (
+          <>
+            <div className="card-head">
+              <h2 className="card-title" id="recording-title">Recording {selectedNumber}</h2>
+              <span className="card-action mono">{selected.duration_s.toFixed(1)} s</span>
+            </div>
+            <p className="recording-context">
+              <span className="place">{selectedRegion}</span>.{' '}
+              {roles[selected.speaker_role] ?? roles.unknown}{selected.role_source === 'curated' ? ', as labeled in the dataset' : ''}.
+              {sourceContext ? ` Source: ${sourceContext}.` : ''}
+            </p>
+            <RecordingPlayer key={selected.clip_id} clip={selected} onListen={() => setMapFocus({ region: selectedRegion })} />
+            <div className="recording-actions">
+              <button className="button primary" type="button" disabled={job !== null} onClick={() => transcribe()}>
+                {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
+              </button>
+              {result && compareModel && (
+                <button className="button secondary" type="button" disabled={job !== null}
+                  onClick={() => transcribe(compareModel.name)}>
+                  {job === `${selected.clip_id}:${compareModel.name}` ? 'Transcribing…' : 'Compare with untuned model'}
+                </button>
+              )}
+              <a className="change-recording" href="#browse-recordings" onClick={(event) => {
+                event.preventDefault();
+                browseSection.current.focus({ preventScroll: true });
+                browseSection.current.scrollIntoView({ block: 'start' });
+              }}>Change recording</a>
+            </div>
+            <p className="sr-only" aria-live="polite">
+              {job === selected.clip_id ? 'Transcribing recording.' : result && !job ? `Result: ${result.status}.` : ''}
+            </p>
+            {job && job !== selected.clip_id && <p className="recording-feedback" role="status">Another recording is being transcribed.</p>}
+            {failedId === selected.clip_id && <p className="recording-error" role="alert">Transcription failed. Try again or choose another recording.</p>}
+          </>
+        )}
+      </section>
+      {selected && !result && (
+        <div className="card result-placeholder">
+          <p className="muted">Press Transcribe and explain to read what was said. The result says whether the instruction is explained, uncertain or unsupported, and shows its evidence.</p>
         </div>
       )}
-      {clips?.length === 0 && <p role="status">There are no approved recordings in this demo manifest.</p>}
-      {selected && (
-        <>
-          <p className="recording-context">
-            <span className="place">{selectedRegion}</span>.{' '}
-            {roles[selected.speaker_role] ?? roles.unknown}{selected.role_source === 'curated' ? ', as labeled in the dataset' : ''}.
-            {sourceContext ? ` Source: ${sourceContext}.` : ''}
-          </p>
-          <RecordingPlayer key={selected.clip_id} clip={selected} onListen={() => setMapFocus({ region: selectedRegion })} />
-          <div className="recording-actions">
-            <button className="recording-action" type="button" disabled={job !== null} onClick={() => transcribe()}>
-              {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
-            </button>
-            {result && compareModel && (
-              <button className="recording-action quiet" type="button" disabled={job !== null}
-                onClick={() => transcribe(compareModel.name)}>
-                {job === `${selected.clip_id}:${compareModel.name}` ? 'Transcribing…' : 'Compare with untuned model'}
-              </button>
-            )}
-          </div>
-          <a className="change-recording" href="#browse-recordings" onClick={(event) => {
-            event.preventDefault();
-            browseSection.current.focus({ preventScroll: true });
-            browseSection.current.scrollIntoView({ block: 'start' });
-          }}>Change recording</a>
-          <p className="sr-only" aria-live="polite">
-            {job === selected.clip_id ? 'Transcribing recording.' : result && !job ? `Result: ${result.status}.` : ''}
-          </p>
-          {job && job !== selected.clip_id && <p className="recording-feedback" role="status">Another recording is being transcribed.</p>}
-          {failedId === selected.clip_id && <p className="recording-error" role="alert">Transcription failed. Try again or choose another recording.</p>}
-          {result && <RecordingResult key={result.run_id} result={result} models={models} />}
-          {result && comparison && (
-            <section className="comparison" aria-label="Same recording on the untuned model">
-              <h3>Same recording, untuned model</h3>
-              <RecordingResult key={comparison.run_id} result={comparison} models={models} compact />
-            </section>
-          )}
-        </>
+      {selected && result && (
+        <div className="card result-card"><RecordingResult key={result.run_id} result={result} models={models} /></div>
       )}
-    </section>
+      {selected && result && comparison && (
+        <Card className="comparison" title="Same recording, untuned model" titleId="comparison-title">
+          <RecordingResult key={comparison.run_id} result={comparison} models={models} compact />
+        </Card>
+      )}
+    </div>
   );
   const browser = (
-    <aside className="recordings-browser" id="browse-recordings" ref={browseSection} tabIndex={-1} aria-labelledby="browse-recordings-title">
-      <h2 id="browse-recordings-title">Browse recordings</h2>
+    <aside className="card recordings-browser" id="browse-recordings" ref={browseSection} tabIndex={-1} aria-labelledby="browse-recordings-title">
+      <div className="card-head">
+        <h2 className="card-title" id="browse-recordings-title">Browse recordings</h2>
+        {clips?.length ? <span className="card-action">{clips.length} approved</span> : null}
+      </div>
       <RecordingMap regions={regionCounts} selectedRegion={selectedRegion} focus={mapFocus} onRegion={selectRegion} />
       {Boolean(clips?.length) && (
         <ul className="recording-list">
@@ -174,9 +191,12 @@ export default function Recordings() {
     </aside>
   );
   return (
-    <main className="recordings">
-      <div className={mapFirst ? 'recordings-layout map-first' : 'recordings-layout'}>
-        {mapFirst ? <>{browser}{player}</> : <>{player}{browser}</>}
+    <main className="view recordings">
+      <div className="view-inner">
+        <PageHeader title="Recordings" subtitle="Approved clips from research corpora. Play one, then read the machine transcript and what it means." />
+        <div className={mapFirst ? 'recordings-layout map-first' : 'recordings-layout'}>
+          {mapFirst ? <>{browser}{player}</> : <>{player}{browser}</>}
+        </div>
       </div>
     </main>
   );

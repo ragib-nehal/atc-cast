@@ -1,20 +1,21 @@
-.recordings, .recordings-loading { grid-row: 2; }
-.recordings { width: min(100%, 1240px); margin-inline: auto; padding: clamp(16px, 3.5vw, 40px); }
-.recordings-loading { padding: 30px; color: var(--ink-2); }
-.recordings-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
+.recordings-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr); gap: 16px; align-items: start; }
 .recordings-layout.map-first { grid-template-columns: minmax(0, 1fr); }
-.map-first .listen-panel { width: min(100%, 42rem); }
-.listen-panel { min-width: 0; padding: clamp(18px, 3vw, 32px); background: var(--surface); border-radius: 12px; }
-.recordings h1, .recordings h2, .recordings p { margin: 0; }
-.recordings h1 { font-size: 2rem; line-height: 1.15; font-weight: 750; letter-spacing: -0.015em; }
-.recording-context { margin: 4px 0 20px; color: var(--ink-2); line-height: 1.5; }
+.recordings-main { display: grid; gap: 16px; min-width: 0; }
+.listen-panel { min-width: 0; padding: 18px 20px 20px; }
+.listen-panel:focus { outline: none; }
+.listen-panel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.recordings h2, .recordings p { margin: 0; }
+.result-card { padding: 18px 20px; }
+.result-placeholder { padding: 18px 20px; }
+.recording-context { margin: 0 0 18px; color: var(--ink-2); line-height: 1.5; }
 .recording-context .place { color: var(--signal-ink); font-weight: 700; }
 .recording-player { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; margin-bottom: 18px; }
 .listen-button, .recording-action { justify-self: start; font-weight: 700; min-height: 48px; }
-.listen-button { display: inline-flex; align-items: center; gap: 8px; padding: 0 22px 0 18px; border: 0; border-radius: 999px; color: #fff; background: var(--signal); }
+.listen-button { display: inline-flex; align-items: center; gap: 8px; padding: 0 20px 0 16px; border: 0; border-radius: var(--radius-control); color: #fff; background: var(--signal); }
 .listen-button:hover { background: var(--signal-ink); }
 .listen-button span { font-size: .9em; }
 .recording-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.recording-actions .button { min-height: 44px; }
 .recording-action { padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--surface); }
 .recording-action:not(:disabled):hover { background: var(--page); }
 .recording-action:disabled { opacity: .55; cursor: progress; }
@@ -30,13 +31,8 @@
 .recording-player .recording-error { grid-column: 1 / -1; }
 .change-recording { display: none; }
 
-.recording-result { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.recording-result { margin: 0; }
 .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.recordings .result-label { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 8px; border-radius: 999px; font-size: .875rem; font-weight: 700; }
-.result-label svg { width: 17px; height: 17px; }
-.result-label.explained { color: var(--explained); background: var(--explained-wash); }
-.result-label.uncertain { color: var(--uncertain); background: var(--uncertain-wash); }
-.result-label.unsupported { color: var(--unsupported); background: var(--unsupported-wash); }
 .result-model { color: var(--ink-2); font-size: .875rem; }
 .recordings .recording-explanation, .recordings .recording-reason { margin-block: 12px 14px; line-height: 1.4; font-size: 1.375rem; font-weight: 600; max-width: 36ch; }
 .evidence-token { display: inline; border: 0; border-bottom: 2px solid var(--signal-line); border-radius: 2px; padding: 0 .1em; margin: 0 -.1em; color: var(--signal-ink); background: none; font: inherit; font-weight: 700; }
@@ -53,16 +49,15 @@
 .recording-facts div { display: contents; }
 .recording-facts dt { color: var(--ink-2); font-weight: 650; }
 .recording-facts dd { margin: 0; overflow-wrap: anywhere; }
-.recordings a { color: var(--focus); }
+.recordings a { color: var(--ink); }
 
 /* Comparison with the untuned model: same clip, same rules, second strip below. */
-.comparison { margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--coast); border-radius: 10px; }
-.comparison h3 { margin: 0 0 6px; font-size: .9375rem; color: var(--ink-2); }
+.comparison { padding: 18px 20px; }
 .comparison .recording-explanation, .comparison .recording-reason { font-size: 1.0625rem; margin-block: 8px; }
 
 .recordings-browser { min-width: 0; position: sticky; top: 16px; }
-.recordings-browser h2 { margin-bottom: 10px; font-size: 1rem; }
-.recording-map { margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: var(--surface); }
+.recordings-browser:focus { outline: none; }
+.recording-map { margin: 0 0 12px; border-radius: var(--radius-control); overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .coverage-map { position: relative; background: var(--water); }
 .coverage-map svg { display: block; width: 100%; height: clamp(220px, 26vw, 340px); touch-action: none; cursor: grab; }
 .coverage-map svg:active { cursor: grabbing; }
@@ -99,10 +94,8 @@
 .recording-duration { grid-row: 1 / 3; grid-column: 2; white-space: nowrap; font: .875rem var(--mono); color: var(--ink-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 @media (max-width: 760px) {
-  .recordings { padding: 12px; }
-  .recordings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .recordings-layout { grid-template-columns: minmax(0, 1fr); }
   .recordings-browser { position: static; }
-  .recordings h1 { font-size: 1.625rem; }
   .recording-player { grid-template-columns: minmax(0, 1fr); }
   .recordings .recording-explanation, .recordings .recording-reason { font-size: 1.1875rem; }
   .change-recording { display: inline-block; padding-block: 6px; font-size: .9375rem; }
@@ -126,7 +119,7 @@
 .clause-line { line-height: 1.4; }
 .clause.unmatched button { border-style: dashed; background: var(--page); }
 .clause.unmatched .clause-kind { color: var(--uncertain); }
-.clause.flagged button { border-color: #c98b00; background: var(--uncertain-wash); }
+.clause.flagged button { border-color: var(--uncertain-edge); background: var(--uncertain-wash); }
 .flags { margin: 0 0 10px; padding: 10px 12px 10px 30px; border-radius: 8px; background: var(--uncertain-wash); color: var(--uncertain); font-weight: 650; }
 @media (max-width: 760px) { .clause button { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
 
