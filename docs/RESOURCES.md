@@ -170,6 +170,22 @@ change, so check them again before relying on any entry.
 | [Natural Earth v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson) 1:110m land, 1:50m admin-0 countries | World basemap. Built by `scripts/build_basemap.py` into `demo_assets/world.json` | Public domain | **In use.** Credited in the app footer |
 | [Atkinson Hyperlegible Next and Mono](https://github.com/googlefonts/atkinson-hyperlegible-next) | Interface text. The mono face sets callsigns, values, and raw machine text, and distinguishes 0/O and 1/l/I | SIL OFL 1.1, licences in `demo_assets/fonts/` | **In use.** Latin subset, WOFF2, served same-origin |
 
+### Live context, airport catalog, and basemap (added December 7, 2026)
+
+These serve the **U.S. towers** view. Each one has a row in
+`data/manifests/source_registry.csv`. None of them receives project audio or
+transcripts. The context service is `python -m atc_api` (brief:
+[LIVE_DATA_INTEGRATION.md](LIVE_DATA_INTEGRATION.md)). It runs on the local
+machine only, because the terms below are not yet cleared for sharing.
+
+| Source | Use | What was verified | Open before use |
+| --- | --- | --- | --- |
+| [OurAirports data](https://ourairports.com/data/) ([pinned repository](https://github.com/davidmegginson/ourairports-data/tree/a9426f7711df70678dfb745ceaa3d8891bf98328)) | Airport catalog for the context service's airport links (`--airports`). Not drawn in the app, which shows only towered airports | Unlicense (public domain) at the pinned commit. `airports.csv` SHA-256 `b6ae8329691c9fc7b89d840e386fe65a9986e125c808cf885ae73e1ecb18aea8` (rechecked 2026-12-07). Built with `python -m atc_release.airports` into the ignored `data/local/app/` | Rebuild only from the pinned revision |
+| [OpenFreeMap](https://openfreemap.org/) ([terms](https://openfreemap.org/tos/)) Positron style | Towers map basemap (MapLibre). The Live map keeps OpenStreetMap tiles | Free public instance, no key. Attribution is required, and MapLibre adds it. Automated bulk collection is prohibited | Keep the attribution, and do not bundle tiles |
+| [FAA NAS Status](https://nasstatus.faa.gov/api/airport-status-information) | Airport status notices, nationwide | XML without a key. Closure, ground delay program and general delay elements are verified; ground stop elements are not yet seen in a capture | Terms (FAA web policies returned 403). Polled at most every 2 min, local only |
+| [Aviation Weather Center Data API](https://aviationweather.gov/data/api/) | METAR and TAF for KJFK, KLGA and KEWR | 100 requests a minute, custom User-Agent requested, no cross-origin access | Review the NWS disclaimer. Server-side only, at most every 5 min |
+| [adsb.lol API](https://www.adsb.lol/docs/open-data/api/) | Aircraft within 25 NM of NYC (served by the service, not shown in the UI yet) | ODbL 1.0, 500 requests a day per IP without a key, 429 with `Retry-After` | ODbL attribution and share-alike before any public use. At most every 5 min |
+
 ### Aircraft positions
 
 | Resource | What it offers | Terms found | Decision |

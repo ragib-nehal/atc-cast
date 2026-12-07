@@ -9,7 +9,8 @@ npm run dev
 ```
 
 `npm run build` creates the static bundle. `npm test` checks the bundled
-tower coverage, search, and transcript evidence.
+tower coverage and search, transcript evidence, and the context contract and
+fallback.
 
 ## Recordings
 
@@ -56,23 +57,69 @@ The Live tab needs the Python demo running with `ATC_OPENSKY=1` (see the
 
 ## U.S. towers
 
-The app bundles the FAA tower data and loads
-[OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/)
-in the browser, so the basemap requires internet access.
+The map is [MapLibre](https://maplibre.org/) with
+[OpenFreeMap](https://openfreemap.org/)'s Positron style, tinted to the
+palette when it loads. It needs internet access, and MapLibre adds the
+attribution. Do not bundle or bulk-download tiles. If the style can't load, the
+map says so and search and details keep working. The Live tab keeps its
+Leaflet map with OpenStreetMap tiles.
+
+The map shows the 583 civil airports with an FAA control tower, one focusable
+tower marker each, labelled by airport name. Airports without a tower are out
+of scope: they have no controllers, so there is no ATC audio to explain.
+
+### Notices and weather (local only)
+
+Tower details show FAA notices (NAS Status, nationwide) and
+METAR/TAF for KJFK, KLGA, and KEWR. Every layer says where it came from, when
+it was fetched, and whether it is live, stale, or unavailable. With no live
+service the panel shows the saved `data/context.json` and labels each section as saved.
+
+To see live data, run the context service, then start Vite with live mode:
+
+```sh
+# terminal A, from the repository root: the context service (127.0.0.1:8766)
+PYTHONPATH=src python3 -m atc_api --airports data/samples/app/airports.geojson
+
+# terminal B: this app, in live mode
+cd src/frontend/flightradar_test
+VITE_ATC_CONTEXT_API=http://127.0.0.1:8766 npm run dev
+```
+
+The service needs an airport catalog for `--airports`; the sample one is
+enough, because the page matches notices by FAA code and weather by ICAO
+station.
+
+- `VITE_ATC_CONTEXT_API` turns live mode on and is the proxy target for
+  `/api/context`. The service answers only its own loopback Host, so the proxy
+  rewrites it. The page polls every 60 s. A failed poll falls back to the
+  saved snapshot and gives the reason, and the next good poll recovers.
+- `data/context.json` comes from `ATC_APP_DATA_DIR` when set, otherwise from
+  the synthetic fixture in `data/samples/app/`, which the page labels
+  illustrative.
+- The upstream terms (FAA, NWS, adsb.lol) are not cleared for sharing. Keep
+  live use on your own machine. See
+  [LIVE_DATA_INTEGRATION.md](../../../docs/LIVE_DATA_INTEGRATION.md).
 
 ## Components
 
-`App.jsx` owns tower selection. `TowerDirectory` keeps the search state while
-`TowerDetails` is open. `TowerMap` owns the Leaflet viewport and controls.
-`TowerLayer` renders the sprites and reports activation to `App.jsx`.
-Add other overlays, such as planes, as sibling layers through `TowerMap`'s
-render child, which receives the Leaflet map.
+`App.jsx` owns the selected tower and the context poll
+(`context/useContextFeed.js`). `TowerDirectory` keeps the search state
+while details are open. `TowerMap` owns the MapLibre viewport, the tower
+markers; `map/mapStyle.js` holds the basemap tint and region bounds.
+`TowerDetails` renders `context/AirportContext.jsx`. `context/client.js` validates the context
+contract (`data/schemas/aviation_context.schema.json`) layer by layer. The
+Leaflet `TowerLayer` and `BaseMap` remain for the Live map.
 
 ## Data and coverage
 
 The map uses the [FAA NASR cycle effective November 26, 2026](https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/2026-11-26/).
-It contains all 723 U.S. records classified as `ATCT` or a combined
-`ATCT-*` facility in that cycle. The U.S. records cover the 50 states,
+It contains the 583 U.S. records classified as `ATCT` or a combined `ATCT-*`
+facility in that cycle, minus military-only fields. The cycle lists 723 towers;
+the importer drops the 140 whose airport is owned by the Air Force, Navy, Army
+or Coast Guard (`OWNERSHIP_TYPE_CODE` `MA`, `MN`, `MR`, `CG`) and closed to the
+public (`FACILITY_USE_CODE` not `PU`). Joint-use fields open to the public,
+such as Charleston (CHS), stay. The U.S. records cover the 50 states,
 D.C., Puerto Rico, the U.S. Virgin Islands, Guam, and the Northern Mariana
 Islands. Tower sprites sit at the corresponding airport reference points.
 The snapshot is intended for educational exploration.

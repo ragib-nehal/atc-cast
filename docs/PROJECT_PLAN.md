@@ -97,6 +97,36 @@ Guardrails:
 - **Scope.** The self-serve path covers the local app. Phones and a hosted website
   need OpenAI's interest form and review.
 
+### December 7 decision: live notices and weather in ATCCast, local only
+
+The live context service from the `app-demo` branch now backs ATCCast's
+**U.S. towers** view. The brief is [LIVE_DATA_INTEGRATION.md](LIVE_DATA_INTEGRATION.md),
+and its Option A was chosen: run the tested Python service and read its one endpoint.
+
+- **What it shows.** Tower details show FAA NAS Status notices
+  (nationwide) and METAR/TAF weather (KJFK, KLGA, KEWR). Each layer shows
+  where it came from, when it was fetched, and whether it is live, stale, or
+  unavailable. An empty list is never presented as normal operations.
+- **Local only.** `python -m atc_api` binds to 127.0.0.1 and answers only its
+  loopback Host. The browser never calls the upstream APIs. Live mode is opt-in
+  (`VITE_ATC_CONTEXT_API`). Without it, or when the service fails, the page
+  shows the saved `data/context.json` and gives the reason. The source terms
+  (FAA, NWS, adsb.lol ODbL) are not cleared for sharing, so nothing here is
+  deployed or shared.
+- **Aircraft.** The service also serves adsb.lol aircraft near NYC. The UI
+  does not show them, and the Live tab keeps OpenSky.
+- **Airports.** The map and search show only civil airports with an FAA
+  control tower (583 in the 2026-11-26 NASR cycle). Airports without a tower
+  are out of scope: no controllers means no ATC audio to explain, and LiveATC
+  is organized by tower feeds too. The cycle lists 723 towers; the ~520 often
+  quoted counts only FAA-run and contract towers. `tools/import_towers.py`
+  drops the 140 military-owned fields closed to the public and keeps
+  joint-use fields such as Charleston (CHS). The OurAirports catalog is used
+  only by the context service, not drawn. The header Live/Saved pill was
+  removed; each section in the details says whether it is live or saved.
+- **Map.** The Towers map moved from Leaflet/OpenStreetMap to MapLibre with
+  OpenFreeMap's Positron style. The Live map stays on Leaflet.
+
 ### November 27 proposal: live-mode prototype (pending team review)
 
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,

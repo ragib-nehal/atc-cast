@@ -22,6 +22,20 @@ Terminal 2, ATCCast:
 cd src/frontend/flightradar_test && npm run dev
 ```
 
+Optional, for live FAA notices and NYC weather in **U.S. towers** (local only).
+See the
+[frontend README](../src/frontend/flightradar_test/README.md#notices-and-weather-local-only).
+Use terminal 3 for the context service and start terminal 2 with live mode:
+
+```sh
+PYTHONPATH=src python3 -m atc_api --airports data/samples/app/airports.geojson
+# terminal 2 instead of the plain npm run dev:
+cd src/frontend/flightradar_test && \
+  VITE_ATC_CONTEXT_API=http://127.0.0.1:8766 npm run dev
+```
+
+Tower details label notices and weather as live, or as saved when the service is off.
+
 Open http://127.0.0.1:5173/. Close every other copy of the app. Each open Live
 tab polls OpenSky, and anonymous access allows 400 requests a day, about three
 hours of one open Live tab.
@@ -30,7 +44,7 @@ hours of one open Live tab.
 
 | Needs internet | Works offline |
 | --- | --- |
-| Live aircraft (OpenSky), map tiles (OpenStreetMap) | Recordings, transcription, explanations, model comparison, stand-in feed audio |
+| Live aircraft (OpenSky), map tiles (OpenStreetMap on Live, OpenFreeMap on U.S. towers), live FAA notices and weather | Recordings, transcription, explanations, model comparison, stand-in feed audio |
 
 If the venue network fails, stay on **Recordings**. Everything there runs on the Mac.
 
@@ -80,6 +94,7 @@ If the venue network fails, stay on **Recordings**. Everything there runs on the
 | Transcription error | Run `./scripts/dev doctor`. A model checksum or the Python environment is the usual cause. |
 | No aircraft, "request limit was reached" | OpenSky quota. Talk through Recordings, or add OpenSky client credentials to `.env` and restart. |
 | Grey map with no tiles | No internet. Use Recordings. |
+| Towers panel says "Live data isn’t reachable" | Terminal 3 (`atc_api`) is not running. The saved snapshot still shows; start it and the page recovers within a minute. |
 | No sound | Check the Mac's output device. Audio plays only in this browser, from this Mac. |
 | Live NYC says "Quiet" for minutes | Check the Pi tab is still playing (it can pause or ask for a human check). Otherwise talk through Recordings. |
 | Live audio silent but text appears | Press Stop listening, then Listen live (the browser needs a click to start audio). |
