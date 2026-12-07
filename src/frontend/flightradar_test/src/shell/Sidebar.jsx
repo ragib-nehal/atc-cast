@@ -19,7 +19,7 @@ function NavLinks({ view, onNavigate }) {
 }
 
 /**
- * Navigation for the app views. A fixed deep-teal sidebar on wide screens; on narrow ones a top
+ * Navigation for the app views. A fixed navy sidebar on wide screens; on narrow ones a top
  * bar whose menu button opens the same links in a sheet (Escape or a link closes it).
  */
 export function Sidebar({ view }) {

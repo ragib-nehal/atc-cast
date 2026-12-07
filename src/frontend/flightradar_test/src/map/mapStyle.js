@@ -6,7 +6,7 @@ export const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
 // Mirrors the CSS tokens in styles.css (--land, --water, --shore, --map-ink), because MapLibre
 // paints on a canvas and cannot read CSS custom properties. tests/palette.test.js keeps them in step.
-export const MAP_COLORS = { land: '#e4efe8', water: '#cfe3f1', shore: '#9fb8b0', ink: '#56636e' };
+export const MAP_COLORS = { land: '#f3f5f6', water: '#d6e8f7', shore: '#a9b6bf', ink: '#5a5b58' };
 const TINTS = [
   ['background', 'background-color', MAP_COLORS.land],
   ['water', 'fill-color', MAP_COLORS.water],

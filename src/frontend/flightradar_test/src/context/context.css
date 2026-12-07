@@ -1,35 +1,66 @@
-/* FAA notices and weather inside the tower and airport details panels. */
-.airport-context { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
-.airport-context h3 { margin: 0; font-size: 1rem; }
-.context-layer { display: grid; gap: 8px; }
-.context-layer-title { margin: 0; font-size: .875rem; font-weight: 700; color: var(--ink-2); }
-.context-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+/* FAA notices, weather and aircraft inside the tower details panel. One heading with one
+   origin chip; each layer a block with an icon, its own exception chips, its content and its
+   source; hairlines between the blocks. */
+.airport-context { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 0; }
+.context-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
+.airport-context h3 { margin: 0; font-size: 1rem; text-wrap: balance; }
+.context-origin {
+  padding: 2px 10px; border-radius: var(--radius-control); background: var(--unsupported-wash); color: var(--ink);
+  font-size: .75rem; font-weight: 700; white-space: nowrap;
+}
+.context-origin.is-live { background: var(--signal-wash); color: var(--signal-ink); }
+
+.context-layer { display: grid; gap: 10px; padding-block: 16px; }
+.context-layer + .context-layer, .context-layer + .context-definitions { border-top: 1px solid var(--line); }
+.context-layer + .context-definitions { padding-top: 16px; }
+.context-layer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.context-layer-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9375rem; font-weight: 700; color: var(--ink); }
+.context-layer-title .icon { flex: none; color: var(--signal-line); }
+
+.context-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .context-card h4 { margin: 0; font-size: .9375rem; }
 .context-card p { margin: 0; font-size: .875rem; line-height: 1.45; }
-.context-card a, .context-source a, .context-definitions a { color: var(--signal-ink); font-size: .8125rem; }
+.context-card a, .context-source a, .context-definitions a { color: var(--signal-ink); font-size: .8125rem; text-underline-offset: 2px; }
 .context-scope { color: var(--ink-2); }
 .context-report { font: .8125rem/1.5 var(--mono); overflow-wrap: anywhere; }
 .context-time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.context-caveat { color: var(--ink-2); font-size: .8125rem; }
-.context-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.context-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 9px 12px; font-size: .875rem; line-height: 1.4; }
+.context-caveat { margin: 0; color: var(--ink-2); font-size: .8125rem; line-height: 1.45; }
+
+/* Aircraft: callsign and distance on one line, altitude and speed under them. */
+.context-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.context-list li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 12px;
+  font-size: .875rem; line-height: 1.4;
+}
 .context-list li + li { border-top: 1px solid var(--line); }
-.context-aircraft-name { font-weight: 700; font-variant-numeric: tabular-nums; }
-.context-more { padding: 0; border: 0; background: none; color: var(--signal-ink); font: inherit; text-decoration: underline; cursor: pointer; }
-.context-more:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
-.context-aircraft-facts { color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.context-empty, .context-missing p, p.context-missing { margin: 0; font-size: .875rem; line-height: 1.45; color: var(--ink-2); }
+.context-aircraft-name { font: 700 .9375rem/1.4 var(--mono); overflow-wrap: anywhere; }
+.context-aircraft-distance { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.context-aircraft-facts { grid-column: 1 / -1; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.context-more { padding: 0; border: 0; background: none; color: var(--signal-ink); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.context-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+.context-empty, .context-missing p, p.context-missing { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--ink-2); }
 .context-missing { display: grid; gap: 8px; }
 .context-retry { justify-self: start; min-height: 36px; padding: 0 14px; border: 1px solid var(--coast); border-radius: var(--radius-control); background: var(--surface); }
 .context-retry:hover { background: var(--mint); }
-.context-source { display: grid; gap: 3px; }
-.context-source p { margin: 0; font-size: .75rem; line-height: 1.45; color: var(--ink-2); }
-.context-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.context-tag { padding: 1px 7px; border-radius: 999px; background: var(--unsupported-wash); color: var(--ink); font-size: .6875rem; font-weight: 700; }
+
+/* Provenance: source and fetch time in view, the rest one press away. */
+.context-source { display: grid; gap: 2px; }
+.context-source p { margin: 0; font-size: .75rem; line-height: 1.45; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.context-when { white-space: nowrap; }
+.context-about summary {
+  width: fit-content; font-size: .75rem; font-weight: 600; color: var(--ink-2); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--coast); text-underline-offset: 2px;
+}
+.context-about summary:hover { text-decoration-color: currentColor; }
+.context-about[open] summary { margin-bottom: 2px; }
+.context-about p + p { margin-top: 2px; }
+
+.context-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.context-tag { padding: 1px 8px; border-radius: 999px; font-size: .6875rem; font-weight: 700; }
 .context-tag.is-stale { background: var(--uncertain-wash); color: var(--uncertain); }
 .context-tag.is-sample { background: var(--signal-wash); color: var(--signal-ink); }
+
 .context-definitions dl { margin: 6px 0 0; display: grid; gap: 8px; }
 .context-definitions dt { font-weight: 700; font-size: .875rem; }
 .context-definitions dd { margin: 2px 0 0; font-size: .8125rem; line-height: 1.45; color: var(--ink-2); }
-
-/* Header pill: is the context live or the saved snapshot? */

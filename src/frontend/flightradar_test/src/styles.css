@@ -1,5 +1,5 @@
-/* ATCCast. Roles follow DESIGN.md: cream page, deep-teal ink and navigation, mint bands, electric
-   violet for selection, live and evidence, instrument cyan only for keyboard focus. Atkinson
+/* ATCCast. Roles follow DESIGN.md: platinum page, navy ink and navigation, sky bands, steel
+   blue for selection, live and evidence, instrument cyan only for keyboard focus. Atkinson
    Hyperlegible reads; Figtree (600) sets the landing headings, page titles and the wordmark. */
 
 @font-face {
@@ -23,32 +23,35 @@
 }
 
 :root {
-  /* Palette (DESIGN.md): cream page, deep-teal ink and navigation, mint bands, electric violet
-     for live and selection, instrument cyan for focus, glass-cockpit green and taxiway-sign amber for results. */
-  --page: #fffdf2;
+  /* Palette (DESIGN.md "Blue palette"): the Coolors set e7ecef platinum, 274c77 navy, 6096ba steel,
+     a3cef1 sky and 8b8c89 gray. Text uses deepened steel and gray where the originals miss AA;
+     instrument cyan stays for focus, glass-cockpit green and taxiway-sign amber for results. */
+  --page: #e7ecef;
   --surface: #ffffff;
-  --ink: #003f44;
-  --ink-2: #3f5f61;
-  --line: #e7e6d3;
-  --nav: #004449;
-  --nav-ink: #cfe5de;
-  --nav-hover: #0c5a60;
-  --primary: #004449;
-  --primary-hover: #0c5a60;
-  --mint: #d8f8c8;
-  --mint-strong: #b9f0a3;
-  /* Basemap: sky-blue water and muted mint-teal land, so the maps carry colour; violet stays for
-     playback, selection and evidence. --shore draws map borders only; --coast stays the UI hairline. */
-  --water: #cfe3f1;
-  --land: #e4efe8;
-  --shore: #9fb8b0;
-  --land-dot: #3dbd9c;
-  --map-ink: #56636e;
-  --coast: #b8c3b2;
-  --signal: #5440e8;
-  --signal-ink: #3a27c2;
-  --signal-wash: #ecebfd;
-  --signal-line: #c8c0f6;
+  --ink: #274c77;
+  --ink-2: #4a4b48;
+  --line: #d3dbe0;
+  --nav: #274c77;
+  --nav-ink: #e7ecef;
+  --nav-hover: #335f90;
+  --primary: #274c77;
+  --primary-hover: #1d3a5c;
+  /* "Mint" names the band and hover role; it is now the palette's sky. */
+  --mint: #a3cef1;
+  --mint-strong: #8dc2ec;
+  /* Basemap: pale sky water and near-white land; steel stays for playback, selection and
+     evidence. --shore draws map borders only; --coast stays the UI hairline. */
+  --water: #d6e8f7;
+  --land: #f3f5f6;
+  --shore: #a9b6bf;
+  --land-dot: #6096ba;
+  --map-ink: #5a5b58;
+  --coast: #c3ccd2;
+  /* Steel accent: #6096ba for marks and edges, deepened to #3d6e9e where it carries white text. */
+  --signal: #3d6e9e;
+  --signal-ink: #2f5f93;
+  --signal-wash: #e3eef8;
+  --signal-line: #6096ba;
   --focus: #00788f;
   --explained: #1c6644;
   --explained-wash: #e2f1e8;
@@ -56,12 +59,12 @@
   --uncertain-edge: #b07d00;
   --uncertain-wash: #fbefcf;
   --unsupported: #44515c;
-  --unsupported-wash: #e8ecef;
+  --unsupported-wash: #dde3e7;
   --error: #a3271b;
   /* Flight progress strip: the controller's paper record of one flight. */
-  --strip: #fdf8ea;
-  --strip-line: #e3d8b8;
-  /* Pills for controls, soft cards edged by a hairline (white on cream needs one). */
+  --strip: #f6f9fb;
+  --strip-line: #c9d3da;
+  /* Pills for controls, soft cards edged by a hairline (white on platinum needs one). */
   --radius-card: 20px;
   --radius-control: 999px;
   --shadow-card: 0 0 0 1px var(--line);
@@ -142,10 +145,12 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .details-close:hover { background: var(--mint); }
 .tower-details h2 { margin: 14px 0 6px; font-size: 1.625rem; line-height: 1.15; letter-spacing: -0.01em; }
 .details-location { margin: 0; color: var(--ink-2); }
-.details-facts { margin: 20px 0 0; }
-.details-facts div { display: grid; gap: 4px; padding-block: 12px; border-top: 1px solid var(--line); }
-.details-facts dt { color: var(--ink-2); font-size: .875rem; }
-.details-facts dd { margin: 0; font: 1rem var(--mono); font-variant-numeric: tabular-nums; }
+/* Identifiers side by side, the reference point across the full width. */
+.details-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; margin: 16px 0 0; }
+.details-facts div { display: grid; gap: 2px; padding-block: 10px; border-top: 1px solid var(--line); }
+.details-facts .details-wide { grid-column: 1 / -1; }
+.details-facts dt { color: var(--ink-2); font-size: .8125rem; }
+.details-facts dd { margin: 0; font: .9375rem var(--mono); font-variant-numeric: tabular-nums; }
 
 /* Maps (Towers and Live) */
 .map-panel { grid-area: map; position: relative; min-height: 0; isolation: isolate; border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); }
@@ -223,11 +228,11 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
 }
 
 /* The lit sphere under the land dots: light from the top left, soft blue at the limb, and a faint
-   mint and violet glow around it. Sized and placed by DotGlobe on every frame. */
+   sky and steel glow around it. Sized and placed by DotGlobe on every frame. */
 .dot-globe-sphere {
   position: absolute; top: 0; left: 0; width: 0; height: 0; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 34% 28%, #fbfdff 0, #eaf4fa 38%, #d6e8f4 72%, #c3dcef 100%);
-  box-shadow: 0 0 60px 14px rgb(61 189 156 / .16), 0 0 120px 36px rgb(84 64 232 / .06);
+  background: radial-gradient(circle at 34% 28%, #fbfdff 0, #edf5fc 38%, #d6e8f7 72%, #bcd9f2 100%);
+  box-shadow: 0 0 60px 14px rgb(163 206 241 / .35), 0 0 120px 36px rgb(96 150 186 / .10);
 }
 
 .dot-globe-surface .maplibregl-canvas:focus-visible {

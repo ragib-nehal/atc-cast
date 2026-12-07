@@ -29,7 +29,7 @@ function addRouteLayers(map) {
   map.addSource('route-planned', { type: 'geojson', data: EMPTY });
   map.addLayer({
     id: 'route-planned', type: 'line', source: 'route-planned',
-    paint: { 'line-color': '#3f5f61', 'line-width': 2, 'line-dasharray': [3, 2.5] },
+    paint: { 'line-color': '#4a4b48', 'line-width': 2, 'line-dasharray': [3, 2.5] },
   });
   map.addLayer({
     id: 'route-flown', type: 'line', source: 'route-flown',

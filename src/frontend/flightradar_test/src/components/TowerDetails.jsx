@@ -31,7 +31,7 @@ export function TowerDetails({ tower, context, onRetryContext, onClose, closeBut
       <dl className="details-facts">
         <div><dt>FAA identifier</dt><dd>{tower.id}</dd></div>
         {tower.icao && <div><dt>ICAO identifier</dt><dd>{tower.icao}</dd></div>}
-        <div>
+        <div className="details-wide">
           <dt>Airport reference point</dt>
           <dd>{formatCoordinate(latitude, 'N', 'S')}, {formatCoordinate(longitude, 'E', 'W')}</dd>
         </div>

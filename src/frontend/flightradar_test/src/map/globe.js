@@ -3,9 +3,9 @@
 // Mirrors the CSS tokens, because MapLibre paints on a canvas. The sphere itself is a CSS
 // gradient behind the canvas (.dot-globe-sphere), so the globe's own background is clear.
 export const GLOBE_COLORS = {
-  land: '#e4efe8',
-  dot: '#3dbd9c',
-  signal: '#5440e8',
+  land: '#f3f5f6',
+  dot: '#6096ba',
+  signal: '#3d6e9e',
   halo: '#ffffff',
 };
 const CLEAR = 'rgba(255, 255, 255, 0)';

@@ -27,8 +27,8 @@ const TEXT = [
   // Violet accent: links and on-air text on white, the accent on mint.
   ['signal-ink', 'surface'], ['signal-ink', 'page'],
 ];
-const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip'],
-  // Map marks: navy aircraft and towers, magenta selection and on-air points, on water and land.
+const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip'], ['signal-line', 'surface'],
+  // Map marks: navy aircraft and towers, steel selection and on-air points, on water and land.
   ['ink', 'water'], ['ink', 'land'], ['signal', 'water'], ['signal', 'land'], ['signal', 'mint']];
 // Map place names are text on the basemap.
 TEXT.push(['map-ink', 'water'], ['map-ink', 'land']);

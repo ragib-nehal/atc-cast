@@ -1,5 +1,5 @@
 /* Landing page (DESIGN.md "Landing page"): a full-bleed photo hero, Figtree display type,
-   cream page with mint bands and one deep-teal panel. The hero is the one bold thing. */
+   platinum page with sky bands and one navy panel. The hero is the one bold thing. */
 .home {
   --gutter: clamp(20px, 5vw, 80px);
   --measure: 1240px;
@@ -57,8 +57,8 @@
   /* Lighten the top for the nav and fade the bottom into the page. */
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    linear-gradient(to bottom, rgb(255 253 242 / .5), rgb(255 253 242 / 0) 22%),
-    linear-gradient(to top, var(--page) 0, rgb(255 253 242 / .55) 38%, rgb(255 253 242 / 0) 62%);
+    linear-gradient(to bottom, rgb(231 236 239 / .5), rgb(231 236 239 / 0) 22%),
+    linear-gradient(to top, var(--page) 0, rgb(231 236 239 / .55) 38%, rgb(231 236 239 / 0) 62%);
 }
 .home-hero-copy { max-width: 62rem; }
 .home-lede { margin: 28px 0 0; max-width: 44ch; color: var(--ink); font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.55; }
@@ -81,7 +81,7 @@
   padding: clamp(40px, 7vh, 72px) var(--band-inline); background: var(--mint);
 }
 .home-stat { padding: 8px 28px 8px 0; }
-.home-stat + .home-stat { padding-left: 28px; border-left: 1px solid rgb(0 63 68 / .18); }
+.home-stat + .home-stat { padding-left: 28px; border-left: 1px solid rgb(39 76 119 / .2); }
 .home-stat-value { margin: 0; font: 600 clamp(3.25rem, 5.4vw, 4.75rem)/1 var(--display); letter-spacing: -0.035em; font-variant-numeric: lining-nums; }
 .home-stat-label { margin: 10px 0 0; max-width: 24ch; color: var(--ink-2); line-height: 1.45; }
 
@@ -117,7 +117,7 @@
 .home-states li:last-child { border-bottom: 1px solid var(--line); }
 .home-states .result-label { justify-self: start; }
 
-/* Globe panel: the 583 towers, on the deep teal of the sidebar, inset with rounded corners. */
+/* Globe panel: the 583 towers, on the navy of the sidebar, inset with rounded corners. */
 .home-globe-band {
   display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(24px, 4vw, 64px);
   max-width: calc(var(--measure) + 2 * var(--gutter)); margin: clamp(24px, 6vh, 64px) auto;
@@ -175,7 +175,7 @@
   .home-nav .home-cta.small { margin-left: auto; }
   .home-hero { min-height: max(640px, 96dvh); padding-top: 96px; }
   .home-hero-photo img { object-position: 58% 30%; }
-  .home-stat + .home-stat { padding-left: 0; border-left: 0; border-top: 1px solid rgb(0 63 68 / .18); padding-top: 20px; margin-top: 12px; }
+  .home-stat + .home-stat { padding-left: 0; border-left: 0; border-top: 1px solid rgb(39 76 119 / .2); padding-top: 20px; margin-top: 12px; }
   .home-band, .home-globe-band { grid-template-columns: minmax(0, 1fr); }
   .home-band.reverse .home-band-copy { order: 0; }
   .home-globe { max-width: 520px; }

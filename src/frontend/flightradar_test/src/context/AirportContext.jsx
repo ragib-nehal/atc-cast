@@ -4,7 +4,8 @@ import {
   advisoriesFor, aircraftFor, emptyAdvisoryText, emptyWeatherText, formatUtc, weatherFor,
 } from './client.js';
 import { EVENT_DEFINITIONS, eventLabel } from './definitions.js';
-import { LayerSource } from './LayerSource.jsx';
+import { Icon } from '../shell/Icon.jsx';
+import { LayerSource, LayerTags } from './LayerSource.jsx';
 
 const WEATHER_LABELS = {
   METAR: 'Observation (METAR)',
@@ -55,11 +56,11 @@ function AircraftRow({ aircraft }) {
   const facts = [
     aircraft.altitude_ft === null ? 'Altitude not reported' : `${aircraft.altitude_ft.toLocaleString('en-US')} ft`,
     aircraft.ground_speed_kt === null ? null : `${Math.round(aircraft.ground_speed_kt)} knots`,
-    `${aircraft.distance_nm.toFixed(1)} NM from this airport`,
   ].filter(Boolean);
   return (
     <li>
       <span className="context-aircraft-name">{aircraftName(aircraft)}</span>
+      <span className="context-aircraft-distance">{aircraft.distance_nm.toFixed(1)} NM</span>
       <span className="context-aircraft-facts">{facts.join(', ')}</span>
     </li>
   );
@@ -74,7 +75,8 @@ function AircraftSection({ layer, origin, aircraft }) {
   const hidden = aircraft.length - shown.length;
   return (
     <LayerSection
-      title="Aircraft nearby" layer={layer} origin={origin} noun="aircraft positions" items={shown} list
+      title="Aircraft nearby" icon="plane" layer={layer} origin={origin} noun="aircraft positions" items={shown} list
+      caption="Nearest first, with each aircraft’s distance from this airport."
       emptyText={origin === 'live' ? 'The current list has no aircraft in this area.' : 'The saved list has no aircraft in this area.'}
       render={(item) => <AircraftRow key={item.aircraft_id} aircraft={item} />}
       note={(
@@ -95,7 +97,7 @@ function AircraftSection({ layer, origin, aircraft }) {
   );
 }
 
-function LayerSection({ title, layer, origin, noun, items, emptyText, render, list = false, note = null }) {
+function LayerSection({ title, icon, layer, origin, noun, items, emptyText, render, list = false, caption = null, note = null }) {
   const kind = origin === 'live' ? 'Live' : 'Saved';
   let body;
   if (layer.state === 'invalid') {
@@ -114,6 +116,7 @@ function LayerSection({ title, layer, origin, noun, items, emptyText, render, li
     body = (
       <>
         {!items.length && <p className="context-empty">{emptyText}</p>}
+        {items.length > 0 && list && caption && <p className="context-caveat">{caption}</p>}
         {items.length > 0 && (list ? <ul className="context-list">{items.map(render)}</ul> : items.map(render))}
         {note}
         <LayerSource layer={layer} origin={origin} />
@@ -122,7 +125,10 @@ function LayerSection({ title, layer, origin, noun, items, emptyText, render, li
   }
   return (
     <section className="context-layer" aria-label={title}>
-      <h4 className="context-layer-title">{title}</h4>
+      <div className="context-layer-head">
+        <h4 className="context-layer-title"><Icon name={icon} size={18} />{title}</h4>
+        {layer.state !== 'invalid' && <LayerTags layer={layer} origin={origin} />}
+      </div>
       {body}
     </section>
   );
@@ -173,12 +179,12 @@ export function AirportContext({ place, context, onRetry }) {
           <p className="context-missing">Live data isn’t reachable ({context.data.liveError}). Showing the saved snapshot.</p>
         )}
         <LayerSection
-          title="FAA notices" layer={advisories} origin={origin} noun="FAA notices" items={notices}
+          title="FAA notices" icon="notice" layer={advisories} origin={origin} noun="FAA notices" items={notices}
           emptyText={emptyAdvisoryText(origin)}
           render={(item) => <AdvisoryCard key={item.event_id} advisory={item} />}
         />
         <LayerSection
-          title="Weather reports" layer={weather} origin={origin} noun="weather reports" items={reports}
+          title="Weather reports" icon="cloud" layer={weather} origin={origin} noun="weather reports" items={reports}
           emptyText={emptyWeatherText(origin, weather.coverage ?? '')}
           render={(item) => <WeatherCard key={item.report_id} report={item} />}
         />
@@ -187,12 +193,16 @@ export function AirportContext({ place, context, onRetry }) {
       </>
     );
   }
-  const live = context.state === 'ready' && context.data.origin === 'live';
+  const ready = context.state === 'ready';
+  const live = ready && context.data.origin === 'live';
   // Aircraft only where the source was asked about (around New York).
-  const topic = aircraftFor(null, place) === null ? 'notices and weather' : 'notices, weather and aircraft';
+  const topic = aircraftFor(null, place) === null ? 'Notices and weather' : 'Notices, weather and aircraft';
   return (
     <section className="airport-context" aria-labelledby="airport-context-title">
-      <h3 id="airport-context-title">{live ? topic[0].toUpperCase() + topic.slice(1) : `Saved ${topic}`}</h3>
+      <div className="context-head">
+        <h3 id="airport-context-title">{topic}</h3>
+        {ready && <span className={`context-origin${live ? ' is-live' : ''}`}>{live ? 'Live' : 'Saved snapshot'}</span>}
+      </div>
       {body}
     </section>
   );

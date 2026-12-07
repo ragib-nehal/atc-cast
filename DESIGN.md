@@ -163,36 +163,44 @@ every role magenta had: live, playback, selection, evidence, the controller's
 turns, and the towers on the globe. The globe took its look from Shopify's Live
 View: a lit pale sphere with a soft glow and a mint-teal honeycomb of land.
 
-### Palette: cream, teal and mint, with aviation signals
+**Blue palette (still later on December 7).** The team tried the Coolors palette
+`e7ecef` platinum, `274c77` navy, `6096ba` steel, `a3cef1` sky and `8b8c89` gray, and it
+replaced cream, teal, mint and violet. Steel took over violet's roles. `#6096ba` under
+white text is 3.2:1, below AA, so wherever the accent carries text or a filled button it
+is deepened to `#3d6e9e`. `#6096ba` itself marks edges, the globe's hexagons and the panel
+icons. The gray is likewise deepened to `#4a4b48` for secondary text. The token names
+`--mint` and `--mint-strong` keep their role (bands, the active nav item, hovers) but now
+hold sky.
 
-The base is cream, deep teal and mint; the signals are drawn from sectional
-charts and glass-cockpit displays. `tests/palette.test.js`
-checks every text pair for WCAG AA and every indicator for 3:1.
+### Palette: platinum, navy, steel and sky, with aviation signals
+
+`tests/palette.test.js` checks every text pair for WCAG AA and every indicator for 3:1.
 
 | Token | Hex | Role |
 | --- | --- | --- |
-| `--page` / `--surface` / `--line` | `#fffdf2` / `#ffffff` / `#e7e6d3` | Cream canvas, white cards, hairlines |
-| `--ink` / `--ink-2` | `#003f44` / `#3f5f61` | Deep-teal text hierarchy |
-| `--nav` / `--nav-ink` / `--nav-hover` | `#004449` / `#cfe5de` / `#0c5a60` | Sidebar, phone bar, and the globe panel on Home |
-| `--primary` | `#004449` | Filled primary pills (**Transcribe and explain**, **Play a recording**) |
-| `--mint` / `--mint-strong` | `#d8f8c8` / `#b9f0a3` | Home's bands, the active nav item, control hovers |
-| `--signal` / `-ink` / `-wash` / `-line` | `#5440e8` / `#3a27c2` / `#ecebfd` / `#c8c0f6` | Electric violet, only for on air, live, playback, selection and evidence |
-| `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on teal) |
+| `--page` / `--surface` / `--line` | `#e7ecef` / `#ffffff` / `#d3dbe0` | Platinum canvas, white cards, hairlines |
+| `--ink` / `--ink-2` | `#274c77` / `#4a4b48` | Navy text; gray deepened for secondary text |
+| `--nav` / `--nav-ink` / `--nav-hover` | `#274c77` / `#e7ecef` / `#335f90` | Sidebar, phone bar, and the globe panel on Home |
+| `--primary` | `#274c77` | Filled primary pills (**Transcribe and explain**, **Play a recording**) |
+| `--mint` / `--mint-strong` | `#a3cef1` / `#8dc2ec` | Sky: Home's bands, the active nav item, control hovers |
+| `--signal` / `-ink` / `-wash` / `-line` | `#3d6e9e` / `#2f5f93` / `#e3eef8` / `#6096ba` | Steel, only for on air, live, playback, selection and evidence |
+| `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on navy) |
 | `--explained` / `--uncertain` (+ `-edge`) / `--unsupported` | `#1c6644` / `#7a4f00` (`#b07d00`) / `#44515c` | Result states, always an icon and a word. Uncertain borrows taxiway-sign amber |
-| `--water` / `--land` | `#cfe3f1` / `#e4efe8` | Sky-blue water and muted mint-teal land on every map (globe, Positron, coverage map), so the maps carry colour |
-| `--shore` / `--land-dot` / `--map-ink` | `#9fb8b0` / `#6f9a8c` / `#56636e` | Map borders, the globe's mint-teal hexagon land (`--land-dot` `#3dbd9c`), and place names (4.5:1 on land and water). `--coast` (`#b8c3b2`) stays the UI hairline |
+| `--water` / `--land` | `#d6e8f7` / `#f3f5f6` | Pale sky water and near-white land on every map |
+| `--shore` / `--land-dot` / `--map-ink` | `#a9b6bf` / `#6096ba` / `#5a5b58` | Map borders, the globe's steel hexagons, and place names (4.5:1 on land and water). `--coast` (`#c3ccd2`) stays the UI hairline |
+| `--strip` / `--strip-line` | `#f6f9fb` / `#c9d3da` | Flight strips, now blue-white paper |
 
 **Shape.** Controls are pills (`--radius-control: 999px`): buttons, search,
 selects, the region switch, zoom and replay controls. Cards take 20 px
-(`--radius-card`) and a 1 px `--line` edge, because white on cream is too close
+(`--radius-card`) and a 1 px `--line` edge, because white on platinum is too close
 to stand alone. Flight strips keep their near-square paper corners, and list
 rows, transcripts and map frames keep small radii; a list of pills would read as
 chips.
 
 ### Layout: sidebar and cards
 
-- **Shell** (`src/shell/`). A 240 px deep-teal sidebar with the Figtree wordmark
-  and a mint pill for the current view,
+- **Shell** (`src/shell/`). A 240 px navy sidebar with the Figtree wordmark
+  and a sky pill for the current view,
   Home, Recordings, Live and U.S. towers, and the learning-and-research note.
   Below 1000 px it becomes a top bar whose menu button opens the same links in a
   sheet. Escape closes it and returns focus to the button. A tab bar was ruled
@@ -211,6 +219,20 @@ chips.
   the globe, because it shows the shaded recording regions.
 - **U.S. towers.** The directory card and the map card. A selected tower swaps the
   directory for its details card. Cards replace the old gradient fades.
+- **Tower details panel.**
+  - The FAA and ICAO identifiers sit side by side, with the reference point across the
+    full width.
+  - Below them, one heading ("Notices, weather and aircraft", or "Notices and weather"
+    outside the area adsb.lol is asked about) carries a single origin chip, **Saved
+    snapshot** or **Live**.
+  - Each layer is a block with a steel line icon (notice, cloud, plane) and its title.
+    Only chips that set that layer apart are shown: older snapshot, last good update or
+    illustrative sample. Hairlines separate the blocks.
+  - The source and its fetch time stay in view. The data time, the coverage and any
+    rejected items open from **About this source**.
+  - Aircraft rows show the callsign and the distance on one line, then altitude and
+    speed, under one caption: "Nearest first".
+  - Empty and unavailable messages keep their exact wording.
 - **Flight strips stay** the signature element: buff paper and a coloured edge,
   slimmer and inside cards.
 
@@ -262,17 +284,17 @@ sheet only fade (120 ms) and presses do not scale.
 
 - **Hero.** A full-bleed photo, a wing over a cloud deck (Unsplash, recorded in
   `docs/RESOURCES.md`, credited in the footer), lightened at the top for the nav
-  and faded to cream at the bottom. The Figtree headline ("Air traffic control,
+  and faded to the platinum page at the bottom. The Figtree headline ("Air traffic control,
   in plain English.") sits low over the clouds, with **Play a recording**
-  (teal pill) and **Listen live** (outlined pill).
-- **Stats band.** A full-width mint band of large Figtree figures from `home/stats.js`: the tower count
+  (navy pill) and **Listen live** (outlined pill).
+- **Stats band.** A full-width sky band of large Figtree figures from `home/stats.js`: the tower count
   always, the clip count and live channels only when their API answers. Nothing
   is shown as zero or guessed.
 - **Bands.** Listen (the real clip list as strips), Read (a drawn sketch of
   evidence highlighting, not a quoted transcript), the three result states, then
-  the 3D globe of 583 towers in an inset deep-teal panel with a mint call to
-  action, three ways in (white cards on a full-width mint band), what this is
-  not, and a closing line. The listen and read panels are mint.
+  the 3D globe of 583 towers in an inset navy panel with a sky call to
+  action, three ways in (white cards on a full-width sky band), what this is
+  not, and a closing line. The listen and read panels are sky.
 - **What this is not** borrows an FAQ layout (heading left, statements between
   rules on the right) but never collapses: these are safety statements and stay
   visible.
@@ -289,12 +311,12 @@ sheet only fade (120 ms) and presses do not scale.
   follows the rules below. With a mouse, the three ways in lift 2 px and links
   draw a heavier underline.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
-  Natural Earth land as a honeycomb of mint-teal hexagons (rows offset half a
+  Natural Earth land as a honeycomb of steel hexagons (rows offset half a
   column, 1.2 degrees apart, sized with zoom and the centre's latitude so they
-  nearly touch), with points in violet. The sphere is a CSS disc behind the
+  nearly touch), with points in steel. The sphere is a CSS disc behind the
   canvas, kept the globe's size on every frame (MapLibre's own sphere radius,
   scaled for latitude and seen through its perspective camera): lit from the top
-  left, soft blue at the limb, with a faint mint and violet glow. It fades out as
+  left, soft blue at the limb, with a faint sky and steel glow. It fades out as
   Live's street map takes over from zoom 4.5. Because the disc is flat, the globe
   stays upright: no tilt or rotation by mouse, touch or keyboard, and it never
   zooms out below half its box.
