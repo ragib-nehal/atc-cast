@@ -68,7 +68,8 @@ export function TowerMap({ towers, selected, reveal, onSelect }) {
       });
       resize.observe(node.current);
 
-      // Towers: DOM markers, so each stays keyboard-focusable with its own label.
+      // Towers: DOM markers with their own labels. They are out of the tab order (583 stops would
+      // bury the page); the directory list beside the map is the keyboard route to every tower.
       const tooltip = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'map-tip' });
       for (const tower of towers) {
         const label = `${tower.id}, ${towerName(tower)}`;
@@ -77,6 +78,7 @@ export function TowerMap({ towers, selected, reveal, onSelect }) {
         element.className = 'tower-marker';
         element.setAttribute('aria-label', label);
         element.setAttribute('aria-pressed', 'false');
+        element.tabIndex = -1;
         element.innerHTML = '<span class="tower-art" aria-hidden="true"></span>';
         const lngLat = [tower.position[1], tower.position[0]];
         element.addEventListener('click', (event) => {

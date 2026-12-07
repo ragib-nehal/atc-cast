@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 
 import { explanationParts, instructionValueParts, transcriptPieces } from './evidence.js';
 import { ChatGPTReading } from './ChatGPTReading.jsx';
@@ -25,7 +25,7 @@ const KIND_LABELS = {
 };
 
 /** Clause-by-clause reading: every part of the transmission, its words, and what is not understood. */
-export function Understanding({ result, selected, onSelect }) {
+export function Understanding({ result, selected, onSelect, transcriptId = 'recording-transcript' }) {
   const understanding = result.understanding;
   if (!understanding || !understanding.clauses.length) return null;
   return (
@@ -39,7 +39,7 @@ export function Understanding({ result, selected, onSelect }) {
       <ol className="clauses">
         {understanding.clauses.map((clause) => (
           <li key={clause.span.join('-')} className={`clause ${clause.flag ? 'flagged' : ''}`}>
-            <button type="button" aria-pressed={selected === clause} aria-controls="recording-transcript"
+            <button type="button" aria-pressed={selected === clause} aria-controls={transcriptId}
               onClick={() => onSelect(clause)}>
               <span className="clause-kind">{KIND_LABELS[clause.kind] ?? clause.kind}</span>
               <span className="clause-line">{clause.line}</span>
@@ -48,7 +48,7 @@ export function Understanding({ result, selected, onSelect }) {
         ))}
         {understanding.unmatched.map((part) => (
           <li key={`u${part.span.join('-')}`} className="clause unmatched">
-            <button type="button" aria-pressed={selected === part} aria-controls="recording-transcript" onClick={() => onSelect(part)}>
+            <button type="button" aria-pressed={selected === part} aria-controls={transcriptId} onClick={() => onSelect(part)}>
               <span className="clause-kind">Not understood</span>
               <span className="clause-line">“{part.words}” is outside standard phraseology. Listen to the recording.</span>
             </button>
@@ -65,11 +65,13 @@ export function RecordingResult({ result, models, compact = false }) {
   const parts = explanationParts(result);
   const value = parts && instructionValueParts(parts[3], result.commands[0]);
   const pieces = transcriptPieces(result, evidence);
+  // Each result (main and comparison) owns its transcript, so evidence controls point at their own copy.
+  const transcriptId = `transcript-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
 
   function token(kind, text) {
     return (
       <button type="button" className="evidence-token" aria-pressed={evidence === kind}
-        aria-controls="recording-transcript" onClick={() => {
+        aria-controls={transcriptId} onClick={() => {
           disclosure.current.open = true;
           setEvidence((current) => current === kind ? null : kind);
         }}>
@@ -98,18 +100,18 @@ export function RecordingResult({ result, models, compact = false }) {
           ) : result.explanation}
         </p>
       ) : <p className="recording-reason">{result.reason}</p>}
-      <Understanding result={result} selected={evidence} onSelect={(clause) => {
+      <Understanding result={result} selected={evidence} transcriptId={transcriptId} onSelect={(clause) => {
         disclosure.current.open = true;
         setEvidence((current) => current === clause ? null : clause);
       }} />
-      {!compact && <ChatGPTReading result={result} selected={evidence} onSelect={(part) => {
+      {!compact && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
         disclosure.current.open = true;
         setEvidence((current) => current === part ? null : part);
       }} />}
       <details className="recording-disclosure" ref={disclosure}>
         <summary>Read transcript</summary>
         <p className="transcript-label">Machine transcript</p>
-        <p className="machine-transcript" id="recording-transcript">
+        <p className="machine-transcript" id={transcriptId}>
           {result.transcript_raw.trim() ? pieces.map((piece, index) => piece.highlighted ?
             <mark key={index}>{piece.text}</mark> : <React.Fragment key={index}>{piece.text}</React.Fragment>) :
             'No speech was transcribed.'}

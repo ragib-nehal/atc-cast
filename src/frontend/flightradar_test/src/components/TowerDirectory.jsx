@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { findTowers, towerName, towerPlace } from '../data/towers.js';
 
@@ -11,6 +11,23 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
     return [...featured, ...towers.filter((tower) => !FEATURED.includes(tower.id))];
   }, [towers]);
   const matches = useMemo(() => findTowers(ordered, query), [ordered, query]);
+  // One tab stop for the whole list (roving tabindex); arrow keys, Home and End move within it.
+  const [active, setActive] = useState(0);
+  const list = useRef(null);
+  useEffect(() => setActive(0), [query]);
+
+  function focusRow(index) {
+    const next = Math.max(0, Math.min(matches.length - 1, index));
+    setActive(next);
+    list.current?.querySelectorAll('.tower-row')[next]?.focus();
+  }
+
+  function onListKey(event) {
+    const moves = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: matches.length - 1, PageDown: active + 10, PageUp: active - 10 };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    focusRow(moves[event.key]);
+  }
 
   return (
     <aside className="directory" aria-label="Tower directory" hidden={hidden}>
@@ -25,7 +42,10 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
             placeholder="Airport, code, city or state"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'ArrowDown' && matches.length) { event.preventDefault(); focusRow(0); } }}
+            aria-describedby="tower-search-hint"
           />
+          <span id="tower-search-hint" className="sr-only">Press the down arrow to move into the results, then use the arrow keys.</span>
         </label>
       </div>
       <div className="directory-label">
@@ -33,12 +53,14 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
         <span aria-live="polite">{matches.length}</span>
       </div>
       {matches.length === 0 && <p className="empty">No towers match your search.</p>}
-      <ul className="tower-list">
-        {matches.map((tower) => (
+      <ul className="tower-list" ref={list} onKeyDown={onListKey}>
+        {matches.map((tower, index) => (
           <li key={tower.id}>
             <button
               className="tower-row"
               type="button"
+              tabIndex={index === active ? 0 : -1}
+              onFocus={() => setActive(index)}
               onClick={(event) => onSelect(tower, event.currentTarget)}
             >
               <span className="tower-code">{tower.id}</span>

@@ -16,7 +16,7 @@ async function json(url, options) {
  * A second reading from the listener's own ChatGPT plan. Only parts whose words are in the
  * transcript and whose numbers come from those words are shown; the rule-based reading stays primary.
  */
-export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint, compact = false }) {
+export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint, compact = false, transcriptId = 'recording-transcript' }) {
   const [status, setStatus] = useState(null);
   const [models, setModels] = useState([]);
   const [reading, setReading] = useState(null);
@@ -99,7 +99,7 @@ export function ChatGPTReading({ result, onSelect = () => {}, selected, endpoint
               <ol className="clauses">
                 {reading.parts.map((part) => (
                   <li key={part.span.join('-')} className={`clause ${part.kind === 'problem' ? 'flagged' : ''}`}>
-                    <button type="button" aria-pressed={selected === part} aria-controls="recording-transcript" onClick={() => onSelect(part)}>
+                    <button type="button" aria-pressed={selected === part} aria-controls={transcriptId} onClick={() => onSelect(part)}>
                       <span className="clause-kind">{KIND[part.kind] ?? 'Other talk'}</span>
                       <span className="clause-line">{part.meaning}</span>
                     </button>
