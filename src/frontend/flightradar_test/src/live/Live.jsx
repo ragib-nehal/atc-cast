@@ -7,6 +7,7 @@ import { LiveMap } from './LiveMap.jsx';
 import {
   clock, distanceKm, feet, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
+import { logStats, outcomeShares } from './stats.js';
 import './live.css';
 
 const AIR = { off: 'Not listening', quiet: 'Quiet', on: 'On air', checking: 'Transcribing', connecting: 'Connecting' };
@@ -15,6 +16,51 @@ function feedNote(feed) {
   if (feed.kind === 'live') return `Audio: ${feed.credit}.`;
   if (feed.kind === 'standin') return 'Stand-in: approved recordings, not live radio.';
   return 'Simulated: approved recordings, not live radio.';
+}
+
+const OUTCOME_NAMES = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
+
+/** Four small cards over the channel: what is on, what is near, what was heard. */
+function StatCards({ feed, air, positions, log }) {
+  const { heard, counts, last } = logStats(log);
+  const planes = positions.status === 'ok' ? (positions.aircraft || []).length : null;
+  return (
+    <section className="stat-cards" aria-label="This session at a glance">
+      <div className="stat-card">
+        <h2>Channel</h2>
+        <p className={`stat-value on-air ${air}`}>{AIR[air]}</p>
+        <p className="stat-note">{feed?.name || 'No feed listed'}</p>
+      </div>
+      <div className="stat-card">
+        <h2>Aircraft nearby</h2>
+        <p className="stat-value mono">{planes ?? '–'}</p>
+        <p className="stat-note">
+          {planes == null ? 'Positions not loaded' : `OpenSky, every ${positions.poll_s} s`}
+        </p>
+      </div>
+      <div className="stat-card">
+        <h2>Transmissions heard</h2>
+        <p className="stat-value mono">{heard}</p>
+        {heard > 0 ? (
+          <div className="stat-bar" role="img"
+            aria-label={outcomeShares(counts).map((s) => `${s.count} ${OUTCOME_NAMES[s.kind].toLowerCase()}`).join(', ')}>
+            {outcomeShares(counts).filter((s) => s.count).map((s) => (
+              <span key={s.kind} className={s.kind} style={{ width: `${s.percent}%` }} title={`${OUTCOME_NAMES[s.kind]}: ${s.count}`} />
+            ))}
+          </div>
+        ) : <p className="stat-note">This session</p>}
+      </div>
+      <div className="stat-card">
+        <h2>Last transmission</h2>
+        {last ? (
+          <>
+            <p className="stat-value mono">{last.at.toLocaleTimeString([], { hourCycle: 'h23' })}</p>
+            <p className="stat-note">{last.callsign ? <span className="mono">{last.callsign}</span> : 'No callsign identified'}</p>
+          </>
+        ) : <p className="stat-note stat-empty">Nothing heard yet</p>}
+      </div>
+    </section>
+  );
 }
 
 function AltitudeProfile({ path }) {
@@ -310,6 +356,7 @@ export default function Live() {
         <p className="live-status" role="status">{status}</p>
       </div>
       <div className="live-side">
+        <StatCards feed={feed} air={air} positions={positions} log={log} />
         {selected && (
           <FlightCard aircraft={selected} flight={flights[selectedId]?.data} loading={loadingFlight && !flights[selectedId]}
             log={log} gone={gone} onClose={() => setSelectedId(null)} closeRef={closeRef} />
