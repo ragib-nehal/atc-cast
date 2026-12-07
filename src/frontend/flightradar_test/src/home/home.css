@@ -1,13 +1,6 @@
 /* Landing page. The serif is for headlines here only; see DESIGN.md "Landing page". */
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("/fonts/InstrumentSerif.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
 
 .home {
-  --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --gutter: clamp(20px, 5vw, 72px);
   background: var(--surface);
 }

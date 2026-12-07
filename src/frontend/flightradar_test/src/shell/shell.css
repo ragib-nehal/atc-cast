@@ -1,0 +1,74 @@
+/* App shell: a navy sidebar beside a haze-grey canvas of cards (DESIGN.md "Layout"). */
+.app-shell {
+  --sidebar: 240px;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky; top: 0; height: 100dvh;
+  display: flex; flex-direction: column; gap: 28px;
+  padding: 22px 14px 18px;
+  background: var(--nav); color: var(--nav-ink);
+}
+.side-brand {
+  padding: 0 10px; color: #fff; text-decoration: none;
+  font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em;
+}
+.side-nav { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.side-nav a {
+  display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px;
+  border-radius: var(--radius-control); color: var(--nav-ink); font-weight: 650; font-size: .9375rem;
+  text-decoration: none;
+}
+.side-nav a:hover { color: #fff; background: var(--nav-hover); }
+.side-nav a[aria-current="page"] { color: var(--ink); background: #fff; }
+.side-nav a[aria-current="page"] .icon { color: var(--signal); }
+.sidebar :focus-visible, .mobile-bar :focus-visible { outline-color: #5fd0e4; }
+.side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--nav-hover); }
+.side-foot p { margin: 0; font-size: .8125rem; line-height: 1.45; }
+
+.mobile-bar, .mobile-sheet { display: none; }
+
+/* Content column: every app view is a page header over a grid of cards. */
+.view { min-width: 0; padding: 28px clamp(16px, 2.6vw, 36px) 36px; }
+.view-inner { width: min(100%, 1360px); margin-inline: auto; display: grid; gap: 16px; align-content: start; }
+
+.page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
+.page-title { margin: 0; font: 400 clamp(2rem, 3vw, 2.5rem)/1.05 var(--serif); letter-spacing: -0.015em; color: var(--ink); }
+.page-subtitle { margin: 6px 0 0; color: var(--ink-2); font-size: 1rem; line-height: 1.45; }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Buttons shared by the views: navy primary, white secondary. Magenta stays for live and selection. */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 650; font-size: .9375rem;
+  text-decoration: none; white-space: nowrap;
+}
+.button.primary { color: #fff; background: var(--primary); }
+.button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.button.secondary { color: var(--ink); background: var(--surface); box-shadow: var(--shadow-card); }
+.button.secondary:hover:not(:disabled) { background: var(--page); }
+.button:disabled { opacity: .55; cursor: progress; }
+
+@media (max-width: 999px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sidebar { display: none; }
+  .mobile-bar {
+    position: sticky; top: 0; z-index: 900; display: flex; align-items: center; justify-content: space-between;
+    height: 56px; padding: 0 8px 0 14px; background: var(--nav);
+  }
+  .mobile-bar .side-brand { padding: 0; font-size: 1.5rem; }
+  .menu-button {
+    display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-control);
+    color: #fff; background: transparent;
+  }
+  .menu-button:hover { background: var(--nav-hover); }
+  .mobile-sheet.open {
+    position: fixed; z-index: 890; top: 56px; left: 0; right: 0; display: grid; gap: 16px;
+    padding: 10px 14px 18px; background: var(--nav); color: var(--nav-ink); box-shadow: 0 18px 30px -18px rgb(15 29 46 / .6);
+  }
+  .side-note { margin: 0; padding: 12px 10px 0; border-top: 1px solid var(--nav-hover); font-size: .8125rem; line-height: 1.45; }
+  .view { padding: 18px 12px 28px; }
+}

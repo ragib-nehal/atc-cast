@@ -15,8 +15,8 @@ export function TowerDirectory({ towers, hidden, onSelect }) {
   return (
     <aside className="directory" aria-label="Tower directory" hidden={hidden}>
       <div className="directory-top">
-        <h1>U.S. control towers</h1>
-        <p>Airports with an FAA-listed control tower, military-only fields left out. Choose one on the map or search.</p>
+        <h2 className="card-title">Find a tower</h2>
+        <p>Search by airport, code, city or state.</p>
         <label className="search">
           <span className="search-icon" aria-hidden="true" />
           <input

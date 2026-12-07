@@ -2,7 +2,7 @@
 .airport-context { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
 .airport-context h3 { margin: 0; font-size: 1rem; }
 .context-layer { display: grid; gap: 8px; }
-.context-layer-title { margin: 0; font-size: .8125rem; font-weight: 700; color: var(--ink-2); letter-spacing: .04em; text-transform: uppercase; }
+.context-layer-title { margin: 0; font-size: .875rem; font-weight: 700; color: var(--ink-2); }
 .context-card { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .context-card h4 { margin: 0; font-size: .9375rem; }
 .context-card p { margin: 0; font-size: .875rem; line-height: 1.45; }

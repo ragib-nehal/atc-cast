@@ -5,15 +5,20 @@ import { TowerDirectory } from './components/TowerDirectory.jsx';
 import { TowerMap } from './map/TowerMap.jsx';
 import snapshot from './data/towers.json';
 import { useContextFeed } from './context/useContextFeed.js';
+import { PageHeader } from './shell/PageHeader.jsx';
+import { Sidebar } from './shell/Sidebar.jsx';
+import { usesShell, viewFromHash } from './shell/nav.js';
+import { Metric } from './ui/Card.jsx';
 import './context/context.css';
+import './shell/shell.css';
+import './ui/ui.css';
 
 const Recordings = lazy(() => import('./recordings/Recordings.jsx'));
 const Live = lazy(() => import('./live/Live.jsx'));
 const Home = lazy(() => import('./home/Home.jsx'));
-const VIEWS = ['home', 'recordings', 'live', 'towers'];
-const viewFromHash = () => VIEWS.find((view) => location.hash === `#${view}`) ?? 'home';
 
 const towerPoint = (tower) => ({ latitude: tower.position[0], longitude: tower.position[1] });
+const stateCount = new Set(snapshot.towers.map((tower) => tower.state).filter(Boolean)).size;
 
 function Towers({ context, onRetryContext }) {
   const [selection, setSelection] = useState(null);
@@ -44,68 +49,67 @@ function Towers({ context, onRetryContext }) {
   }, [selection]);
 
   return (
-    <>
-      <main
-        className={selection ? 'workspace has-selection' : 'workspace'}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && selection) closeDetails();
-        }}
-      >
-        <TowerDirectory
-          towers={snapshot.towers}
-          hidden={Boolean(selection)}
-          onSelect={selectFromDirectory}
-        />
-        <TowerMap
-          towers={snapshot.towers}
-          selected={selection?.tower ?? null}
-          reveal={selection?.reveal ?? null}
-          onSelect={selectFromMap}
-        />
-        {selection && (
-          <TowerDetails
-            tower={selection.tower} context={context} onRetryContext={onRetryContext}
-            onClose={closeDetails} closeButtonRef={closeButton}
+    <main
+      className="view towers-view"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && selection) closeDetails();
+      }}
+    >
+      <div className="view-inner">
+        <PageHeader title="U.S. towers" subtitle="Civil airports with an FAA-listed control tower. Choose one on the map or search." />
+        <div className="metrics three" aria-label="Tower data at a glance">
+          <Metric label="Towered airports" value={snapshot.towers.length} note="Military-only fields left out" />
+          <Metric label="States and territories" value={stateCount} note="With at least one tower" />
+          <Metric label="FAA data cycle" value={snapshot.effectiveDate} note={<a href={snapshot.sourceUrl}>NASR subscription</a>} />
+        </div>
+        <div className={selection ? 'workspace has-selection' : 'workspace'}>
+          <TowerDirectory
+            towers={snapshot.towers}
+            hidden={Boolean(selection)}
+            onSelect={selectFromDirectory}
           />
-        )}
-      </main>
-      <footer className="footer">
-        <span>Markers use airport reference coordinates.</span>
-        <a href={snapshot.sourceUrl}>FAA NASR cycle {snapshot.effectiveDate}</a>
-      </footer>
-    </>
+          <TowerMap
+            towers={snapshot.towers}
+            selected={selection?.tower ?? null}
+            reveal={selection?.reveal ?? null}
+            onSelect={selectFromMap}
+          />
+          {selection && (
+            <TowerDetails
+              tower={selection.tower} context={context} onRetryContext={onRetryContext}
+              onClose={closeDetails} closeButtonRef={closeButton}
+            />
+          )}
+        </div>
+        <p className="view-foot">Markers use airport reference coordinates from the FAA NASR cycle {snapshot.effectiveDate}.</p>
+      </div>
+    </main>
   );
 }
 
 export default function App() {
-  const [view, setView] = useState(viewFromHash);
+  const [view, setView] = useState(() => viewFromHash(location.hash));
   const { context, retry } = useContextFeed();
 
   React.useEffect(() => {
     const updateView = () => {
-      setView(viewFromHash());
+      setView(viewFromHash(location.hash));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', updateView);
     return () => window.removeEventListener('hashchange', updateView);
   }, []);
 
+  const loading = <main className="view view-loading" role="status">Loading…</main>;
+  if (!usesShell(view)) {
+    return <Suspense fallback={loading}><Home /></Suspense>;
+  }
   return (
-    <div className="app">
-      <header className="topbar">
-        <a className="brand" href="#home" aria-current={view === 'home' ? 'page' : undefined}>
-          <strong>ATCCast</strong>
-          <span className="brand-note">Recorded air traffic control, explained</span>
-        </a>
-        <nav className="app-nav" aria-label="Views">
-          <a href="#recordings" aria-current={view === 'recordings' ? 'page' : undefined}>Recordings</a>
-          <a href="#live" aria-current={view === 'live' ? 'page' : undefined}>Live</a>
-          <a href="#towers" aria-current={view === 'towers' ? 'page' : undefined}>U.S. towers</a>
-        </nav>
-      </header>
+    <div className="app-shell">
+      <Sidebar view={view} />
       {view === 'towers' ? <Towers context={context} onRetryContext={retry} /> : (
-        <Suspense fallback={<main className="recordings-loading" role="status">Loading…</main>}>
-          {view === 'live' ? <Live /> : view === 'home' ? <Home /> : <Recordings />}
+        <Suspense fallback={loading}>
+          {view === 'live' ? <Live /> : <Recordings />}
         </Suspense>
       )}
     </div>

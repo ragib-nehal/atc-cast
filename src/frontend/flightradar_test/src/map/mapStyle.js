@@ -8,11 +8,11 @@ export const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 // paints on a canvas and cannot read CSS custom properties.
 const TINTS = [
   ['background', 'background-color', '#fbfbf8'],
-  ['water', 'fill-color', '#e2e9ed'],
+  ['water', 'fill-color', '#e3ecf3'],
   ['park', 'fill-color', '#f1f3ef'],
   ['landuse_residential', 'fill-color', '#f4f5f2'],
-  ['boundary_2', 'line-color', '#b8c4cb'],
-  ['boundary_3', 'line-color', '#b8c4cb'],
+  ['boundary_2', 'line-color', '#b4c1cd'],
+  ['boundary_3', 'line-color', '#b4c1cd'],
 ];
 // Place names step back so the towers lead.
 const PLACE_INK = '#6b7782';
