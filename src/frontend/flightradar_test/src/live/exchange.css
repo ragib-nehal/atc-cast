@@ -5,7 +5,7 @@
 .exchange { display: grid; grid-template-columns: 5.5rem 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .exchange:first-child { border-top: 0; }
 .exchange-meta { display: grid; align-content: start; gap: 6px; font: 700 .8125rem var(--mono); color: var(--ink-2); }
-.exchange-replay { justify-self: start; min-height: 32px; padding: 0 10px; border: 1px solid var(--coast); border-radius: 999px; background: var(--surface); font: 650 .8125rem var(--sans); color: var(--ink); }
+.exchange-replay { justify-self: start; min-height: 32px; padding: 0 10px; border: 1px solid var(--coast); border-radius: 999px; background: var(--surface); font: 600 .8125rem var(--sans); color: var(--ink); }
 .exchange-replay:hover { background: var(--page); }
 .exchange-turns { display: grid; gap: 10px; min-width: 0; }
 .turn { padding: 8px 12px 10px; border-left: 4px solid var(--coast); border-radius: 0 10px 10px 0; background: var(--page); }
@@ -19,21 +19,21 @@
 .who-plane { font-family: var(--mono); }
 .turn.controller .who-plane, .turn.pilot .turn-who .who-badge { font-family: var(--mono); }
 .turn.pilot .who-plane { font-family: var(--sans); }
-.turn.unclear .who-badge, .turn.unknown .who-badge { color: var(--ink-2); font-weight: 650; }
+.turn.unclear .who-badge, .turn.unknown .who-badge { color: var(--ink-2); font-weight: 600; }
 .who-note { color: var(--ink-2); font-weight: 400; }
-.turn-locate { min-height: 30px; padding: 0 10px; border: 1px solid var(--signal-line); border-radius: 999px; background: var(--surface); color: var(--signal-ink); font: 650 .8125rem var(--sans); }
+.turn-locate { min-height: 30px; padding: 0 10px; border: 1px solid var(--signal-line); border-radius: 999px; background: var(--surface); color: var(--signal-ink); font: 600 .8125rem var(--sans); }
 .turn-text { margin: 4px 0 0; font-size: 1.125rem; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
 .turn-meaning { margin: 4px 0 0; font-size: .9375rem; line-height: 1.4; color: var(--explained); }
 .turn-meaning.partial { color: var(--ink-2); }
 .turn-meaning .flagged { color: var(--uncertain); font-weight: 700; }
 .turn-note { margin: 4px 0 0; font-size: .8125rem; color: var(--ink-2); }
 .exchange-details { font-size: .8125rem; color: var(--ink-2); }
-.exchange-details summary { cursor: pointer; width: max-content; font-weight: 650; }
+.exchange-details summary { cursor: pointer; width: max-content; font-weight: 600; }
 .exchange-details p { margin: 6px 0 0; line-height: 1.45; }
 .detail-label { font-weight: 700; color: var(--ink); margin-right: 4px; }
 .detail-note { font-style: italic; }
 .exchange-details .strip-replay { margin-top: 8px; }
-.fragments-toggle { margin-top: 8px; border: 0; background: none; padding: 0; color: var(--ink-2); font: 650 .8125rem var(--sans); text-decoration: underline; cursor: pointer; }
+.fragments-toggle { margin-top: 8px; border: 0; background: none; padding: 0; color: var(--ink-2); font: 600 .8125rem var(--sans); text-decoration: underline; cursor: pointer; }
 @media (max-width: 560px) {
   .exchange { grid-template-columns: 1fr; gap: 6px; }
   .exchange-meta { grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; }

@@ -41,7 +41,8 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .stat-bar .explained { background: var(--explained); }
 .stat-bar .uncertain { background: var(--uncertain-edge); }
 .stat-bar .unsupported { background: var(--unsupported); }
-.metric-value.on-air { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.metric-value.on-air { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; color: var(--ink); }
+.metric-value.on-air::before { width: 11px; height: 11px; }
 .metric-value.on-air.on { color: var(--signal-ink); }
 
 /* Channel */
@@ -58,7 +59,7 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .channel-label { color: var(--ink-2); font-size: .9375rem; line-height: 1.45; }
 .channel-partial { margin-top: 6px !important; font: 1rem/1.5 var(--mono); color: var(--ink); }
 .channel-partial::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: .15em; vertical-align: -.15em; background: var(--signal); animation: blink 1s steps(2, start) infinite; }
-.card-action .mono { color: var(--ink); font-weight: 700; }
+.card-action .figure { color: var(--ink); font-weight: 700; }
 
 /* Flight progress strips */
 .strips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -70,14 +71,14 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .strip.uncertain { border-left-color: var(--uncertain-edge); }
 .strip.unsupported { border-left-color: var(--unsupported); }
 .strip-meta { display: grid; align-content: start; gap: 4px; padding: 8px; border-right: 1px dashed var(--strip-line); }
-.strip-time { font: 700 .875rem var(--mono); font-variant-numeric: tabular-nums; }
+.strip-time { font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .strip-state { font-size: .75rem; font-weight: 700; }
 .strip-state.explained { color: var(--explained); }
 .strip-state.uncertain { color: var(--uncertain); }
 .strip-state.unsupported { color: var(--unsupported); }
-.strip-replay { justify-self: start; margin-top: 2px; min-height: 30px; padding: 0 8px; border: 1px solid var(--coast); border-radius: 6px; background: #fff; font-size: .8125rem; font-weight: 650; }
+.strip-replay { justify-self: start; margin-top: 2px; min-height: 30px; padding: 0 8px; border: 1px solid var(--coast); border-radius: 6px; background: #fff; font-size: .8125rem; font-weight: 600; }
 .strip-body { padding: 8px 10px; display: grid; gap: 4px; min-width: 0; }
-.strip-statement { font-weight: 650; line-height: 1.35; }
+.strip-statement { font-weight: 600; line-height: 1.35; }
 .strip-code { font-family: var(--mono); color: var(--signal-ink); }
 .strip-transcript { font: .875rem/1.45 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
 .strip-source { font-size: .75rem; color: var(--ink-2); }
@@ -86,20 +87,20 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .flight-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .flight-callsign { font: 750 1.5rem var(--mono); color: var(--signal-ink); }
 .flight-airline { color: var(--ink-2); }
-.flight-close { min-height: 38px; padding: 0 12px; border: 1px solid var(--coast); border-radius: 8px; background: #fff; font-weight: 650; }
+.flight-close { min-height: 38px; padding: 0 12px; border: 1px solid var(--coast); border-radius: 8px; background: #fff; font-weight: 600; }
 .flight-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 10px !important; }
 .route-code { font: 750 1.125rem var(--mono); }
 .route-to { color: var(--ink-2); font-size: .875rem; }
 .flight-check { margin-top: 6px !important; font-size: .875rem; color: var(--ink-2); line-height: 1.45; }
 .profile { margin: 12px 0 0; }
-.profile figcaption { display: flex; justify-content: space-between; font-size: .8125rem; font-weight: 650; color: var(--ink-2); }
+.profile figcaption { display: flex; justify-content: space-between; font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
 .profile svg { display: block; width: 100%; height: 72px; margin-top: 4px; background: var(--page); border-radius: 6px; }
 .profile-area { fill: var(--signal-wash); }
 .profile-line { fill: none; stroke: var(--signal); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .profile-span { font-size: .75rem; color: var(--ink-2); margin-top: 2px !important; }
 .flight-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 12px 0 0; font-size: .875rem; }
 .flight-facts div { display: contents; }
-.flight-facts dt { color: var(--ink-2); font-weight: 650; }
+.flight-facts dt { color: var(--ink-2); font-weight: 600; }
 .flight-facts dd { margin: 0; }
 .flight-sub { margin-top: 14px !important; margin-bottom: 6px !important; font-size: .875rem; color: var(--ink-2); }
 
@@ -124,7 +125,7 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 @media (prefers-reduced-motion: reduce) { .aircraft-marker.talking::after { animation: none; opacity: .8; } }
 .strip-direction { font-size: .8125rem; font-weight: 700; color: var(--signal-ink); }
 .strip-parts { margin: 2px 0 0; padding-left: 18px; font-size: .875rem; line-height: 1.4; }
-.strip-parts li.flagged { color: var(--uncertain); font-weight: 650; }
+.strip-parts li.flagged { color: var(--uncertain); font-weight: 600; }
 .strip-parts li.unmatched { color: var(--ink-2); }
 .strip-possible { font-weight: 400; color: var(--ink-2); }
 
@@ -132,3 +133,4 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .live .map-zoom { left: 12px; right: auto; bottom: 12px; }
 .live .map-panel { border-radius: 0; box-shadow: none; }
 .live .dot-globe.map-surface { background: var(--surface); }
+@media (max-width: 420px) { .metric-value.on-air { font-size: 1.375rem; } }

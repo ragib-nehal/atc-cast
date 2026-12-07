@@ -175,8 +175,8 @@ checks every text pair for WCAG AA and every indicator for 3:1.
   Below 1000 px it becomes a top bar whose menu button opens the same links in a
   sheet. Escape closes it and returns focus to the button. A tab bar was ruled
   out because it would fight the map gestures.
-- **Page header.** Each view opens with its name in Instrument Serif, one plain
-  line under it, and its main controls on the right.
+- **Page header.** Each view opens with its name in Atkinson Hyperlegible Next
+  (700, 1.75 rem), one plain line under it, and its main controls on the right.
 - **Cards** (`src/ui/`). White, 12 px radius, and a hairline shadow
   (`--shadow-card`) in place of borders. Metrics run across the top of Live
   (Channel, Aircraft nearby, Transmissions heard, Last transmission) and U.S.
@@ -192,6 +192,23 @@ checks every text pair for WCAG AA and every indicator for 3:1.
 - **Flight strips stay** the signature element: buff paper and a coloured edge,
   slimmer and inside cards.
 
+### App type
+
+One family does the work in the app; size and weight carry the roles.
+
+| Role | Setting |
+| --- | --- |
+| Page title | Atkinson Hyperlegible Next 700, 1.75 rem, -0.01 em |
+| Metric value | Next 700, 1.5 rem (1.375 rem on phones). Words and numbers the same size |
+| Card title | Next 700, 0.9375 rem |
+| Labels, nav, buttons | Next 600. 600 and 700 are the only bold steps, so a label never looks like a title |
+| Body and notes | Next 400, 1 rem; dense notes 0.8125 rem |
+| Machine text and codes | Atkinson Hyperlegible Mono: transcripts, callsigns, airport and ICAO codes, squawks, raw reports |
+
+Counts, durations, dates and clock times are figures, not machine text: they use
+tabular numerals in Next (`.figure`) rather than the mono face, so a metric row
+or a strip's duration does not read as terminal output.
+
 ### Home: the landing page
 
 - **Hero.** A full-bleed photo, a wing over a cloud deck (Unsplash, recorded in
@@ -206,8 +223,10 @@ checks every text pair for WCAG AA and every indicator for 3:1.
   evidence highlighting, not a quoted transcript), the three result states, then
   the globe of 583 towers on navy, three ways in, what this is not, and a closing
   line.
-- **Serif.** Instrument Serif sets Home's headings and stats, the wordmark, and
-  each app view's page title. Everything else is Atkinson Hyperlegible.
+- **Serif.** Instrument Serif sets Home's headings and stats and the ATCCast
+  wordmark, and nothing else. Inside the app the condensed display serif read as
+  a magazine headline over a tool, so the app's own type is Atkinson only (see
+  "App type" below).
 - **Motion.** One entrance on load: the hero copy rises and the photo settles,
   both off with `prefers-reduced-motion`. No scroll reveals. The globe's idle turn
   follows the rules below.

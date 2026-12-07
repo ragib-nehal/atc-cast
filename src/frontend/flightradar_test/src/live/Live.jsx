@@ -28,7 +28,7 @@ function StatCards({ feed, air, positions, log }) {
   const planes = positions.status === 'ok' ? (positions.aircraft || []).length : null;
   return (
     <section className="metrics" aria-label="This session at a glance">
-      <Metric label="Channel" mono={false} tone={`word on-air ${air}`} value={AIR[air]} note={feed?.name || 'No feed listed'} />
+      <Metric label="Channel" figure={false} tone={`word on-air ${air}`} value={AIR[air]} note={feed?.name || 'No feed listed'} />
       <Metric label="Aircraft nearby" value={planes ?? '–'}
         note={planes == null ? 'Positions not loaded' : `OpenSky, every ${positions.poll_s} s`} />
       <Metric label="Transmissions heard" value={heard} note={heard > 0 ? null : 'This session'}>
@@ -42,7 +42,7 @@ function StatCards({ feed, air, positions, log }) {
         )}
       </Metric>
       <Metric label="Last transmission"
-        value={last ? last.at.toLocaleTimeString([], { hourCycle: 'h23' }) : 'Nothing yet'} mono={Boolean(last)} tone={last ? undefined : 'word'}
+        value={last ? last.at.toLocaleTimeString([], { hourCycle: 'h23' }) : 'Nothing yet'} figure={Boolean(last)} tone={last ? undefined : 'word'}
         note={last ? (last.callsign ? <span className="mono">{last.callsign}</span> : 'No callsign identified') : 'Heard transmissions appear here'} />
     </section>
   );
@@ -376,7 +376,7 @@ export default function Live() {
               <audio ref={replay} preload="none" />
             </Card>
             <Card className="log" title="Conversation" titleId="log-title"
-              action={log.length ? <span className="mono">{log.length}</span> : null}>
+              action={log.length ? <span className="figure">{log.length}</span> : null}>
               {log.length === 0 ? <p className="muted">Nothing heard yet in this session. Press Listen live to start.</p> : (
                 <>
                   <ul className="exchanges">

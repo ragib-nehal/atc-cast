@@ -122,7 +122,7 @@ export default function Recordings() {
           <>
             <div className="card-head">
               <h2 className="card-title" id="recording-title">Recording {selectedNumber}</h2>
-              <span className="card-action mono">{selected.duration_s.toFixed(1)} s</span>
+              <span className="card-action figure">{selected.duration_s.toFixed(1)} s</span>
             </div>
             <p className="recording-context">
               <span className="place">{selectedRegion}</span>.{' '}

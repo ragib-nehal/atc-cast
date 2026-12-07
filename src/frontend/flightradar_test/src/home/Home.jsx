@@ -52,7 +52,7 @@ function ClipStrips({ clips }) {
         {clips.slice(0, 4).map((clip, index) => (
           <li key={clip.clip_id} className={index === 0 ? 'current' : undefined}>
             <span><strong>Recording {index + 1}</strong><small>{clipRegion(clip)}</small></span>
-            <span className="home-mono">{clip.duration_s.toFixed(1)} s</span>
+            <span className="home-figure">{clip.duration_s.toFixed(1)} s</span>
           </li>
         ))}
       </ul>

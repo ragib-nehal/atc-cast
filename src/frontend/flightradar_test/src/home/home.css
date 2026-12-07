@@ -17,7 +17,7 @@
 }
 .home-display { font-size: clamp(3.25rem, 8.2vw, 7.25rem); line-height: .94; letter-spacing: -0.025em; }
 .home-heading { font-size: clamp(2.25rem, 4.2vw, 3.75rem); line-height: 1; letter-spacing: -0.02em; }
-.home-mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.home-figure { font-variant-numeric: tabular-nums; }
 
 /* Top navigation floats over the photo. */
 .home-nav {
@@ -26,7 +26,7 @@
 }
 .home-brand { color: var(--ink); text-decoration: none; font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em; }
 .home-nav nav { display: flex; gap: 24px; margin-left: auto; }
-.home-nav nav a { color: var(--ink); font-weight: 650; font-size: .9375rem; text-decoration: none; }
+.home-nav nav a { color: var(--ink); font-weight: 600; font-size: .9375rem; text-decoration: none; }
 .home-nav nav a:hover { text-decoration: underline; }
 
 .home-cta {
@@ -103,7 +103,7 @@
 .home-strips li.current { border-left-color: var(--signal); background: #fff; border-color: var(--signal-line); }
 .home-strips strong { display: block; }
 .home-strips small { color: var(--ink-2); font-size: .875rem; }
-.home-strips .home-mono { color: var(--ink-2); font-size: .875rem; }
+.home-strips .home-figure { color: var(--ink-2); font-size: .875rem; }
 
 .home-sketch-head { margin-bottom: 16px; }
 .home-sketch-lines { display: flex; flex-wrap: wrap; gap: 10px 8px; padding: 18px; border-radius: 10px; background: var(--surface); }

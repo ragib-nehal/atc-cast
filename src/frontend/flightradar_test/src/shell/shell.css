@@ -19,7 +19,7 @@
 .side-nav { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .side-nav a {
   display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px;
-  border-radius: var(--radius-control); color: var(--nav-ink); font-weight: 650; font-size: .9375rem;
+  border-radius: var(--radius-control); color: var(--nav-ink); font-weight: 600; font-size: .9375rem;
   text-decoration: none;
 }
 .side-nav a:hover { color: #fff; background: var(--nav-hover); }
@@ -36,14 +36,14 @@
 .view-inner { width: min(100%, 1360px); margin-inline: auto; display: grid; gap: 16px; align-content: start; }
 
 .page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 8px; }
-.page-title { margin: 0; font: 400 clamp(2rem, 3vw, 2.5rem)/1.05 var(--serif); letter-spacing: -0.015em; color: var(--ink); }
+.page-title { margin: 0; font: 700 1.75rem/1.2 var(--sans); letter-spacing: -0.01em; color: var(--ink); }
 .page-subtitle { margin: 6px 0 0; color: var(--ink-2); font-size: 1rem; line-height: 1.45; }
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 /* Buttons shared by the views: navy primary, white secondary. Magenta stays for live and selection. */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px;
-  border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 650; font-size: .9375rem;
+  border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 600; font-size: .9375rem;
   text-decoration: none; white-space: nowrap;
 }
 .button.primary { color: #fff; background: var(--primary); }

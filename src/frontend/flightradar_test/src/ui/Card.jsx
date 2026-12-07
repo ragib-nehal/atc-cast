@@ -19,12 +19,12 @@ export function Card({ title, titleId, action, flush = false, className = '', as
   );
 }
 
-/** A small figure: a label, one value (a number in tabular mono, or a word), and a note. */
-export function Metric({ label, value, mono = true, tone, note, children }) {
+/** A small figure: a label, one value (a number in tabular figures, or a word), and a note. */
+export function Metric({ label, value, figure = true, tone, note, children }) {
   return (
     <div className="card metric">
       <h2 className="metric-label">{label}</h2>
-      <p className={`metric-value${mono ? ' mono' : ''}${tone ? ` ${tone}` : ''}`}>{value}</p>
+      <p className={`metric-value${figure ? ' figure' : ''}${tone ? ` ${tone}` : ''}`}>{value}</p>
       {note && <p className="metric-note">{note}</p>}
       {children}
     </div>

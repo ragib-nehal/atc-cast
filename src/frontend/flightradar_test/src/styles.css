@@ -98,7 +98,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .search-icon { position: relative; flex: 0 0 12px; height: 12px; margin-right: 3px; border: 1.75px solid var(--ink-2); border-radius: 50%; }
 .search-icon::after { content: ""; position: absolute; width: 6px; height: 1.75px; background: var(--ink-2); transform: rotate(45deg); right: -5px; bottom: -3px; }
 .directory-label { padding: 0 16px 8px; display: flex; align-items: baseline; gap: 6px; color: var(--ink-2); font-size: .875rem; }
-.directory-label h2 { margin: 0; font-size: .875rem; font-weight: 650; color: var(--ink-2); order: 2; }
+.directory-label h2 { margin: 0; font-size: .875rem; font-weight: 600; color: var(--ink-2); order: 2; }
 .directory-label > span { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; order: 1; }
 .tower-list { margin: 0; padding: 0 10px 12px; list-style: none; overflow-y: auto; scrollbar-width: thin; }
 .tower-list li + li { border-top: 1px solid var(--line); }
@@ -112,7 +112,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .tower-code { font: 700 .875rem var(--mono); color: var(--ink); letter-spacing: .02em; }
 .tower-row-text { display: grid; gap: 2px; }
 .tower-row-text strong, .tower-row-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tower-row-text strong { font-size: .9375rem; font-weight: 650; }
+.tower-row-text strong { font-size: .9375rem; font-weight: 600; }
 .tower-row-text span { color: var(--ink-2); font-size: .8125rem; }
 .row-arrow { font-size: 18px; line-height: 1; color: var(--coast); }
 .empty { padding-inline: 22px; }
@@ -141,7 +141,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .map-surface:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .map-regions, .map-caption, .map-zoom { position: absolute; z-index: 500; }
 .map-regions { top: 14px; right: 14px; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--coast); border-radius: 8px; background: var(--surface); }
-.map-regions button { background: transparent; padding: 6px 10px; border: 0; border-radius: 6px; font-size: .875rem; font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+.map-regions button { background: transparent; padding: 6px 10px; border: 0; border-radius: 6px; font-size: .875rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .map-regions button:hover { color: var(--ink); background: var(--page); }
 .map-regions button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .map-caption {
