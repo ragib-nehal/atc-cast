@@ -42,6 +42,9 @@ def main() -> int:
     parser.add_argument("--adapter", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    # Merge on the CPU: the GPU's rounding differs, and only the CPU result reproduces the
+    # checksum pinned in the recognizer registry (verified 2026-12-07 with MLX 0.32.4).
+    mx.set_default_device(mx.cpu)
 
     config = json.loads((args.adapter / "adapter_config.json").read_text())
     scale = config["lora_alpha"] / config["r"]

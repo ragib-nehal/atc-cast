@@ -48,6 +48,9 @@ test('the detail style puts the basemap under the dots and only when zoomed in',
   const ids = style.layers.map((layer) => layer.id);
   assert.deepEqual(ids, ['sphere', 'water', 'label_city', 'land-dots', 'points-halo', 'points']);
   assert.equal(style.layers[1].minzoom, DETAIL_FROM);
+  // The honeycomb is fully faded before the basemap appears, so a fitted route is never under it.
+  const dots = style.layers.find((layer) => layer.id === 'land-dots');
+  assert.deepEqual(dots.paint['icon-opacity'].slice(-2), [DETAIL_FROM, 0]);
   assert.equal(style.layers[2].minzoom, 8);
 });
 

@@ -47,6 +47,9 @@ export function hexImage(ratio = 1) {
 // The dots give way to the real basemap between these zooms.
 export const DETAIL_FROM = 4.5;
 export const DETAIL_FULL = 6;
+// The dots are gone before the basemap starts: by zoom 4.5 a hexagon is wider than 60 px, and
+// a half-faded honeycomb over the street map hid it whenever a flight was fitted at zoom 4.5-6.
+export const DOTS_GONE_FROM = 3.5;
 
 const feature = (lng, lat, properties = {}) => ({
   type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lng, lat] },
@@ -95,7 +98,7 @@ export function dotSizeStep(lat) {
 /** The globe's own layers: hexagon land dots in a honeycomb, then highlighted points with a soft halo. */
 export function globeLayers({ fadeDots = false, step = 1.2 } = {}) {
   const fade = (full) => (fadeDots
-    ? ['interpolate', ['linear'], ['zoom'], DETAIL_FROM, full, DETAIL_FULL, 0]
+    ? ['interpolate', ['linear'], ['zoom'], DOTS_GONE_FROM, full, DETAIL_FROM, 0]
     : full);
   return [
     {
@@ -143,7 +146,7 @@ export function globeStyle({ dots, points } = {}) {
 
 /**
  * The globe over a full basemap style (OpenFreeMap Positron): its layers appear from
- * DETAIL_FROM, the sphere warms to land color, and the dots fade out.
+ * DETAIL_FROM, the sphere warms to land color, and the dots have faded out just before.
  */
 export function withDetail(base, detail) {
   const layers = detail.layers
