@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
+import { DEMO_COMMAND } from '../shell/demoCommand.js';
 import { PageHeader } from '../shell/PageHeader.jsx';
 import { Card } from '../ui/Card.jsx';
 import './recordings.css';
@@ -113,7 +114,7 @@ export default function Recordings() {
         {catalogError && (
           <div className="empty-card">
             <h2 id="recording-title">The recording service isn't running</h2>
-            <p role="alert">Start the local ATC demo with ./scripts/dev demo, then try again.</p>
+            <p role="alert">Start the local demo with <code className="mono">{DEMO_COMMAND}</code>, then press Try again.</p>
             <button type="button" className="button secondary" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
           </div>
         )}

@@ -1,6 +1,6 @@
 import React from 'react';
 
-/** Each app view opens with a serif title, one plain line under it, and its main controls. */
+/** Each app view opens with its title, one plain line under it, and its main controls. */
 export function PageHeader({ title, subtitle, id, children }) {
   return (
     <header className="page-header">

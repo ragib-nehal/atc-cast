@@ -9,6 +9,7 @@ import {
 } from './flight.js';
 import { logStats, outcomeShares } from './stats.js';
 import { PageHeader } from '../shell/PageHeader.jsx';
+import { DEMO_COMMAND } from '../shell/demoCommand.js';
 import { Card, Metric } from '../ui/Card.jsx';
 import './live.css';
 
@@ -155,6 +156,9 @@ export default function Live() {
   const current = useRef(null);
   const closeRef = useRef(null);
   const feed = feeds?.find((item) => item.id === feedId);
+  // The feed list answered with nothing (or did not answer): the button cannot work, so say how to start it.
+  const offline = Array.isArray(feeds) && feeds.length === 0;
+  const startLine = offline ? `No live feed is available. Start the local demo with ${DEMO_COMMAND}, then reload this page.` : 'Press Listen live to start.';
   const kept = useRef(new Map());
 
   useEffect(() => {
@@ -348,7 +352,8 @@ export default function Live() {
         <PageHeader title="Live" id="live-title"
           subtitle={feed ? `${feed.region || feed.name}. ${feedNote(feed)}` : 'Hear a channel as it happens and read each transmission.'}>
           {feedPicker}
-          <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}>
+          <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}
+            aria-describedby={offline ? 'live-offline' : undefined}>
             <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop listening' : 'Listen live'}
           </button>
         </PageHeader>
@@ -369,7 +374,9 @@ export default function Live() {
             )}
             <Card className="channel" title="On the channel now" titleId="channel-title">
               <div className="channel-now" aria-live="polite">
-                <p className="channel-label">{now.label}</p>
+                {offline && !listening
+                  ? <p className="channel-label" id="live-offline">{startLine}</p>
+                  : <p className="channel-label">{now.label}</p>}
                 {now.partial && <p className="channel-partial">{now.partial}</p>}
               </div>
               <audio ref={audio} preload="none" />
@@ -377,7 +384,7 @@ export default function Live() {
             </Card>
             <Card className="log" title="Conversation" titleId="log-title"
               action={log.length ? <span className="figure">{log.length}</span> : null}>
-              {log.length === 0 ? <p className="muted">Nothing heard yet in this session. Press Listen live to start.</p> : (
+              {log.length === 0 ? <p className="muted">Nothing heard yet in this session.{offline ? '' : ' Press Listen live to start.'}</p> : (
                 <>
                   <ul className="exchanges">
                     {shownLog.map((entry) => {
