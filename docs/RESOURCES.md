@@ -169,6 +169,7 @@ change, so check them again before relying on any entry.
 | --- | --- | --- | --- |
 | [Natural Earth v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson) 1:110m land, 1:50m admin-0 countries | World basemap. Built by `scripts/build_basemap.py` into `demo_assets/world.json`; the ATCCast dotted globe, built by `tools/build_land_dots.py` into `src/data/landDots.json` | Public domain | **In use.** Credited in the app footer |
 | [Atkinson Hyperlegible Next and Mono](https://github.com/googlefonts/atkinson-hyperlegible-next) | Interface text. The mono face sets callsigns, values, and raw machine text, and distinguishes 0/O and 1/l/I | SIL OFL 1.1, licences in `demo_assets/fonts/` | **In use.** Latin subset, WOFF2, served same-origin |
+| [Instrument Serif](https://github.com/Instrument/instrument-serif) | Headlines on the ATCCast landing page only | SIL OFL 1.1, licence in `flightradar_test/public/fonts/OFL-InstrumentSerif.txt` | **In use.** Regular weight, WOFF2 converted from the Google Fonts release, served same-origin |
 
 ### Live context, airport catalog, and basemap (added December 7, 2026)
 

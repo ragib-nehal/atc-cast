@@ -142,3 +142,30 @@ dark-dashboard defaults and replaced them with choices tied to air traffic contr
 - **Model honesty.** Every result names the model that produced it ("Fine-tuned for
   ATC" or "Untuned Whisper") and its transcription time. **Compare with untuned
   model** runs the same clip on the base model and shows both results together.
+
+## ATCCast landing page (December 7 design pass)
+
+ATCCast opens on **Home** (`#home`), a short page that says what the app does
+and links to the three views. It takes cues from two references: a light
+aviation landing page with large serif headlines, and a live dashboard with
+a dotted globe.
+
+- **Hero.** The headline sits beside a dotted globe of the 583 towered U.S.
+  airports. No stock photo is used: the globe shows real data. The calls to action
+  are **Play a recording** (the one filled magenta pill) and **Listen live**.
+  A card with the approved recording count appears only when the recording
+  service answers.
+- **Serif exception.** Instrument Serif (SIL OFL, bundled in `public/fonts`) sets
+  the landing page's `h1` and `h2` only. Everything else, including the rest of
+  the app, stays in Atkinson Hyperlegible Next. Sentence case still applies.
+- **One shadow.** The floating hero card has a soft shadow so it reads above the
+  globe. All other landing surfaces follow the no-shadow rule.
+- **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
+  Natural Earth land as an even grid of slate dots, with points in chart magenta.
+  It needs no tiles, so it works offline. While idle it turns once in about four
+  minutes, eastward like the Earth. The turn stops on hover or drag, while the
+  tab is hidden, and always with `prefers-reduced-motion`. A move to a new area
+  uses the 750 ms ease-out from Motion.
+- **Copy.** It states plainly that the app is for learning and research, that
+  machine transcripts can be wrong, and that it does not guess a controller's
+  reasons.

@@ -12,6 +12,16 @@ npm run dev
 tower coverage and search, transcript evidence, and the context contract and
 fallback.
 
+## Home
+
+ATCCast opens on **Home** (`#home`): what the app does, how a result is
+labelled, and links to the three views. The hero globe (`map/DotGlobe.jsx`) is
+MapLibre's globe projection over `src/data/landDots.json`, Natural Earth land
+sampled by `tools/build_land_dots.py`, so it needs no tiles. The recording
+count card appears only when the recording service answers. Headlines use
+Instrument Serif, bundled in `public/fonts`; see
+[DESIGN.md](../../../DESIGN.md#atccast-landing-page-december-7-design-pass).
+
 ## Recordings
 
 Start the [local Python recording demo](../../../docs/RECORDING_DEMO.md) with
@@ -20,7 +30,7 @@ Start the [local Python recording demo](../../../docs/RECORDING_DEMO.md) with
 the recorded clip list, WAV requests, and transcription requests on loopback.
 It uses the Python demo's approved manifest and pinned local recognizer.
 
-ATCCast opens on **Recordings**. Playback and results lead, with the world map
+On **Recordings**, playback and results lead, with the world map
 and recording list alongside on desktop and below on phones. This carries
 forward the [listening-first comparison](../../../DESIGN.md) from the Python demo.
 The world map uses the demo's bundled Natural Earth asset and shows only regions

@@ -9,8 +9,9 @@ import './context/context.css';
 
 const Recordings = lazy(() => import('./recordings/Recordings.jsx'));
 const Live = lazy(() => import('./live/Live.jsx'));
-const VIEWS = ['recordings', 'live', 'towers'];
-const viewFromHash = () => VIEWS.find((view) => location.hash === `#${view}`) ?? 'recordings';
+const Home = lazy(() => import('./home/Home.jsx'));
+const VIEWS = ['home', 'recordings', 'live', 'towers'];
+const viewFromHash = () => VIEWS.find((view) => location.hash === `#${view}`) ?? 'home';
 
 const towerPoint = (tower) => ({ latitude: tower.position[0], longitude: tower.position[1] });
 
@@ -81,7 +82,10 @@ export default function App() {
   const { context, retry } = useContextFeed();
 
   React.useEffect(() => {
-    const updateView = () => setView(viewFromHash());
+    const updateView = () => {
+      setView(viewFromHash());
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', updateView);
     return () => window.removeEventListener('hashchange', updateView);
   }, []);
@@ -89,10 +93,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <a className="brand" href="#home" aria-current={view === 'home' ? 'page' : undefined}>
           <strong>ATCCast</strong>
           <span className="brand-note">Recorded air traffic control, explained</span>
-        </div>
+        </a>
         <nav className="app-nav" aria-label="Views">
           <a href="#recordings" aria-current={view === 'recordings' ? 'page' : undefined}>Recordings</a>
           <a href="#live" aria-current={view === 'live' ? 'page' : undefined}>Live</a>
@@ -101,7 +105,7 @@ export default function App() {
       </header>
       {view === 'towers' ? <Towers context={context} onRetryContext={retry} /> : (
         <Suspense fallback={<main className="recordings-loading" role="status">Loading…</main>}>
-          {view === 'live' ? <Live /> : <Recordings />}
+          {view === 'live' ? <Live /> : view === 'home' ? <Home /> : <Recordings />}
         </Suspense>
       )}
     </div>
