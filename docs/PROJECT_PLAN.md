@@ -157,9 +157,14 @@ and its Option A was chosen: run the tested Python service and read its one endp
   `mlx-community/whisper-large-v3-turbo-4bit` (revision `0f058d3`). None
   explained: 23 unsupported and 7 uncertain (12 `no_supported_command`, 11
   `additional_content`, 6 `asr_signal`, 1 `incomplete_instruction`). This is a
-  qualitative development-split observation, not an evaluation result. The
-  release review is pending the team's audience decision, because team sharing
-  for UWB-ATCC is recorded as unknown.
+  qualitative development-split observation, not an evaluation result.
+- **Replay in the app, untuned model for now.** On 2026-12-07 the release review
+  was written with audience `team` (the narrowest audience; team sharing for
+  UWB-ATCC is still recorded as unknown, so nothing is hosted or shared) and the
+  30 runs were exported to the data root. The local dev server plays that export
+  through `ATC_APP_REPLAY_DIR`, and `./scripts/dev demo` transcribes live with
+  the same untuned model. The fine-tuned model replaces it once it is trained and
+  evaluated; that needs fresh runs, a new review and a new export.
 
 ### November 27 proposal: live-mode prototype (pending team review)
 

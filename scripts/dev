@@ -27,6 +27,9 @@ case "$action" in
         for clip_id in ${ATC_DEMO_CLIPS:-}; do
             set -- "$@" --clip-id "$clip_id"
         done
+        if [ -n "${ATC_DEMO_MODEL_DIR:-}" ]; then
+            set -- "$@" --model-dir "$ATC_DEMO_MODEL_DIR"
+        fi
         if [ -n "${ATC_DEMO_COMPARE_MODEL:-}" ]; then
             set -- "$@" --compare-model "$ATC_DEMO_COMPARE_MODEL"
         fi

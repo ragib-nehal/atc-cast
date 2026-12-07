@@ -1,25 +1,30 @@
 import { createReadStream, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
+// The repository's local .env (gitignored; see .env.example) is read here too, so `npm run dev`
+// finds the data root's replay and the recording server without exported variables. Only the
+// ATC_ keys and the context-service address are read, and the shell's own values win.
+const localEnv = loadEnv('development', resolve(here, '../../..'), ['ATC_', 'VITE_ATC_CONTEXT_API']);
+const env = (name) => process.env[name] ?? localEnv[name];
 // data/context.json (the saved snapshot) is served from ATC_APP_DATA_DIR first,
 // then from the synthetic fixtures. The page labels fixture context as
 // illustrative. Point ATC_APP_DATA_DIR at a locally captured folder
 // (e.g. data/local/app); never commit it.
 const samplesDir = resolve(here, '../../../data/samples/app');
-const dataDirs = [process.env.ATC_APP_DATA_DIR && resolve(process.env.ATC_APP_DATA_DIR), samplesDir].filter(Boolean);
+const dataDirs = [env('ATC_APP_DATA_DIR') && resolve(env('ATC_APP_DATA_DIR')), samplesDir].filter(Boolean);
 // A replay export (python -m atc_release.replay; docs/APP_DEMO_RUNBOOK.md): its data/clips.json
 // and audio/<clip_id>.wav let Recordings play saved results without the Python server. The
 // synthetic clips.json fixture is never served: it would show invented clips as recordings.
-const replayDir = process.env.ATC_APP_REPLAY_DIR && resolve(process.env.ATC_APP_REPLAY_DIR);
+const replayDir = env('ATC_APP_REPLAY_DIR') && resolve(env('ATC_APP_REPLAY_DIR'));
 // The local context service (python -m atc_api). When set, /api/context is proxied to
 // it and the page asks it before the saved context.json. Local only; see
 // docs/LIVE_DATA_INTEGRATION.md.
-const contextApi = process.env.VITE_ATC_CONTEXT_API;
+const contextApi = env('VITE_ATC_CONTEXT_API');
 
-const port = Number(process.env.ATC_RECORDING_PORT || 8770);
+const port = Number(env('ATC_RECORDING_PORT') || 8770);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('ATC_RECORDING_PORT must be a valid loopback port');
 }

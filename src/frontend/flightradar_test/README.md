@@ -40,6 +40,11 @@ Start the [local Python recording demo](../../../docs/RECORDING_DEMO.md) with
 the recorded clip list, WAV requests, and transcription requests on loopback.
 It uses the Python demo's approved manifest and pinned local recognizer.
 
+Vite also reads the `ATC_` keys and `VITE_ATC_CONTEXT_API` from the repository's
+gitignored `.env` (see `.env.example`); a variable set in the shell wins. With
+`ATC_APP_REPLAY_DIR` set to a replay export, Recordings and Home play that saved
+replay when the Python demo is off ([replay runbook](../../../docs/APP_DEMO_RUNBOOK.md)).
+
 On **Recordings**, playback and results lead, with the world map
 and recording list alongside on desktop and below on phones. This carries
 forward the [listening-first comparison](../../../DESIGN.md) from the Python demo.

@@ -21,12 +21,17 @@ The exporter never transcribes. It only projects saved runs, and it refuses a
 run saved before the clause-by-clause reading existed. Make one run per clip with
 the current pipeline:
 
+Set the local keys once in the repository's `.env` (gitignored; the keys are
+listed in `.env.example`): `ATC_DATA_ROOT`, `ATC_DEMO_MANIFEST`
+(`02_working/exports/uwb-v0.1/app/development.jsonl`), `ATC_DEMO_MODEL`
+(`base-4bit`, the untuned model), `ATC_DEMO_MODEL_DIR` when the cached model
+files sit directly in a folder rather than under `<cache>/<revision>/`, and
+`ATC_DEMO_PYTHON` for an interpreter with the `local-asr` extra. Then:
+
 ```sh
-export PYTHONPATH="$PWD/src" ATC_DATA_ROOT=~/atc-data
-python -m atc_input.demo --data-root "$ATC_DATA_ROOT" \
-    --manifest 02_working/exports/uwb-v0.1/app/development.jsonl --model base-4bit
+./scripts/dev demo --port 8770
 # then, for each clip ID in the manifest:
-curl -s -X POST "http://127.0.0.1:8765/api/clips/<clip_id>/process"
+curl -s -X POST "http://127.0.0.1:8770/api/clips/<clip_id>/process"
 ```
 
 Each run is saved as `06_pipeline_runs/recording-demo/<run_id>.json`. Speech
@@ -74,8 +79,10 @@ The exporter refuses, and writes nothing, when:
 - a run has no clause-by-clause reading;
 - the output folder already exists.
 
-To see the replay in the app, point the Vite dev server at it:
-`ATC_APP_DATA_DIR=<export folder>/data npm --prefix src/frontend/flightradar_test run dev`.
+To see the replay in the app, set `ATC_APP_REPLAY_DIR=<export folder>` in `.env`
+and run `npm --prefix src/frontend/flightradar_test run dev`. With
+`./scripts/dev demo --port 8770` running, Recordings lists the clips live and can transcribe
+them again; without it, Recordings and Home play the saved replay.
 
 ## 4. Bundle a static app (optional)
 
