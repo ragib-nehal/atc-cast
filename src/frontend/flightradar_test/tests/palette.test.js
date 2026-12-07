@@ -23,7 +23,11 @@ const TEXT = [
   ['explained', 'explained-wash'], ['uncertain', 'uncertain-wash'], ['unsupported', 'unsupported-wash'],
   ['ink', 'strip'], ['ink-2', 'strip'], ['error', 'surface'],
 ];
-const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip']];
+const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip'],
+  // Map marks: navy aircraft and towers, magenta selection and on-air points, on water and land.
+  ['ink', 'water'], ['ink', 'land'], ['signal', 'water'], ['signal', 'land']];
+// Map place names are text on the basemap.
+TEXT.push(['map-ink', 'water'], ['map-ink', 'land']);
 
 test('every token in the pairs is a defined hex colour', () => {
   for (const name of [...TEXT, ...UI].flat()) assert.ok(tokens[name], `--${name} is missing`);
@@ -35,3 +39,12 @@ for (const [fg, bg] of TEXT) {
 for (const [fg, bg] of UI) {
   test(`--${fg} on --${bg} meets 3:1 for interface parts`, () => assert.ok(contrast(fg, bg) >= 3, contrast(fg, bg).toFixed(2)));
 }
+
+test('the canvas map colours mirror the CSS basemap tokens', async () => {
+  const { MAP_COLORS } = await import('../src/map/mapStyle.js');
+  const { GLOBE_COLORS } = await import('../src/map/globe.js');
+  assert.deepEqual(MAP_COLORS, { land: tokens.land, water: tokens.water, shore: tokens.shore, ink: tokens['map-ink'] });
+  assert.equal(GLOBE_COLORS.sphere, tokens.water);
+  assert.equal(GLOBE_COLORS.land, tokens.land);
+  assert.equal(GLOBE_COLORS.dot, tokens['land-dot']);
+});

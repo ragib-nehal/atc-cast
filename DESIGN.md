@@ -166,7 +166,8 @@ checks every text pair for WCAG AA and every indicator for 3:1.
 | `--signal` family | `#a01a5f` … | Sectional-chart magenta, only for on air, live, playback, selection and evidence |
 | `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on navy) |
 | `--explained` / `--uncertain` (+ `-edge`) / `--unsupported` | `#1c6644` / `#7a4f00` (`#b07d00`) / `#44515c` | Result states, always an icon and a word. Uncertain borrows taxiway-sign amber |
-| `--water` | `#e3ecf3` | Sky tint for map water and the globe sphere |
+| `--water` / `--land` | `#cfe3f1` / `#e4efe8` | Sky-blue water and muted mint-teal land on every map (globe, Positron, coverage map), so the maps carry colour |
+| `--shore` / `--land-dot` / `--map-ink` | `#9fb8b0` / `#6f9a8c` / `#56636e` | Map borders, globe land dots, and place names (4.5:1 on land and water). `--coast` stays the UI hairline |
 
 ### Layout: sidebar and cards
 

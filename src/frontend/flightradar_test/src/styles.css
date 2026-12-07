@@ -34,8 +34,13 @@
   --nav-hover: #1c2d42;
   --primary: #0f1d2e;
   --primary-hover: #24384f;
-  --water: #e3ecf3;
-  --land: #fbfbf8;
+  /* Basemap: sky-blue water and muted mint-teal land, so the maps carry colour; magenta stays for
+     playback, selection and evidence. --shore draws map borders only; --coast stays the UI hairline. */
+  --water: #cfe3f1;
+  --land: #e4efe8;
+  --shore: #9fb8b0;
+  --land-dot: #6f9a8c;
+  --map-ink: #56636e;
   --coast: #b4c1cd;
   --signal: #a01a5f;
   --signal-ink: #7d1149;

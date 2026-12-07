@@ -63,8 +63,8 @@
 .coverage-map svg:active { cursor: grabbing; }
 .coverage-map svg:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .coverage-map .map-water { fill: var(--water); }
-.coverage-map .map-land { fill: var(--land); stroke: var(--coast); stroke-width: .6; vector-effect: non-scaling-stroke; }
-.coverage-map .map-detail { fill: var(--land); stroke: var(--coast); stroke-width: .8; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .4s; }
+.coverage-map .map-land { fill: var(--land); stroke: var(--shore); stroke-width: .6; vector-effect: non-scaling-stroke; }
+.coverage-map .map-detail { fill: var(--land); stroke: var(--shore); stroke-width: .8; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity .4s; }
 .coverage-map.zoomed .map-detail { opacity: 1; }
 .coverage-map .region { cursor: pointer; outline: none; }
 .coverage-map .region-pulse { display: none; }

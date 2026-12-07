@@ -4,18 +4,19 @@
 // loaded at view time; never bulk-download or bundle them.
 export const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 
-// Mirrors the CSS tokens in styles.css (--land, --water, --coast), because MapLibre
-// paints on a canvas and cannot read CSS custom properties.
+// Mirrors the CSS tokens in styles.css (--land, --water, --shore, --map-ink), because MapLibre
+// paints on a canvas and cannot read CSS custom properties. tests/palette.test.js keeps them in step.
+export const MAP_COLORS = { land: '#e4efe8', water: '#cfe3f1', shore: '#9fb8b0', ink: '#56636e' };
 const TINTS = [
-  ['background', 'background-color', '#fbfbf8'],
-  ['water', 'fill-color', '#e3ecf3'],
-  ['park', 'fill-color', '#f1f3ef'],
-  ['landuse_residential', 'fill-color', '#f4f5f2'],
-  ['boundary_2', 'line-color', '#b4c1cd'],
-  ['boundary_3', 'line-color', '#b4c1cd'],
+  ['background', 'background-color', MAP_COLORS.land],
+  ['water', 'fill-color', MAP_COLORS.water],
+  ['park', 'fill-color', '#d9eadf'],
+  ['landuse_residential', 'fill-color', '#dde9e2'],
+  ['boundary_2', 'line-color', MAP_COLORS.shore],
+  ['boundary_3', 'line-color', MAP_COLORS.shore],
 ];
-// Place names step back so the towers lead.
-const PLACE_INK = '#6b7782';
+// Place names step back so the towers lead, while staying readable (4.5:1) on land and water.
+const PLACE_INK = MAP_COLORS.ink;
 
 export function tintBasemap(map) {
   for (const [layer, property, color] of TINTS) {

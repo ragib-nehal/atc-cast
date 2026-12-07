@@ -2,9 +2,9 @@
 
 // Mirrors the CSS tokens, because MapLibre paints on a canvas.
 export const GLOBE_COLORS = {
-  sphere: '#e3ecf3',
-  land: '#fbfbf8',
-  dot: '#8fa3b8',
+  sphere: '#cfe3f1',
+  land: '#e4efe8',
+  dot: '#6f9a8c',
   signal: '#a01a5f',
   halo: '#ffffff',
 };
