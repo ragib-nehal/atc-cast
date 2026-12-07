@@ -72,19 +72,38 @@ export function boxBounds([south, west, north, east]) {
   return [[west, south], [east, north]];
 }
 
+/** How much smaller MapLibre's globe is at a centre latitude than at the equator, at one zoom. */
+const latScale = (lat) => Math.cos((Math.min(Math.abs(lat), 85.051129) * Math.PI) / 180);
+
+/**
+ * The land hexagons' icon-size expression. They grow with zoom (base 2) so the gaps stay a fixed
+ * share of the spacing, and with 1/cos(latitude) of the centre, because MapLibre draws the globe
+ * that much larger there at the same zoom (it lowers the zoom as you pan toward a pole).
+ */
+export function dotSize(step = 1.2, lat = 0) {
+  const size = hexIconSize(step) / latScale(lat);
+  // From zoom -3: dragging toward a pole lowers the zoom below 0, and a curve that stopped at 0
+  // would hold the hexagons at their zoom-0 size there while the globe stays the same.
+  return ['interpolate', ['exponential', 2], ['zoom'], -3, size / 8, 8, size * 256];
+}
+
+/** Rounds the latitude scale into 5% steps, so the hexagons are re-sized only when it shows. */
+export function dotSizeStep(lat) {
+  return Math.round(Math.log(1 / latScale(lat)) / Math.log(1.05));
+}
+
 /** The globe's own layers: hexagon land dots in a honeycomb, then highlighted points with a soft halo. */
 export function globeLayers({ fadeDots = false, step = 1.2 } = {}) {
   const fade = (full) => (fadeDots
     ? ['interpolate', ['linear'], ['zoom'], DETAIL_FROM, full, DETAIL_FULL, 0]
     : full);
-  const size = hexIconSize(step);
   return [
     {
       // Sized with zoom so the gaps stay even. Viewport-aligned: map-aligned symbols drop out on MapLibre's globe.
       id: 'land-dots', type: 'symbol', source: 'land-dots',
       layout: {
         'icon-image': HEX_ICON,
-        'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 0, size, 8, size * 256],
+        'icon-size': dotSize(step),
         'icon-pitch-alignment': 'viewport',
         'icon-rotation-alignment': 'viewport',
         'icon-allow-overlap': true,
@@ -158,11 +177,36 @@ export function spinStep([lng, lat], seconds) {
 }
 
 /** The zoom at which a globe fills `fraction` of a square `size` px wide (MapLibre draws it about 163 px across at zoom 0). */
-export function fitZoom(size, fraction = 0.92) {
-  return Math.log2(Math.max(size, 1) * fraction / 163);
+/** MapLibre's default vertical field of view, in degrees (getVerticalFieldOfView()). */
+export const GLOBE_FOV = 36.87;
+
+/** The camera's distance to the map centre in CSS pixels, for a canvas height and field of view. */
+const cameraDistance = (height, fov) => (0.5 / Math.tan((fov * Math.PI) / 360)) * height;
+
+
+/**
+ * The globe's on-screen radius in CSS pixels. MapLibre scales the sphere by 1/cos(latitude) of the
+ * centre, and its perspective camera sees less than half the sphere, so the outline is
+ * f*R / sqrt(f^2 + 2fR) for a sphere of radius R seen from distance f. Checked against pixel
+ * measurements of the rendered globe at several latitudes and zooms (within 0.5 px).
+ */
+export function globeRadius(zoom, { lat = 0, height = 600, fov = GLOBE_FOV } = {}) {
+  const sphere = (512 * 2 ** zoom) / (2 * Math.PI) / latScale(lat);
+  const f = cameraDistance(height, fov);
+  return (f * sphere) / Math.sqrt(f * f + 2 * f * sphere);
 }
 
-/** The globe's on-screen radius in CSS pixels at a zoom (MapLibre draws it 512 * 2^z / pi px across). */
-export function globeRadius(zoom) {
-  return (512 * 2 ** zoom) / (2 * Math.PI);
+/** The zoom at which the globe fills `fraction` of a box `size` px across (the inverse of globeRadius). */
+export function fitZoom(size, fraction = 0.92, { lat = 0, height = size, fov = GLOBE_FOV } = {}) {
+  const r = (Math.max(size, 1) * fraction) / 2;
+  const f = cameraDistance(Math.max(height, 1), fov);
+  const sphere = (r * r + r * Math.sqrt(r * r + f * f)) / f;
+  return Math.log2((sphere * 2 * Math.PI * latScale(lat)) / 512);
 }
+
+/**
+ * Camera limits for the globe: always upright and facing it (no pitch or rotation), because the
+ * lit sphere is drawn flat behind the canvas; and never smaller than about half its box.
+ */
+export const GLOBE_CAMERA = { maxPitch: 0, pitchWithRotate: false, dragRotate: false, touchPitch: false };
+export const MIN_FIT = 0.5;

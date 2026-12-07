@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 import {
-  DETAIL_FROM, DETAIL_FULL, dotCollection, fitZoom, globeRadius, globeStyle, HEX_ICON, hexImage, pointCollection, spinStep, withDetail,
+  DETAIL_FROM, DETAIL_FULL, dotCollection, dotSize, dotSizeStep, fitZoom, GLOBE_CAMERA, globeRadius, globeStyle, MIN_FIT, HEX_ICON, hexImage, pointCollection, spinStep, withDetail,
 } from './globe.js';
 import { STYLE_URL, tintBasemap } from './mapStyle.js';
 
@@ -51,13 +51,17 @@ export function DotGlobe({
         container: node.current,
         style: base(),
         center: initial.center,
-        zoom: fit ? fitZoom(Math.min(node.current.clientWidth, node.current.clientHeight)) : initial.zoom,
+        zoom: fit ? fitZoom(Math.min(node.current.clientWidth, node.current.clientHeight), undefined, { lat: initial.center[1], height: node.current.clientHeight }) : initial.zoom,
         interactive,
         attributionControl: detail ? { compact: true } : false,
         renderWorldCopies: false,
         maxZoom: detail ? 14 : 5,
-        minZoom: 0.6,
+        minZoom: fitZoom(Math.min(node.current.clientWidth, node.current.clientHeight), MIN_FIT, { height: node.current.clientHeight }),
+        ...GLOBE_CAMERA,
       });
+      // Upright only: no right-drag, two-finger or keyboard rotation (the sphere disc assumes it).
+      map.touchZoomRotate.disableRotation();
+      map.keyboard.disableRotation();
       mapRef.current = map;
       // The hexagon icon. Each style (the first, and the Positron swap) needs it before the land is
       // laid out, so add it on style.load and resend the dots: tiles laid out without it stay empty.
@@ -67,9 +71,21 @@ export function DotGlobe({
         map.addImage(HEX_ICON, hexImage(ratio), { pixelRatio: ratio });
       };
       map.on('styleimagemissing', (event) => { if (event.id === HEX_ICON) addHex(); });
+      // MapLibre draws the globe larger toward the poles at the same zoom, so the hexagons are
+      // re-sized with the centre's latitude (in 5% steps) to keep the honeycomb closed.
+      let sizeStep = null;
+      const sizeDots = () => {
+        const { lat } = map.getCenter();
+        if (dotSizeStep(lat) === sizeStep || !map.getLayer('land-dots')) return;
+        sizeStep = dotSizeStep(lat);
+        map.setLayoutProperty('land-dots', 'icon-size', dotSize(undefined, lat));
+      };
+      map.on('move', sizeDots);
       map.on('style.load', () => {
         addHex();
         map.getSource('land-dots')?.setData(dotCollection(land.default.dots));
+        sizeStep = null;
+        sizeDots();
       });
       // Keep the sphere disc under the globe: centred in the box, the globe's radius, and gone once
       // the street-level basemap has taken over.
@@ -77,8 +93,8 @@ export function DotGlobe({
         const disc = sphere.current;
         if (!disc || !node.current) return;
         const zoom = map.getZoom();
-        const radius = globeRadius(zoom);
         const { clientWidth: w, clientHeight: h } = node.current;
+        const radius = globeRadius(zoom, { lat: map.getCenter().lat, height: h, fov: map.getVerticalFieldOfView() });
         disc.style.width = `${radius * 2}px`;
         disc.style.height = `${radius * 2}px`;
         disc.style.transform = `translate(${w / 2 - radius}px, ${h / 2 - radius}px)`;
@@ -97,7 +113,9 @@ export function DotGlobe({
       resize = new ResizeObserver(() => {
         map.resize();
         const { clientWidth, clientHeight } = node.current ?? {};
-        if (fitting && clientWidth) map.setZoom(fitZoom(Math.min(clientWidth, clientHeight)));
+        if (!clientWidth) return;
+        map.setMinZoom(fitZoom(Math.min(clientWidth, clientHeight), MIN_FIT, { height: clientHeight }));
+        if (fitting) map.setZoom(fitZoom(Math.min(clientWidth, clientHeight), undefined, { lat: map.getCenter().lat, height: clientHeight }));
       });
       resize.observe(node.current);
       map.once('load', () => {

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  boxBounds, DETAIL_FROM, fitZoom, globeRadius, globeStyle, HEX_ICON, HEX_PX, hexIconSize, pointCollection, spinStep, withDetail,
+  boxBounds, DETAIL_FROM, dotSize, dotSizeStep, fitZoom, GLOBE_CAMERA, globeRadius, MIN_FIT, globeStyle, HEX_ICON, HEX_PX, hexIconSize, pointCollection, spinStep, withDetail,
 } from '../src/map/globe.js';
 
 const land = JSON.parse(await readFile(new URL('../src/data/landDots.json', import.meta.url), 'utf8'));
@@ -68,18 +68,46 @@ test('land is drawn as hexagon icons over a clear sphere, so the CSS sphere show
 });
 
 test('the honeycomb hexagons nearly touch at every zoom', () => {
-  // At zoom 0 the gap between dots 1.2 degrees apart is the globe radius times the angle.
-  const gap = globeRadius(0) * (1.2 * Math.PI / 180);
+  // At zoom 0 the gap between dots 1.2 degrees apart, at the centre of the globe, is the
+  // world radius (512 / 2pi px) times the angle.
+  const gap = (512 / (2 * Math.PI)) * (1.2 * Math.PI / 180);
   const hex = hexIconSize(1.2) * HEX_PX;
   assert.ok(hex / gap > 0.85 && hex / gap < 1.1, (hex / gap).toFixed(2));
   const size = globeStyle({ dots: [] }).layers[1].layout['icon-size'];
   assert.deepEqual(size.slice(0, 2), ['interpolate', ['exponential', 2]]);
 });
 
-test('the sphere disc and the fitted globe agree on size', () => {
+test('the sphere disc and the fitted globe agree on size, at any latitude', () => {
   // fitZoom sizes the globe to 92% of the box; the disc's diameter must match.
-  const zoom = fitZoom(600);
-  assert.ok(Math.abs(globeRadius(zoom) * 2 - 600 * 0.92) < 2);
+  for (const lat of [0, 34, 60, 80]) {
+    const zoom = fitZoom(600, 0.92, { lat, height: 600 });
+    assert.ok(Math.abs(globeRadius(zoom, { lat, height: 600 }) * 2 - 600 * 0.92) < 0.5, String(lat));
+  }
+});
+
+test('the disc radius matches the globe MapLibre draws, toward the poles and in perspective', () => {
+  // Pixel measurements of the rendered globe in a 606 px tall box (default field of view).
+  for (const [lat, zoom, measured] of [[0, 1, 140], [40, 1, 175.5], [0, 2.2, 277]]) {
+    assert.ok(Math.abs(globeRadius(zoom, { lat, height: 606 }) - measured) < 1.5, `${lat} ${zoom}`);
+  }
+  // Away from the equator MapLibre draws the same zoom larger.
+  assert.ok(globeRadius(1, { lat: 60 }) > globeRadius(1, { lat: 0 }) * 1.3);
+});
+
+test('the hexagons keep their share of the spacing toward the poles', () => {
+  // A drag to latitude L keeps the globe's size by lowering the zoom by log2(1/cos L), below 0
+  // near the poles; the hexagon's size at that zoom and latitude must equal the equator's.
+  const at = (expr, zoom) => {
+    const [, , , z0, s0, z1, s1] = expr;
+    assert.ok(zoom >= z0 && zoom <= z1, `zoom ${zoom} outside the curve`);
+    return s0 * 2 ** (zoom - z0);
+  };
+  const equator = at(dotSize(1.2, 0), 1);
+  for (const lat of [45, 70, 82]) {
+    const zoom = 1 + Math.log2(Math.cos((lat * Math.PI) / 180));
+    assert.ok(Math.abs(at(dotSize(1.2, lat), zoom) / equator - 1) < 1e-9, String(lat));
+  }
+  assert.ok(dotSizeStep(0) === 0 && dotSizeStep(60) > dotSizeStep(30));
 });
 
 test('the land dots form a honeycomb: neighbouring rows are offset by half a column', () => {
@@ -90,4 +118,12 @@ test('the land dots form a honeycomb: neighbouring rows are offset by half a col
   assert.ok(near0.length >= 2);
   const gaps = near0.map((lat) => { const l = rows.get(lat).sort((a, b) => a - b); return ((l[0] % 1.2) + 1.2) % 1.2; });
   assert.ok(Math.abs(Math.abs(gaps[0] - gaps[1]) - 0.6) < 0.05, gaps.join(' '));
+});
+
+test('the globe stays upright and never shrinks below half its box', () => {
+  // The lit sphere is a flat disc behind the canvas, so a tilted or rotated camera would split them.
+  assert.equal(GLOBE_CAMERA.maxPitch, 0);
+  assert.equal(GLOBE_CAMERA.dragRotate, false);
+  assert.equal(GLOBE_CAMERA.touchPitch, false);
+  assert.ok(Math.abs(globeRadius(fitZoom(600, MIN_FIT)) * 2 - 300) < 0.5);
 });

@@ -290,10 +290,14 @@ sheet only fade (120 ms) and presses do not scale.
   draw a heavier underline.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
   Natural Earth land as a honeycomb of mint-teal hexagons (rows offset half a
-  column, 1.2 degrees apart, sized with zoom so they nearly touch), with points in
-  violet. The sphere is a CSS disc behind the canvas, kept the globe's size on
-  every frame: lit from the top left, soft blue at the limb, with a faint mint
-  and violet glow. It fades out as Live's street map takes over from zoom 4.5.
+  column, 1.2 degrees apart, sized with zoom and the centre's latitude so they
+  nearly touch), with points in violet. The sphere is a CSS disc behind the
+  canvas, kept the globe's size on every frame (MapLibre's own sphere radius,
+  scaled for latitude and seen through its perspective camera): lit from the top
+  left, soft blue at the limb, with a faint mint and violet glow. It fades out as
+  Live's street map takes over from zoom 4.5. Because the disc is flat, the globe
+  stays upright: no tilt or rotation by mouse, touch or keyboard, and it never
+  zooms out below half its box.
   It needs no tiles. While idle it turns once in about four minutes; the turn
   stops on hover or drag, while the tab is hidden, and always with reduced motion.
 - **Copy.** It states plainly that the app is for learning and research, that
