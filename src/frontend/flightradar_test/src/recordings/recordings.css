@@ -42,7 +42,7 @@
 .recording-disclosure { border-top: 1px solid var(--line); }
 .recording-disclosure summary { padding-block: 12px; cursor: pointer; font-weight: 650; }
 .transcript-label { color: var(--ink-2); font-size: .875rem; padding-bottom: 6px; }
-.recordings .machine-transcript { padding: 10px 14px; margin-bottom: 12px; border-left: 3px solid var(--line); background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
+.recordings .machine-transcript { padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-control); background: var(--page); white-space: pre-wrap; overflow-wrap: anywhere; }
 .machine-transcript, .machine-value { font: 1rem/1.55 var(--mono); }
 .machine-value { font-size: .875rem; }
 .recording-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0 0 12px; font-size: .875rem; line-height: 1.45; }
@@ -132,7 +132,7 @@
 .chatgpt-head { margin-bottom: 6px !important; font-size: .875rem; font-weight: 650; color: var(--ink-2); }
 .chatgpt-dropped { margin-top: 6px !important; font-size: .875rem; color: var(--uncertain); }
 
-.chatgpt-mishearings { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--uncertain); background: var(--surface-2, transparent); }
+.chatgpt-mishearings { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-control); background: var(--uncertain-wash); }
 .chatgpt-mishearings h4 { margin: 0 0 2px; font-size: .875rem; }
 .chatgpt-mishearings p { margin: 0 0 6px; font-size: .8125rem; color: var(--ink-2); }
 .chatgpt-mishearings ul { margin: 0; padding-left: 18px; font-size: .875rem; }
