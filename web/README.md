@@ -129,10 +129,10 @@ station.
 ## Components
 
 `App.jsx` owns the selected tower and the context poll
-(`context/useContextFeed.js`). `TowerDirectory` keeps the search state
+(`airport-context/useContextFeed.js`). `TowerDirectory` keeps the search state
 while details are open. `TowerMap` owns the MapLibre viewport, the tower
 markers; `map/mapStyle.js` holds the basemap tint and region bounds.
-`TowerDetails` renders `context/AirportContext.jsx`. `context/client.js` validates the context
+`TowerDetails` renders `airport-context/AirportContext.jsx`. `airport-context/client.js` validates the context
 contract (`data/schemas/aviation_context.schema.json`) layer by layer.
 `live/LiveMap.jsx` draws aircraft and routes on `DotGlobe`; Leaflet is no
 longer a dependency.

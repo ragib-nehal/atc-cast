@@ -5,7 +5,7 @@ import test from 'node:test';
 import {
   advisoriesFor, AIRCRAFT_AREA, aircraftFor, distanceNm, emptyAdvisoryText, LIVE_CONTEXT_PATH, loadContext, readContext,
   SAVED_CONTEXT_PATH, weatherFor,
-} from '../src/context/client.js';
+} from '../src/airport-context/client.js';
 
 // The synthetic fixture shared with the Python schema tests.
 const saved = JSON.parse(await readFile(new URL('../../data/samples/app/context.json', import.meta.url), 'utf8'));

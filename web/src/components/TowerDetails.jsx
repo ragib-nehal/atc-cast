@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { towerName, towerPlace } from '../data/towers.js';
-import { AirportContext } from '../context/AirportContext.jsx';
+import { AirportContext } from '../airport-context/AirportContext.jsx';
 import { TowerLive } from '../live/TowerLive.jsx';
 
 function formatCoordinate(value, positive, negative) {

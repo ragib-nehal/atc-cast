@@ -4,12 +4,12 @@ import { TowerDetails } from './components/TowerDetails.jsx';
 import { TowerDirectory } from './components/TowerDirectory.jsx';
 import { TowerMap } from './map/TowerMap.jsx';
 import snapshot from './data/towers.json';
-import { useContextFeed } from './context/useContextFeed.js';
+import { useContextFeed } from './airport-context/useContextFeed.js';
 import { PageHeader } from './shell/PageHeader.jsx';
 import { Sidebar } from './shell/Sidebar.jsx';
 import { usesShell, viewFromHash } from './shell/nav.js';
 import { Metric } from './ui/Card.jsx';
-import './context/context.css';
+import './airport-context/context.css';
 import './shell/shell.css';
 import './ui/ui.css';
 
