@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { Exchange, isFragment } from './Exchange.jsx';
 import { playPcm } from './pcmPlayer.js';
+import { Icon } from '../shell/Icon.jsx';
 
 const STATES = { starting: 'Connecting…', on: 'Connected. Waiting for the next transmission.', reconnecting: 'The feed dropped. Reconnecting…',
   error: 'The feed could not be opened.', stopped: 'Stopped.' };
@@ -83,7 +84,7 @@ export function TowerLive({ icao }) {
       <h3 id="tower-live-title">Live from this tower</h3>
       <p className="tower-live-note">Audio: {feed.credit}.</p>
       <button type="button" className="tower-live-button" onClick={() => (listening ? stop() : listen())}>
-        <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop' : 'Listen live'}
+        <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop' : 'Listen live'}
       </button>
       {listening && <p className="tower-live-status" aria-live="polite">{status}</p>}
       {partial && <p className="tower-live-partial">{partial}</p>}

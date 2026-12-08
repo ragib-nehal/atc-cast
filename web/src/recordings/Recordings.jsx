@@ -5,6 +5,7 @@ import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
 import { loadRecordings } from './replayCatalog.js';
+import { stripLabel, stripState } from './reading.js';
 import { DEMO_COMMAND } from '../shell/demoCommand.js';
 import { PageHeader } from '../shell/PageHeader.jsx';
 import { Card } from '../ui/Card.jsx';
@@ -135,7 +136,7 @@ export default function Recordings() {
             <RecordingPlayer key={selected.clip_id} clip={selected} onListen={() => setMapFocus({ region: selectedRegion })} />
             <div className="recording-actions">
               {origin === 'live' && (
-                <button className="button primary" type="button" disabled={job !== null} onClick={() => transcribe()}>
+                <button className={result ? 'button quiet' : 'button primary'} type="button" disabled={job !== null} onClick={() => transcribe()}>
                   {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
                 </button>
               )}
@@ -186,14 +187,21 @@ export default function Recordings() {
       <RecordingMap regions={regionCounts} selectedRegion={selectedRegion} focus={mapFocus} onRegion={selectRegion} />
       {Boolean(clips?.length) && (
         <ul className="recording-list">
-          {clips.map((clip, index) => (
-            <li key={clip.clip_id}>
-              <button type="button" aria-current={selected?.clip_id === clip.clip_id ? 'true' : undefined} onClick={() => selectClip(clip)}>
-                <span><strong>Recording {index + 1}</strong><small>{recordingRegion(clip)}</small></span>
-                <span className="recording-duration">{clip.duration_s.toFixed(1)} s</span>
-              </button>
-            </li>
-          ))}
+          {clips.map((clip, index) => {
+            const region = recordingRegion(clip);
+            const state = stripState(results[clip.clip_id]);
+            return (
+              <li key={clip.clip_id}>
+                <button type="button" className={state ?? undefined}
+                  aria-current={selected?.clip_id === clip.clip_id ? 'true' : undefined}
+                  aria-label={stripLabel(index + 1, region, clip, results[clip.clip_id])} onClick={() => selectClip(clip)}>
+                  <strong>Recording {index + 1}</strong>
+                  <small>{region}</small>
+                  <span className="recording-duration">{clip.duration_s.toFixed(1)} s</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </aside>

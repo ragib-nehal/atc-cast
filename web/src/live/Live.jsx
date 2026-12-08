@@ -12,6 +12,7 @@ import {
   activeHeard, clock, distanceKm, feet, heardAircraft, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
 import { logStats, outcomeShares } from './stats.js';
+import { Icon } from '../shell/Icon.jsx';
 import { PageHeader } from '../shell/PageHeader.jsx';
 import { DEMO_COMMAND } from '../shell/demoCommand.js';
 import { Card, Metric } from '../ui/Card.jsx';
@@ -437,7 +438,7 @@ export default function Live() {
           {feed?.capture === 'device' && <TowerTuner towers={snapshot.towers} current={feed.airport} onTune={(tower) => tuneTower(tower)} notice={tuneNotice} />}
           <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}
             aria-describedby={offline ? 'live-offline' : undefined}>
-            <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop listening' : 'Listen live'}
+            <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop listening' : 'Listen live'}
           </button>
         </PageHeader>
         <StatCards feed={feed} air={air} positions={positions} log={log} />

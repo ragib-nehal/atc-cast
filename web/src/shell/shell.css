@@ -50,6 +50,9 @@
 .button.primary:hover:not(:disabled) { background: var(--primary-hover); }
 .button.secondary { color: var(--ink); background: var(--surface); border-color: var(--ink); }
 .button.secondary:hover:not(:disabled) { background: var(--mint); }
+.button.quiet { padding: 0 14px; color: var(--ink); background: none; text-decoration: underline; text-decoration-color: var(--coast); text-underline-offset: 4px; }
+.button.quiet:hover:not(:disabled) { text-decoration-color: currentColor; background: var(--signal-wash); }
+.button.small { min-height: 36px; padding: 0 14px; font-size: .875rem; }
 .button:disabled { opacity: .55; cursor: progress; }
 
 @media (max-width: 999px) {

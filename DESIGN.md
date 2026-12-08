@@ -103,6 +103,34 @@ open in one action. Selecting a callsign or value opens the transcript and
 highlights its source span. The world map and accessible clip list sit alongside
 the player on desktop. On phones, **Change recording** jumps to them below the result.
 
+December 8 refinement:
+
+- **One filled action at a time.** **Play recording** is the filled steel pill.
+  **Transcribe and explain** is filled navy only until a result exists. After
+  that, **Transcribe again** becomes a quiet text button (`.button.quiet`) next to
+  the outlined **Compare with untuned model**.
+- **Player card.** A hairline separates playback from the transcribe actions. The
+  seek bar is a 6 px track in `--coast` that fills with `--signal`, with a 16 px
+  thumb in a white ring. Play, pause and stop are SVG icons from `shell/Icon.jsx`,
+  not text glyphs. Live uses the same icons.
+- **Result card.** The state chip sits left and the model and time sit right. The
+  headline is 1.25 rem, `max-width: 52ch`, and balanced across lines.
+- **Part by part.** One hairline list with no per-row boxes. Selection fills a
+  row with `--signal-wash`, and flagged rows get the amber wash. When a clause's
+  meaning would only repeat its kind label (Greeting, Thanks, Goodbye), the row
+  shows the words heard, in mono (`clauseText` in `recordings/reading.js`).
+- **Not understood, said once.** Unmatched parts form one sentence, as on Live:
+  "Not understood:", then each quoted phrase as a selectable evidence token, then
+  "Outside standard phraseology. Listen to the recording." once.
+- **Order.** Reading, then the disclosures, then the ChatGPT second reading as
+  the last quiet row.
+- **Browse strips.** Each strip is one 44 px line: number, region and duration.
+  Hover lightens the paper and keeps the edge. The edge is steel when the strip is
+  selected. Otherwise, once a clip has a result this session, it takes that
+  result's colour (`--explained`, `--uncertain-edge`, `--unsupported`), and the
+  state is added to the button's accessible name. On desktop the list scrolls
+  inside the sticky card. At 760 px and below it flows with the page.
+
 | Role | ATCCast treatment |
 | --- | --- |
 | Basemap | Slate water and land. Borders become visible on zoom. Regions come from supported manifest contexts |

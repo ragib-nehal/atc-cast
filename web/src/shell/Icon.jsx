@@ -7,6 +7,10 @@ const PATHS = {
   radio: <><circle cx="10" cy="10" r="1.6" /><path d="M6.6 13.4a4.8 4.8 0 0 1 0-6.8M13.4 6.6a4.8 4.8 0 0 1 0 6.8" /><path d="M4.2 15.8a8.2 8.2 0 0 1 0-11.6M15.8 4.2a8.2 8.2 0 0 1 0 11.6" /></>,
   tower: <><path d="M9.2 3h1.6v2" /><path d="M5 5h10l-2.4 4.5H7.4L5 5Z" /><path d="M8 9.5 7 16h6l-1-6.5" /><path d="M5.5 16h9" /></>,
   menu: <><path d="M3.5 6h13M3.5 10h13M3.5 14h13" /></>,
+  // Transport controls are solid shapes on the same grid, so they read at button size.
+  play: <path d="M6.5 4.4v11.2c0 .6.7 1 1.2.7l8.6-5.6a.8.8 0 0 0 0-1.4L7.7 3.7c-.5-.3-1.2.1-1.2.7Z" fill="currentColor" stroke="none" />,
+  pause: <><rect x="5.5" y="4" width="3.2" height="12" rx="1" fill="currentColor" stroke="none" /><rect x="11.3" y="4" width="3.2" height="12" rx="1" fill="currentColor" stroke="none" /></>,
+  stop: <rect x="5" y="5" width="10" height="10" rx="1.6" fill="currentColor" stroke="none" />,
   close: <><path d="m5 5 10 10M15 5 5 15" /></>,
   // Tower panel layers: an FAA notice, a weather report, aircraft nearby.
   notice: <><path d="M5.5 3.5h6l3 3v10h-9Z" /><path d="M11.5 3.5v3h3" /><path d="M8 10h4.5M8 13h4.5" /></>,

@@ -2,6 +2,7 @@ import React, { useId, useRef, useState } from 'react';
 
 import { explanationParts, instructionValueParts, transcriptPieces } from './evidence.js';
 import { ChatGPTReading } from './ChatGPTReading.jsx';
+import { clauseText } from './reading.js';
 import { STATE_ICONS as ICONS } from '../ui/states.js';
 
 const LABELS = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
@@ -33,24 +34,33 @@ export function Understanding({ result, selected, onSelect, transcriptId = 'reco
       )}
       <h3 className="understanding-title">Part by part</h3>
       <ol className="clauses">
-        {understanding.clauses.map((clause) => (
-          <li key={clause.span.join('-')} className={`clause ${clause.flag ? 'flagged' : ''}`}>
-            <button type="button" aria-pressed={selected === clause} aria-controls={transcriptId}
-              onClick={() => onSelect(clause)}>
-              <span className="clause-kind">{KIND_LABELS[clause.kind] ?? clause.kind}</span>
-              <span className="clause-line">{clause.line}</span>
-            </button>
-          </li>
-        ))}
-        {understanding.unmatched.map((part) => (
-          <li key={`u${part.span.join('-')}`} className="clause unmatched">
-            <button type="button" aria-pressed={selected === part} aria-controls={transcriptId} onClick={() => onSelect(part)}>
-              <span className="clause-kind">Not understood</span>
-              <span className="clause-line">“{part.words}” is outside standard phraseology. Listen to the recording.</span>
-            </button>
-          </li>
-        ))}
+        {understanding.clauses.map((clause) => {
+          const label = KIND_LABELS[clause.kind] ?? clause.kind;
+          const shown = clauseText(clause, label);
+          return (
+            <li key={clause.span.join('-')} className={`clause${clause.flag ? ' flagged' : ''}`}>
+              <button type="button" aria-pressed={selected === clause} aria-controls={transcriptId}
+                onClick={() => onSelect(clause)}>
+                <span className="clause-kind">{label}</span>
+                <span className={shown.heard ? 'clause-line heard' : 'clause-line'}>{shown.heard ? `“${shown.text}”` : shown.text}</span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
+      {understanding.unmatched.length > 0 && (
+        <p className="unmatched-note">
+          Not understood:{' '}
+          {understanding.unmatched.map((part, index) => (
+            <React.Fragment key={part.span.join('-')}>
+              {index > 0 && ', '}
+              <button type="button" className="evidence-token" aria-pressed={selected === part} aria-controls={transcriptId}
+                onClick={() => onSelect(part)}>“{part.words}”</button>
+            </React.Fragment>
+          ))}
+          . Outside standard phraseology. Listen to the recording.
+        </p>
+      )}
     </section>
   );
 }
@@ -104,10 +114,6 @@ export function RecordingResult({ result, compact = false }) {
         disclosure.current.open = true;
         setEvidence((current) => current === clause ? null : clause);
       }} />
-      {!compact && result.output_origin !== 'cached' && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
-        disclosure.current.open = true;
-        setEvidence((current) => current === part ? null : part);
-      }} />}
       <details className="recording-disclosure" ref={disclosure}>
         <summary>Read transcript</summary>
         <p className="transcript-label">Machine transcript</p>
@@ -144,6 +150,10 @@ export function RecordingResult({ result, compact = false }) {
           <div><dt>Manifest SHA-256</dt><dd className="machine-value">{result.manifest_sha256}</dd></div>
         </dl>
       </details>
+      {!compact && result.output_origin !== 'cached' && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
+        disclosure.current.open = true;
+        setEvidence((current) => current === part ? null : part);
+      }} />}
     </section>
   );
 }

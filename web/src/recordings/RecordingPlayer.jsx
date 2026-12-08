@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 
+import { Icon } from '../shell/Icon.jsx';
+
 function timeLabel(seconds) {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
@@ -55,7 +57,7 @@ export function RecordingPlayer({ clip, onListen }) {
         onError={() => { setAudioError(true); setPlaying(false); }}
       />
       <button type="button" className="listen-button" onClick={togglePlayback}>
-        <span aria-hidden="true">{playing ? 'Ⅱ' : '▶'}</span> {playLabel}
+        <Icon name={playing ? 'pause' : 'play'} size={18} /> {playLabel}
       </button>
       <label className="playhead">
         <span className="sr-only">Playback position</span>
@@ -65,6 +67,7 @@ export function RecordingPlayer({ clip, onListen }) {
           max={duration || 0}
           step="0.01"
           value={Math.min(position, duration)}
+          style={{ '--progress': `${duration ? (Math.min(position, duration) / duration) * 100 : 0}%` }}
           disabled={!duration || audioError}
           aria-valuetext={`${timeLabel(position)} of ${timeLabel(duration || clip.duration_s)}`}
           onChange={(event) => {
