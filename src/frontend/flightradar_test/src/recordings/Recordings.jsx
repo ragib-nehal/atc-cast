@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { requestJson } from '../api.js';
 import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
@@ -11,12 +12,6 @@ import './recordings.css';
 
 const roles = { controller: 'Controller', pilot: 'Pilot', mixed: 'Mixed speakers', other: 'Other speaker', unknown: 'Unknown speaker' };
 const mapFirst = import.meta.env.DEV && new URLSearchParams(location.search).get('layout') === 'map-first';
-
-async function requestJson(url, options) {
-  const response = await fetch(url, options);
-  if (!response.ok) throw new Error('Recording service unavailable');
-  return response.json();
-}
 
 export default function Recordings() {
   const [clips, setClips] = useState(null);
@@ -173,11 +168,11 @@ export default function Recordings() {
         </div>
       )}
       {selected && result && (
-        <div className="card result-card"><RecordingResult key={result.run_id} result={result} models={models} /></div>
+        <div className="card result-card"><RecordingResult key={result.run_id} result={result} /></div>
       )}
       {selected && result && comparison && (
         <Card className="comparison" title="Same recording, untuned model" titleId="comparison-title">
-          <RecordingResult key={comparison.run_id} result={comparison} models={models} compact />
+          <RecordingResult key={comparison.run_id} result={comparison} compact />
         </Card>
       )}
     </div>

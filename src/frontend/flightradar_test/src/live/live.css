@@ -61,27 +61,7 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .channel-partial::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: .15em; vertical-align: -.15em; background: var(--signal); animation: blink 1s steps(2, start) infinite; }
 .card-action .figure { color: var(--ink); font-weight: 700; }
 
-/* Flight progress strips */
-.strips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.strip {
-  display: grid; grid-template-columns: 92px minmax(0, 1fr); background: var(--strip);
-  border: 1px solid var(--strip-line); border-left: 6px solid var(--coast); border-radius: 3px;
-}
-.strip.explained { border-left-color: var(--explained); }
-.strip.uncertain { border-left-color: var(--uncertain-edge); }
-.strip.unsupported { border-left-color: var(--unsupported); }
-.strip-meta { display: grid; align-content: start; gap: 4px; padding: 8px; border-right: 1px dashed var(--strip-line); }
-.strip-time { font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.strip-state { font-size: .75rem; font-weight: 700; }
-.strip-state.explained { color: var(--explained); }
-.strip-state.uncertain { color: var(--uncertain); }
-.strip-state.unsupported { color: var(--unsupported); }
 .strip-replay { justify-self: start; margin-top: 2px; min-height: 30px; padding: 0 12px; border: 1px solid var(--coast); border-radius: var(--radius-control); background: #fff; font-size: .8125rem; font-weight: 600; }
-.strip-body { padding: 8px 10px; display: grid; gap: 4px; min-width: 0; }
-.strip-statement { font-weight: 600; line-height: 1.35; }
-.strip-code { font-family: var(--mono); color: var(--signal-ink); }
-.strip-transcript { font: .875rem/1.45 var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
-.strip-source { font-size: .75rem; color: var(--ink-2); }
 
 /* Flight card */
 .flight-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
@@ -136,11 +116,6 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 .map-surface.has-selection .aircraft-marker.talking { opacity: 1; }
 @keyframes talk { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .aircraft-marker.talking::after { animation: none; opacity: .8; } }
-.strip-direction { font-size: .8125rem; font-weight: 700; color: var(--signal-ink); }
-.strip-parts { margin: 2px 0 0; padding-left: 18px; font-size: .875rem; line-height: 1.4; }
-.strip-parts li.flagged { color: var(--uncertain); font-weight: 600; }
-.strip-parts li.unmatched { color: var(--ink-2); }
-.strip-possible { font-weight: 400; color: var(--ink-2); }
 
 /* MapLibre controls inside the globe card */
 .live .map-zoom { left: 12px; right: auto; bottom: 12px; }

@@ -9,3 +9,9 @@ test('each recognizer gets its own plain name', () => {
   assert.equal(modelName({ model: 'mlx-community/whisper-large-v3-turbo-4bit' }), 'Untuned Whisper');
   assert.equal(modelName({}), null);
 });
+
+test('a model the app does not know is not called untuned', () => {
+  assert.equal(modelName({ model: 'someone-else/whisper-large-v3-atc-lora' }), 'Speech model');
+  assert.equal(modelName({ model: 'parakeet-tdt-0.6b' }), 'Speech model');
+  assert.equal(modelName({ model: 'mlx-community/whisper-tiny.en-mlx' }), 'Untuned Whisper');
+});

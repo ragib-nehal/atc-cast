@@ -3,7 +3,7 @@
 > **Status (December 7, 2026):** implemented with Option A in ATCCast
 > (`src/frontend/flightradar_test`). See its README, "Notices and weather (local
 > only)", and the December 7 decision in [PROJECT_PLAN.md](PROJECT_PLAN.md).
-> The paths below under `frontend/` refer to the `app-demo` reference app.
+> The paths below under `frontend/` are on the `app-demo` branch (its reference app); this branch has no `frontend/` folder.
 
 Instructions for bringing the ATC Plain English live data (FAA notices,
 weather, aircraft positions) and its supporting data into another version of

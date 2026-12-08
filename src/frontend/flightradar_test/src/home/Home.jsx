@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { requestJson } from '../api.js';
 import snapshot from '../data/towers.json';
 import { DotGlobe } from '../map/DotGlobe.jsx';
 import { PLANE } from '../map/routePaint.js';
@@ -9,7 +10,6 @@ import { STATE_ICONS, STATE_LABELS } from '../ui/states.js';
 import { landingStats } from './stats.js';
 import './home.css';
 
-const json = (url, signal) => fetch(url, { signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
 
 /** The region part of a clip's manifest context ("Czech airspace; …"). */
 const clipRegion = (clip) => clip.context.split(';')[0].trim();
@@ -18,7 +18,7 @@ function useOptional(url) {
   const [value, setValue] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    json(url, controller.signal).then(setValue).catch(() => {});
+    requestJson(url, { signal: controller.signal }).then(setValue).catch(() => {});
     return () => controller.abort();
   }, [url]);
   return value;

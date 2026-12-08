@@ -34,7 +34,7 @@ screens, a top bar with a menu sheet below 1000 px), `shell/PageHeader.jsx`
 
 ## Recordings
 
-Start the [local Python recording demo](../../../docs/RECORDING_DEMO.md) with
+Start the [local Python recording demo](../../../docs/DEMO.md) with
 `./scripts/dev demo --port 8770` from the repository root, then start Vite.
 `ATC_RECORDING_PORT` can select a different Python server port. Vite forwards
 the recorded clip list, WAV requests, and transcription requests on loopback.
@@ -43,7 +43,7 @@ It uses the Python demo's approved manifest and pinned local recognizer.
 Vite also reads the `ATC_` keys and `VITE_ATC_CONTEXT_API` from the repository's
 gitignored `.env` (see `.env.example`); a variable set in the shell wins. With
 `ATC_APP_REPLAY_DIR` set to a replay export, Recordings and Home play that saved
-replay when the Python demo is off ([replay runbook](../../../docs/APP_DEMO_RUNBOOK.md)).
+replay when the Python demo is off ([replay runbook](../../../docs/REPLAY_RELEASE.md)).
 
 On **Recordings**, playback and results lead, with the world map
 and recording list alongside on desktop and below on phones. This carries
@@ -77,7 +77,7 @@ transmission is linked to an aircraft only when it came from a real live feed an
 its explained callsign exactly matches the aircraft's broadcast callsign.
 
 The Live tab needs the Python demo running with `ATC_OPENSKY=1` (see the
-[demo guide](../../../docs/RECORDING_DEMO.md)). Vite forwards `/api/model`,
+[demo guide](../../../docs/DEMO.md)). Vite forwards `/api/model`,
 `/api/aircraft`, `/api/flight/*`, and `/api/live/*`.
 
 ## U.S. towers

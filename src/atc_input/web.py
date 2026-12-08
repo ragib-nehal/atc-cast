@@ -123,6 +123,13 @@ class DemoServer(ThreadingHTTPServer):
 
 
 class DemoHandler(BaseHTTPRequestHandler):
+    def log_request(self, code="-", size="-") -> None:
+        # Query strings can carry the sign-in code and state; log the path only.
+        method, _, rest = self.requestline.partition(" ")
+        target, _, version = rest.partition(" ")
+        line = " ".join(part for part in (method, target.split("?", 1)[0], version) if part)
+        self.log_message('"%s" %s %s', line, str(getattr(code, "value", code)), str(size))
+
     def _trusted_host(self) -> bool:
         port = self.server.server_port
         return self.headers.get("Host") in {f"localhost:{port}", f"127.0.0.1:{port}"}

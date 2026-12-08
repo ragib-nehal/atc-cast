@@ -262,7 +262,7 @@ chips.
   the map's own marker classes and the shared line paint, so they cannot drift. Open
   by default on desktop, closed on phones.
 - **Wording.** UI text says "your device", never a specific computer. Platform setup
-  tips belong in `docs/RECORDING_DEMO.md`.
+  tips belong in `docs/DEMO.md`.
 
 ### App type
 

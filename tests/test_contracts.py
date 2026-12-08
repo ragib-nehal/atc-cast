@@ -7,7 +7,6 @@ import unittest
 from pathlib import Path
 
 import atc_contracts
-import atc_input.manifest
 
 PACKAGE = Path(atc_contracts.__file__).parent
 PIPELINE_PACKAGES = {"atc_data", "atc_input", "atc_train"}
@@ -54,6 +53,7 @@ class ContractBoundaryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 atc_contracts.safe_token(value)
 
-    def test_atc_input_manifest_reexports_the_same_objects(self):
-        for name in atc_input.manifest.__all__:
-            self.assertIs(getattr(atc_input.manifest, name), getattr(atc_contracts, name))
+    def test_atc_input_has_no_manifest_shim(self):
+        # Issue #18: the manifest reader lives only in atc_contracts.
+        with self.assertRaises(ModuleNotFoundError):
+            __import__("atc_input.manifest")

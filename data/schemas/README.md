@@ -29,7 +29,7 @@ The replay release work (from the `app-demo` branch) adds three more:
   beside a static release.
 
 Synthetic fixtures are in `../samples/app/`. The steps are in
-[APP_DEMO_RUNBOOK.md](../../docs/APP_DEMO_RUNBOOK.md).
+[REPLAY_RELEASE.md](../../docs/REPLAY_RELEASE.md).
 
 The Python intake enforces the input contract without a JSON Schema dependency.
 

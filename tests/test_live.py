@@ -1,5 +1,6 @@
 """Simulated live channel, OpenSky adapter, and demo web routes. Synthetic files and fake HTTP only."""
 
+import contextlib
 import io
 import json
 import tempfile
@@ -15,7 +16,7 @@ from atc_input.app import RecordingDemo
 from atc_input.flight import StandingData
 from atc_input.live import LiveChannel, OpenSkyFeed, normalize_callsign, parse_states, tower_box
 from atc_input.live_stream import LiveFeed
-from atc_input.web import ASSETS, DemoServer
+from atc_input.web import ASSETS, DemoHandler, DemoServer
 from intake_fixture import IntakeCase
 
 MANIFEST = "04_splits/v0.1/development.jsonl"
@@ -358,6 +359,27 @@ class TowerTuningTests(IntakeCase):
         tuned = [region for region in self.server.aircraft if region.startswith("Around ")]
         self.assertEqual(tuned, ["Around KATL", "Around KDEN", "Around KSFO", "Around KLAX"])
         self.assertIn("New York area", self.server.aircraft)
+
+
+class RequestLogTests(unittest.TestCase):
+    def test_request_log_omits_query_strings(self):
+        handler = DemoHandler.__new__(DemoHandler)
+        handler.client_address = ("127.0.0.1", 0)
+        handler.requestline = "GET /auth/callback?code=SECRETCODE&state=SECRETSTATE HTTP/1.1"
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            handler.log_request(200)
+        logged = stderr.getvalue()
+        self.assertIn("/auth/callback", logged)
+        self.assertNotIn("SECRETCODE", logged)
+        self.assertNotIn("SECRETSTATE", logged)
+
+
+class DemoPortTests(unittest.TestCase):
+    def test_demo_default_port_matches_the_frontend_proxy(self):
+        from atc_input import demo
+        vite = (Path(__file__).parents[1] / "src/frontend/flightradar_test/vite.config.js").read_text()
+        self.assertIn(f"|| {demo.DEFAULT_PORT})", vite)
 
 
 if __name__ == "__main__":

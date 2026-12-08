@@ -1,16 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+import { requestJson } from '../api.js';
 import './recordings.css';
 
 const KIND = { instruction: 'Instruction', report: 'Report', question: 'Question', readback: 'Readback',
   problem: 'Check this', social: 'Social', other: 'Other talk' };
 
-async function json(url, options) {
-  const response = await fetch(url, options);
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || 'ChatGPT is unavailable right now.');
-  return body;
-}
+const json = (url, options) => requestJson(url, options, 'ChatGPT is unavailable right now.');
 
 /**
  * A second reading from the listener's own ChatGPT plan. Only parts whose words are in the

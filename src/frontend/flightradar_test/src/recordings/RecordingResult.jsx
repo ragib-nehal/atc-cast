@@ -55,7 +55,7 @@ export function Understanding({ result, selected, onSelect, transcriptId = 'reco
   );
 }
 
-export function RecordingResult({ result, models, compact = false }) {
+export function RecordingResult({ result, compact = false }) {
   const [evidence, setEvidence] = useState(null);
   const disclosure = useRef(null);
   const parts = explanationParts(result);
@@ -83,9 +83,9 @@ export function RecordingResult({ result, models, compact = false }) {
           <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d={ICONS[result.status]} fill="currentColor" fillRule="evenodd" /></svg>
           {LABELS[result.status]}
         </h2>
-        {modelName(result, models) && (
+        {modelName(result) && (
           <span className="result-model">
-            {modelName(result, models)}{result.timings_s ? `, ${result.timings_s.transcription.toFixed(1)} s` : ''}
+            {modelName(result)}{result.timings_s ? `, ${result.timings_s.transcription.toFixed(1)} s` : ''}
           </span>
         )}
       </div>

@@ -9,7 +9,7 @@ per feature. Each feature ends with tests and a browser check.
 - `main` has two frontends: the Python-served app (Live and Recordings) and
   ATCCast (Recordings and U.S. towers). The team chose ATCCast for the demo.
 - The Whisper Turbo LoRA run finished. Validation WER fell from 80.62% to 24.95%
-  ([report](../reports/whisper-turbo-uwb-v0.1.md)). An MLX fp16 conversion with
+  ([report](../../reports/whisper-turbo-uwb-v0.1.md)). An MLX fp16 conversion with
   a receipt is in the local model cache, but the app cannot select it.
 - The demo could not start: the Python environments named in `.env` no longer
   existed. A native arm64 `.venv` now replaces the demo environment.
@@ -19,7 +19,7 @@ per feature. Each feature ends with tests and a browser check.
 
 ## Status
 
-Features 1 to 5 and 7 are done on this branch. Feature 6 is the options list below. The run order for the day is in [the demo runbook](DEMO_RUNBOOK.md).
+Features 1 to 5 and 7 are done on this branch. Feature 6 is the options list below. The run order for the day is in [the demo runbook](../DEMO.md).
 
 ## Features, in order
 

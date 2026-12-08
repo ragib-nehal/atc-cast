@@ -16,9 +16,8 @@
   three layers: `app.py` transcribes, explains and saves a clip with no web
   dependency, `web.py` serves it over loopback HTTP with the browser assets
   in `demo_assets/`, and `demo.py` is the `atc-demo` command. It never
-  imports data preparation or accepts gold fields. `atc_input.manifest`
-  re-exports the manifest reader from `atc_contracts` for now; import from
-  `atc_contracts` in new code.
+  imports data preparation or accepts gold fields. The manifest reader lives
+  in `atc_contracts`.
 - `atc_release/`: `airports.py` builds the airport catalog
   (`airports.geojson`) from a pinned OurAirports CSV, checking its SHA-256.
 - `atc_context/`: aviation context parsers. `providers.py` turns FAA NAS

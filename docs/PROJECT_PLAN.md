@@ -16,7 +16,7 @@ Each phase has a minimum exit gate. The team may move to the next phase only whe
 
 Mohamed's data-intake work now covers local audio checks, source-review records,
 grouped splits, and separate inference/reference files. See
-[the handoff](DATA_HANDOFF_2026-11-08.md). Real-data import, the 30-clip pilot,
+[the handoff](archive/DATA_HANDOFF_2026-11-08.md). Real-data import, the 30-clip pilot,
 the ten-clip ASR trial, and the full one-clip slice remain open. No phase gate
 has closed on the strength of synthetic software tests.
 
@@ -141,7 +141,7 @@ and its Option A was chosen: run the tested Python service and read its one endp
   altitude or heading command is accepted only when its reading is complete,
   and a run saved before the reading existed is refused. The catalog also
   carries the manifest's public `context` and `manifest_version`, which the
-  Recordings page shows. Steps: [APP_DEMO_RUNBOOK.md](APP_DEMO_RUNBOOK.md).
+  Recordings page shows. Steps: [REPLAY_RELEASE.md](REPLAY_RELEASE.md).
   `app-demo`'s APP0–APP6 milestone pages were not ported; this section and the
   runbook replace them.
 - **Saved recordings.** When the recording service isn't running, Recordings

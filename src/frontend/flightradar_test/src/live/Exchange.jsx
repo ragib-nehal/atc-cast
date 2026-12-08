@@ -3,7 +3,7 @@ import React from 'react';
 
 import { ChatGPTReading } from '../recordings/ChatGPTReading.jsx';
 import { modelName } from '../recordings/RecordingResult.jsx';
-import { foldRepeats, normalizeCallsign } from './flight.js';
+import { foldRepeats } from './flight.js';
 
 // Parts of a reading that only frame the message (who is addressed, hello, thanks) are not repeated
 // in the meaning line; the speaker row already says who is talking.
@@ -113,9 +113,4 @@ export function Exchange({ entry, onReplay, locate, chatgpt }) {
       </div>
     </li>
   );
-}
-
-/** Aircraft named anywhere in a result, as normalised designators. */
-export function namedAircraft(result) {
-  return [...new Set(turnsOf(result).map((t) => normalizeCallsign(t.direction?.aircraft)).filter(Boolean))];
 }

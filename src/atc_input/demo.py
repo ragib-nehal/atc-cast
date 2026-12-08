@@ -14,6 +14,9 @@ from .web import DemoHandler, DemoServer
 
 __all__ = ["DemoHandler", "DemoServer", "RecordingDemo", "main"]
 
+# The frontend's Vite proxy forwards to this port (vite.config.js, ATC_RECORDING_PORT || 8770).
+DEFAULT_PORT = 8770
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -26,7 +29,7 @@ def main() -> None:
                         help="Also load this recognizer so listeners can compare it on the same clip")
     parser.add_argument("--no-warmup", action="store_true", help="Skip the warm-up transcription at startup")
     parser.add_argument("--clip-id", action="append", help="Limit the app to specific clip IDs, in this order")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--opensky", action="store_true",
                         help="Show live OpenSky aircraft positions for the recordings' region (external request)")
     parser.add_argument("--live-feeds", type=Path,

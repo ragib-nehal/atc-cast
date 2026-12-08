@@ -24,9 +24,7 @@
 .playhead { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .playhead input { flex: 1; min-width: 0; margin: 0; height: 28px; accent-color: var(--signal); cursor: pointer; }
 .playhead input:disabled { cursor: default; }
-.recordings-empty, .recording-feedback, .recordings [role="status"] { color: var(--ink-2); }
-.recordings-empty { margin-top: 12px; line-height: 1.5; }
-.recordings-empty button { margin-top: 12px; }
+.recording-feedback, .recordings [role="status"] { color: var(--ink-2); }
 .recordings .recording-feedback:not(:empty), .recordings .recording-error { margin-top: 10px; font-size: .9375rem; line-height: 1.45; }
 .recording-error { color: var(--error); font-weight: 600; }
 .recording-player .recording-error { grid-column: 1 / -1; }

@@ -15,7 +15,7 @@ const env = (name) => process.env[name] ?? localEnv[name];
 // (e.g. data/local/app); never commit it.
 const samplesDir = resolve(here, '../../../data/samples/app');
 const dataDirs = [env('ATC_APP_DATA_DIR') && resolve(env('ATC_APP_DATA_DIR')), samplesDir].filter(Boolean);
-// A replay export (python -m atc_release.replay; docs/APP_DEMO_RUNBOOK.md): its data/clips.json
+// A replay export (python -m atc_release.replay; docs/REPLAY_RELEASE.md): its data/clips.json
 // and audio/<clip_id>.wav let Recordings play saved results without the Python server. The
 // synthetic clips.json fixture is never served: it would show invented clips as recordings.
 const replayDir = env('ATC_APP_REPLAY_DIR') && resolve(env('ATC_APP_REPLAY_DIR'));

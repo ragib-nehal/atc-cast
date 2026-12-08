@@ -11,7 +11,7 @@ The CTP team is building a web experience for aviation enthusiasts who want to u
 - Make the experience recognizable through its map, audio playback, and transcript evidence. Give motion a job in that sequence.
 - Ground visual and copy choices in the project research below. Compare layouts with the same content so a palette change cannot stand in for a better design.
 
-Start by reading [repository guidance](../AGENTS.md), [product context](../PRODUCT.md), [the PRD](ATC_Plain_English_PRD.md), and [the local demo guide](RECORDING_DEMO.md). The existing product scope is approved recorded audio for education and research. The team chat emphasized faithful plain-English explanations, exact critical fields, and uncertainty when the model cannot support an interpretation.
+Start by reading [repository guidance](../../AGENTS.md), [product context](../../PRODUCT.md), [the PRD](../ATC_Plain_English_PRD.md), and [the local demo guide](../DEMO.md). The existing product scope is approved recorded audio for education and research. The team chat emphasized faithful plain-English explanations, exact critical fields, and uncertainty when the model cannot support an interpretation.
 
 ## The design problem
 
@@ -40,7 +40,7 @@ The earlier preview in the design conversation uses illustrative clips and a sil
 
 Work from the repository root on a frontend branch based on `main`. The experimental Whisper changes are on `mohamed/atc-whisper-validation` in [PR #27](https://github.com/ragib-nehal/untitled-atc/pull/27). Use the demo's pinned local recognizer for frontend verification.
 
-The current frontend is HTML, CSS, and browser JavaScript in [demo_assets](../src/atc_input/demo_assets/). The Python server in [web.py](../src/atc_input/web.py) serves explicitly named assets and binds to loopback. Reuse this setup for the first frontend pass. If a map needs another asset, give it an explicit same-origin route and preserve the existing content security policy.
+The current frontend is HTML, CSS, and browser JavaScript in [demo_assets](../../src/atc_input/demo_assets/). The Python server in [web.py](../../src/atc_input/web.py) serves explicitly named assets and binds to loopback. Reuse this setup for the first frontend pass. If a map needs another asset, give it an explicit same-origin route and preserve the existing content security policy.
 
 | Endpoint | Use |
 | --- | --- |
@@ -48,11 +48,11 @@ The current frontend is HTML, CSS, and browser JavaScript in [demo_assets](../sr
 | `GET /audio/{clip_id}` | Play, replay, and seek in the source WAV |
 | `POST /api/clips/{clip_id}/process` | Run local recognition and return the result and its provenance |
 
-Read [the result schema](../data/schemas/demo_result.schema.json) before rendering states. The current parser supports one heading or altitude instruction at a time. Results include `transcript_raw`, `status`, `reason`, `callsign.span`, and `commands[].value_span` when available. Those spans are text offsets. Click-to-highlight can use them now. Word-by-word audio synchronization needs aligned word timing in the browser contract.
+Read [the result schema](../../data/schemas/demo_result.schema.json) before rendering states. The current parser supports one heading or altitude instruction at a time. Results include `transcript_raw`, `status`, `reason`, `callsign.span`, and `commands[].value_span` when available. Those spans are text offsets. Click-to-highlight can use them now. Word-by-word audio synchronization needs aligned word timing in the browser contract.
 
 The demo guide lists three real clips that cover an explained descent, an unclear heading, and an unsupported direct-to. The explained heading used in the earlier preview was illustrative. Label placeholders and synthetic cases and use the three existing recordings to verify the real flow locally. Use synthetic examples for screenshots or inputs sent to external design services. Keep private data and generated outputs local, keep the locked test closed, and keep the Python loader's data and provenance boundaries.
 
-For local review, the existing ignored `.env` configures the demo. From the checkout, run `./scripts/dev demo --port 8770` and open `http://127.0.0.1:8770/`. Use `./scripts/dev test` for the repository tests. Pick another free loopback port if needed. See the [demo guide](RECORDING_DEMO.md) for setup on a fresh checkout.
+For local review, the existing ignored `.env` configures the demo. From the checkout, run `./scripts/dev demo --port 8770` and open `http://127.0.0.1:8770/`. Use `./scripts/dev test` for the repository tests. Pick another free loopback port if needed. See the [demo guide](../DEMO.md) for setup on a fresh checkout.
 
 ## How to work with Claude Code
 
