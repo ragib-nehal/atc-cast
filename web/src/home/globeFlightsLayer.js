@@ -11,7 +11,7 @@ const DATA_EVERY_MS = 33; // Line data at about 30 fps; the planes themselves mo
 
 // Steel trails vanish into the globe's steel hexagons, so the globe draws routes in navy ink.
 // The line language (solid flown, dashed ahead) and the dash pattern stay the Live map's.
-const INK = '#274c77';
+const INK = '#1d3354';
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lineFeatures = (lines) => ({
   type: 'FeatureCollection',

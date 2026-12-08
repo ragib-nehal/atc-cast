@@ -205,6 +205,13 @@ icons. The gray is likewise deepened to `#4a4b48` for secondary text. The token 
 `--mint` and `--mint-strong` keep their role (bands, the active nav item, hovers) but now
 hold sky.
 
+**Deeper navy (December 8).** The set's navy `#274c77` became `#1d3354` everywhere it was
+used: text, the sidebar, the Home globe panel, primary pills and the globe's route lines.
+At the old value, navy text and the gray secondary text had the same lightness, so
+hierarchy rested on hue alone. They now separate, the steel accent reads as an accent
+rather than another navy, and every navy text pair gains about 45% contrast (10.7:1 on
+the page). On navy, hover lightens to `#2b4670`, since a darker hover would barely show.
+
 ### Palette: platinum, navy, steel and sky, with aviation signals
 
 `tests/palette.test.js` checks every text pair for WCAG AA and every indicator for 3:1.
@@ -212,9 +219,9 @@ hold sky.
 | Token | Hex | Role |
 | --- | --- | --- |
 | `--page` / `--surface` / `--line` | `#e7ecef` / `#ffffff` / `#d3dbe0` | Platinum canvas, white cards, hairlines |
-| `--ink` / `--ink-2` | `#274c77` / `#4a4b48` | Navy text; gray deepened for secondary text |
-| `--nav` / `--nav-ink` / `--nav-hover` | `#274c77` / `#e7ecef` / `#335f90` | Sidebar, phone bar, and the globe panel on Home |
-| `--primary` | `#274c77` | Filled primary pills (**Transcribe and explain**, **Play a recording**) |
+| `--ink` / `--ink-2` | `#1d3354` / `#4a4b48` | Navy text; gray deepened for secondary text |
+| `--nav` / `--nav-ink` / `--nav-hover` | `#1d3354` / `#e7ecef` / `#2b4670` | Sidebar, phone bar, and the globe panel on Home |
+| `--primary` / `--primary-hover` | `#1d3354` / `#2b4670` | Filled primary pills (**Transcribe and explain**, **Play a recording**) |
 | `--mint` / `--mint-strong` | `#a3cef1` / `#8dc2ec` | Sky: Home's bands, the active nav item, control hovers |
 | `--signal` / `-ink` / `-wash` / `-line` | `#3d6e9e` / `#2f5f93` / `#e3eef8` / `#6096ba` | Steel, only for on air, live, playback, selection and evidence |
 | `--focus` | `#00788f` | Instrument cyan, keyboard focus only (a lighter cyan on navy) |

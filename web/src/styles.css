@@ -23,19 +23,19 @@
 }
 
 :root {
-  /* Palette (DESIGN.md "Blue palette"): the Coolors set e7ecef platinum, 274c77 navy, 6096ba steel,
+  /* Palette (DESIGN.md "Blue palette"): the Coolors set e7ecef platinum, 1d3354 navy (deepened from the set's 274c77), 6096ba steel,
      a3cef1 sky and 8b8c89 gray. Text uses deepened steel and gray where the originals miss AA;
      instrument cyan stays for focus, glass-cockpit green and taxiway-sign amber for results. */
   --page: #e7ecef;
   --surface: #ffffff;
-  --ink: #274c77;
+  --ink: #1d3354;
   --ink-2: #4a4b48;
   --line: #d3dbe0;
-  --nav: #274c77;
+  --nav: #1d3354;
   --nav-ink: #e7ecef;
-  --nav-hover: #335f90;
-  --primary: #274c77;
-  --primary-hover: #1d3a5c;
+  --nav-hover: #2b4670;
+  --primary: #1d3354;
+  --primary-hover: #2b4670; /* On navy, hover lightens */
   /* "Mint" names the band and hover role; it is now the palette's sky. */
   --mint: #a3cef1;
   --mint-strong: #8dc2ec;
