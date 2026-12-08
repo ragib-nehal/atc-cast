@@ -13,6 +13,7 @@ The PRD remains the detailed specification. The delivery plan supersedes only th
 
 ## How-to guides
 
+- [System design](architecture/README.md): how the app, the local services, local data and external sources connect.
 - [Run and present the demo](DEMO.md): models, live feeds, the U.S. tower setup, and the demo-day script.
 - [Local HTTP API](API.md): every route the app calls, on both local services.
 - [Replay release](REPLAY_RELEASE.md): turn saved runs into a static replay or app bundle.

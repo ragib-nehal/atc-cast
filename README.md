@@ -139,7 +139,7 @@ Then merge it into `$ATC_DATA_ROOT/05_model_cache` and set
 | `scripts/` | `dev` (check, test, demo, doctor, train) and model and data tools |
 | `tools/` | Native audio capture for macOS, and the optional Raspberry Pi relay |
 | `data/` | Tracked manifests, schemas, and tiny approved samples. Large data stays outside Git |
-| `docs/` | Product specification, plans, and how-to guides ([index](docs/README.md)) |
+| `docs/` | Product specification, plans, and how-to guides ([index](docs/README.md), [system design](docs/architecture/README.md)) |
 | `tests/` | Python tests. The frontend's tests are in its own `tests/` |
 | `reports/` | Versioned findings tied to a manifest and run |
 
