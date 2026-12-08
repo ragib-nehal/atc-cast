@@ -166,6 +166,25 @@ and its Option A was chosen: run the tested Python service and read its one endp
   the same untuned model. The fine-tuned model replaces it once it is trained and
   evaluated; that needs fresh runs, a new review and a new export.
 
+### December 8 decision: LiveATC on-device and deployment
+
+- **Approved now.** Use the recorded JFK, LGA, and EWR permissions for
+  noncommercial testing. Play, capture, and transcribe the LiveATC feed on the
+  same device. Credit LiveATC.net and avoid excessive connections. The permission
+  excludes rebroadcast and public redistribution of the audio.
+- [x] **Team approval to host ATCCast.** The hosted app can link listeners to
+  LiveATC for ordinary browser playback. Capture and transcription run on the
+  listener's device. The hosted backend makes no LiveATC API or stream requests
+  and receives no LiveATC audio or transcripts.
+- **Release when ready.** Apply the existing release gates to the intended
+  audience and bundled content. The recorded LiveATC permissions govern which
+  users and feeds can use on-device transcription. Server-side processing or
+  sharing of LiveATC audio or transcripts requires its own recorded source
+  permission.
+
+Track the source decision in [RESOURCES.md](RESOURCES.md#live-atc-audio) and
+the [source registry](../data/manifests/source_registry.csv).
+
 ### November 27 proposal: live-mode prototype (pending team review)
 
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,
@@ -214,8 +233,8 @@ approves this proposal.
   from approved recordings use the same engine and are never linked to
   aircraft.
 - **Out of scope until approved.** Sector or frequency assignment per
-  aircraft, stored position history, public deployment, and any claim about
-  live accuracy.
+  aircraft, stored position history, and any claim about live accuracy.
+  Deployment follows the December 8 decision above.
 
 ## 2. Team model
 

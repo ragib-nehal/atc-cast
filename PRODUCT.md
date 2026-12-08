@@ -42,7 +42,7 @@ It is intentionally designed to avoid making an incorrect transcript sound more 
 
 ## Operating Context
 
-ATCCast has three views behind a landing page. In **Recordings**, the learner selects a curated recorded clip, plays or replays it, and inspects the machine transcript and explanation. In **Live**, the learner listens to any U.S. tower they play from LiveATC on their device, chosen with the tower picker, reads each transmission as it is transcribed, and follows nearby aircraft from OpenSky positions. In **U.S. towers**, the learner browses the 583 civil airports with an FAA-listed control tower, with FAA notices and weather where available, and can open Live tuned to a tower from its panel. The interface presents one of three explicit states: `explained`, `uncertain`, or `unsupported`. Definitions are separate from clip-specific facts, and cached, corrected, and fresh outputs are distinguishable.
+ATCCast has three views behind a landing page. In **Recordings**, the learner selects a curated recorded clip, plays or replays it, and inspects the machine transcript and explanation. In **Live**, the learner plays an approved LiveATC feed on their device, reads each transmission as it is transcribed on that device, and follows nearby aircraft from OpenSky positions. In **U.S. towers**, the learner browses the 583 civil airports with an FAA-listed control tower, with FAA notices and weather where available, and can open Live tuned to a tower from its panel. The interface presents one of three explicit states: `explained`, `uncertain`, or `unsupported`. Definitions are separate from clip-specific facts, and cached, corrected, and fresh outputs are distinguishable.
 
 The four-person team is working toward an approximately six-week demo. Large or restricted data, model weights, annotations, caches, and run artifacts live in a team-controlled shared drive. Git stores source registries, manifests, schemas, code, small permitted fixtures, and reports.
 
@@ -51,7 +51,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 ## Capabilities and Constraints
 
 - Use curated, permissioned recordings with known clip boundaries; no arbitrary public uploads.
-- Live audio comes only from feeds with permission on record. LiveATC.net U.S. tower streams may be played on the user's device and transcribed locally, for local testing, under the operator's permission record: credit LiveATC.net, no rebroadcast or public redistribution, non-commercial use only, no excessive connections. LiveATC audio never leaves the device.
+- Use live audio only from feeds with permission on record. LiveATC.net feeds for JFK, LGA, and EWR are approved for noncommercial on-device testing under the operator's recorded conditions. Play, capture, and transcribe the audio on the same device, credit LiveATC.net, and avoid excessive connections. The permission excludes rebroadcast and public redistribution of the audio.
 - A live transmission is linked to an aircraft only when its explained callsign exactly matches a broadcast callsign. Recordings and stand-in or simulated feeds are never linked to aircraft flying now.
 - FAA notices and weather run through a local-only context service. Each layer states its source, fetch time, and whether it is live, stale, or unavailable; an empty list is never presented as normal operations.
 - Support English transmissions in one selected recording or phraseology context before making broader claims.
@@ -65,7 +65,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 - Use pretrained ASR rather than training a new speech recognizer within the six-week minimum. LoRA fine-tuning of a pinned pretrained model is an optional experiment, adopted only on validation evidence.
 - Treat public availability, dataset licensing, media redistribution, and third-party processing permission as separate checks.
 - No paid infrastructure, public deployment, or live inference on every interaction is required for the minimum demo.
-- The deployment target remains undecided. ATCCast is the frontend.
+- The team approves hosting ATCCast with LiveATC capture and transcription on the listener's device. Release timing follows the existing gates for audience and content. See the [deployment decision](docs/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 
 ## Brand Commitments
 

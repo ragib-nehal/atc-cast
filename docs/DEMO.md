@@ -110,22 +110,22 @@ transmission's clip and record, including raw model output, are saved under
 `06_pipeline_runs/live/<feed>/<date>/`. Audio goes only to the browser on this
 computer. The connection closes 60 s after the last listener leaves.
 
-### Listening to a U.S. tower
+### Listening to an approved LiveATC feed
 
 A feed whose `source` is `device:<audio input name>` records an audio input on
 this computer instead of a stream. This is how ATCCast hears LiveATC. There is
-one ordinary listener connection, and nothing is bypassed or automated. LiveATC's
-November 27 permission covers transcription and local processing: credit
-LiveATC.net, no public redistribution, non-commercial use, no excessive
-connections.
+one ordinary listener connection. LiveATC's November 27 permission covers
+on-device playback and transcription for JFK, LGA, and EWR. Credit LiveATC.net,
+use it for noncommercial testing, and avoid excessive connections. The
+permission excludes rebroadcast and public redistribution of the audio.
 
 1. Route your system's audio output into a virtual input device. On a Mac,
    install BlackHole and set the sound output to **BlackHole 2ch**. The app plays
    the feed back on your headphones or speakers itself (set `ATC_MONITOR_OUTPUT`
    to choose the device).
 2. Play the tower's stream on liveatc.net in your browser, as a normal listener.
-3. In ATCCast **Live**, choose the device feed. Set **Tower playing** to the tower
-   you're playing (any of the 583 FAA towers), then press **Listen live**. You can
+3. In ATCCast **Live**, choose the device feed. Set **Tower playing** to the
+   approved tower you're playing, then press **Listen live**. You can
    also start from **U.S. towers**: a tower's **Listen live** opens Live already
    tuned and waits for you. The Channel card links to that tower on LiveATC.
 
@@ -153,11 +153,12 @@ input lost 16% of the audio in small chunks, and the helper lost none. Without
 
 ### Raspberry Pi relay (optional)
 
-A Raspberry Pi on the same network can play the feed instead, so your
-computer's audio stays free.
+A Raspberry Pi on the same network can play a stand-in feed, so your
+computer's audio stays free. Audio crosses from the Pi to the Mac. Use this
+prototype with staged audio or a source cleared for that transfer.
 
 ```
-Pi: Chromium plays LiveATC -> PipeWire virtual speaker "atc_feed" -> atc_relay.py
+Pi: Chromium plays stand-in audio -> PipeWire virtual speaker "atc_feed" -> atc_relay.py
                                                            | 16 kHz mono WAV, LAN only, token
 Computer: ATCCast feed "nyc-pi" (an ordinary stream feed) -> transcribe, explain, map
 ```
@@ -173,10 +174,8 @@ app never sends a feed's source to the browser.
 
 To listen:
 1. Open the Pi's desktop through screen sharing.
-2. Play the LiveATC feed in Chromium.
+2. Play the stand-in audio in Chromium.
 3. In ATCCast, choose the Pi feed.
-
-If LiveATC asks for a human check, a person answers it.
 
 ### How a live clip becomes a conversation
 

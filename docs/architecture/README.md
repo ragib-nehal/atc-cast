@@ -37,7 +37,7 @@ Everything except the external providers runs inside one boundary, your Mac.
 | Browser | LiveATC | Plays feed audio, output to BlackHole 2ch |
 | BlackHole 2ch | Native capture helper | System audio |
 | Native capture helper | `atc_input` | 16 kHz PCM |
-| `atc_input` | LiveATC (optional) | Opens an approved feed URL directly |
+| `atc_input` | Approved stream source (optional) | Opens a separately configured feed URL |
 | `atc_input` | OpenSky (optional) | Fetches aircraft positions for the Live view |
 | `atc_input` | ChatGPT (optional) | Sends transcript, speaker role, rule-based parts, nearby callsigns; gets back a proposal that is checked locally |
 | `atc_input` | `ATC_DATA_ROOT` | Reads clips and models; writes run records |
@@ -47,11 +47,12 @@ Everything except the external providers runs inside one boundary, your Mac.
 | `atc_api` | Tower catalog | Reads the tower list |
 | Tower catalog | FAA NASR | Built offline from the cycle effective 2026-11-26 |
 
-## What leaves the Mac
+## Network traffic and deployment
 
-- LiveATC feed audio, OpenFreeMap tiles, OpenSky aircraft positions.
+- The Mac receives LiveATC feed audio, OpenFreeMap tiles, and OpenSky aircraft positions. Captured LiveATC audio stays on the listening device, where the app transcribes it.
 - With `atc_api` running: FAA NAS Status notices, Aviation Weather Center weather and adsb.lol aircraft.
 - ChatGPT requests: text only, never audio, and only for approved sources or feeds that opt in.
+- The approved hosted ATCCast app can link to LiveATC for browser playback. The listener's device handles capture and transcription, and the host serves ATCCast and cleared release assets. See the [deployment decision](../PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 
 ## Key
 
