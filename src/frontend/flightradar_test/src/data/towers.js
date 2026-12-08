@@ -22,3 +22,18 @@ export function findTowers(towers, query) {
   }
   return matches;
 }
+
+/** The code the demo server tunes a live feed to: the ICAO code, or the FAA id for the few towers without one. */
+export function towerCode(tower) {
+  return tower.icao || tower.id;
+}
+
+// Busy towers with LiveATC coverage, offered before anything is typed.
+const MAJOR = ['KATL', 'KORD', 'KLAX', 'KDFW', 'KDEN', 'KJFK', 'KSFO', 'KBOS', 'KSEA', 'KMIA', 'KLAS', 'KPHX'];
+
+/** Tower picker choices: matches for a query, or major towers (the current one first) for an empty one. */
+export function towerChoices(towers, query, current, limit = 8) {
+  if (query.trim()) return findTowers(towers, query).slice(0, limit);
+  const codes = [current, ...MAJOR.filter((code) => code !== current)].filter(Boolean);
+  return codes.map((code) => towers.find((tower) => towerCode(tower) === code)).filter(Boolean).slice(0, limit);
+}

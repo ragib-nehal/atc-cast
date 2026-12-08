@@ -39,6 +39,11 @@ REGION_BOXES = {
 }
 
 
+def tower_box(latitude: float, longitude: float) -> tuple[float, float, float, float]:
+    """The OpenSky box around one tower: its approach and departure paths, about 1.1 sq° (one credit)."""
+    return (round(latitude - 0.45, 4), round(longitude - 0.6, 4), round(latitude + 0.45, 4), round(longitude + 0.6, 4))
+
+
 class LiveChannel:
     """Broadcast one simulated transmission at a time to every subscriber."""
 
@@ -155,11 +160,12 @@ class OpenSkyFeed:
     """Poll OpenSky's state vectors for one region, no faster than its tier allows."""
 
     def __init__(self, region: str, client_id: str | None = None, client_secret: str | None = None,
-                 opener: Callable = urlopen, clock: Callable[[], float] = time.time):
-        if region not in REGION_BOXES:
+                 opener: Callable = urlopen, clock: Callable[[], float] = time.time,
+                 box: tuple[float, float, float, float] | None = None):
+        if box is None and region not in REGION_BOXES:
             raise ValueError(f"No OpenSky box for {region}")
         self.region = region
-        self.box = REGION_BOXES[region]
+        self.box = tuple(box) if box is not None else REGION_BOXES[region]
         self.credentials = (client_id, client_secret) if client_id and client_secret else None
         # Anonymous: 400 credits/day at 10 s resolution; a box under 25 sq° costs 1 credit.
         self.interval = 10.0 if self.credentials else 30.0

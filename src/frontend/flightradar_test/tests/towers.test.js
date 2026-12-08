@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { findTowers } from '../src/data/towers.js';
+import { findTowers, towerChoices, towerCode } from '../src/data/towers.js';
 import { regionBounds } from '../src/map/mapStyle.js';
 import { REGIONS } from '../src/map/regions.js';
 
@@ -49,4 +49,18 @@ test('military-only fields are left out and joint-use airports stay', () => {
 test('MapLibre region bounds put longitude first', () => {
   const [[west, south], [east, north]] = regionBounds(REGIONS[0]);
   assert.ok(west < east && south < north && west < -100);
+});
+
+test('a tower is tuned by its ICAO code, or its FAA id when it has none', () => {
+  assert.equal(towerCode({ id: 'BOS', icao: 'KBOS' }), 'KBOS');
+  assert.equal(towerCode({ id: 'X12', icao: '' }), 'X12');
+});
+
+test('an empty tower search offers major towers, the current one first', async () => {
+  const { towers } = JSON.parse(await readFile(new URL('../src/data/towers.json', import.meta.url), 'utf8'));
+  const empty = towerChoices(towers, '', 'KBOS').map(towerCode);
+  assert.equal(empty.length, 8);
+  assert.equal(empty[0], 'KBOS');
+  assert.ok(empty.includes('KATL') && empty.includes('KORD'));
+  assert.deepEqual(towerChoices(towers, 'boston logan', 'KJFK').map(towerCode), ['KBOS']);
 });

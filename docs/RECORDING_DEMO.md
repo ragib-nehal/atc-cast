@@ -97,7 +97,7 @@ for LiveATC NYC (the chosen route; server access is not being pursued):
 1. Set the Mac's sound output to BlackHole 2ch. The app plays the feed back
    on your headphones or speakers itself.
 2. Play the JFK, LGA, or EWR feed on liveatc.net in your browser as a normal listener.
-3. In ATCCast **Live**, choose "New York (LiveATC, played on this Mac)" and press
+3. In ATCCast **Live**, choose "New York (LiveATC)" and press
    **Listen live**.
 
 Each live transmission is labelled with who is talking to whom, from where the
@@ -107,7 +107,25 @@ station first ("Kennedy tower, Delta 405"). This is a disclosed phrasing rule
 callsign that exactly matches an aircraft OpenSky reports near the feed links to
 it on the map, and that aircraft pulses for 15 s. Its flown path and planned route
 are drawn for 5 minutes without a click, for up to six heard aircraft at a time. A one-digit near miss is shown
-only as "possibly", and the heard callsign is never replaced.
+only as "possibly", and the heard callsign is never replaced. The map key (top left) explains
+the lines: solid is the path flown so far; dashed points to the flight's listed destination
+and is not the path it will fly. "All symbols" lists the rest.
+
+The capture device hears whatever LiveATC stream is playing, so the app cannot tell
+which tower it is. To listen to another U.S. tower, play its LiveATC stream and set
+**Tower playing** next to Listen live (any of the 583 FAA towers in
+`src/data/towers.json`). The map moves there, OpenSky positions come from a box of
+about 1.1 square degrees around the tower (one credit per request, like New York), and
+heard callsigns are matched against those aircraft. A tower inside an existing area
+(KJFK, KLGA, KEWR) keeps that area. The server keeps at most four tuned areas, and an
+area is polled only while a page shows it. Another open tab sees the change after a
+reload. Known limit: the shortened-callsign rule recognizes the station words
+"Kennedy" and "New York" only; elsewhere it falls back to tower, ground and approach.
+
+From **U.S. towers**, a tower's panel has **Listen live**. It opens Live already tuned
+to that tower (the same as choosing it in Tower playing) and waits. Nothing is heard
+until you press Listen live there. The Channel card links to that tower on LiveATC
+so you can start its stream.
 
 Device feeds are captured by a small native helper,
 [`tools/macos_capture/capture.swift`](../tools/macos_capture/capture.swift),
@@ -120,6 +138,18 @@ lost none over the same 30 s. Without `swiftc` the app falls back to ffmpeg, and
 Device feeds are played by the app itself on headphones or speakers (never
 BlackHole); set `ATC_MONITOR_OUTPUT` to a device name to choose. Capture uses
 dynamic normalisation instead of a fixed gain, which clipped LiveATC audio.
+
+You hear a device feed only while listening: the Mac's output goes to BlackHole,
+so nothing reaches the speakers until the app captures it and plays it back. The
+app plays a separate ffmpeg output taken before the normaliser, so the Mac's volume
+keys (which set BlackHole's level) change what you hear, and voices keep their
+natural loudness. Transcription uses the normalised output, so its level stays
+steady; don't mute BlackHole or turn it nearly to zero, or transcription gets
+silence. The speakers' own level stays where it was before the output was switched
+to BlackHole: if playback is quiet even at full volume, raise it in Audio MIDI Setup.
+The Channel card names the model transcribing the feed (its full provenance label
+on hover). The US ATC model is one model: Whisper large-v3-turbo with the US ATC
+LoRA merged into its weights.
 
 A feed may set `"prompt"`: fixed station and runway names passed to Whisper as
 context. Nearby callsigns are not passed, because Whisper recombined them into

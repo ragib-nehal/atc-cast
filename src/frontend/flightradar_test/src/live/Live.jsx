@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import snapshot from '../data/towers.json';
+import { towerCode } from '../data/towers.js';
+import { towerFromHash } from '../shell/nav.js';
 import { Exchange, isFragment } from './Exchange.jsx';
 import { playPcm } from './pcmPlayer.js';
 import { LiveMap } from './LiveMap.jsx';
+import { TowerTuner } from './TowerTuner.jsx';
+import { modelName } from '../recordings/modelName.js';
 import {
   activeHeard, clock, distanceKm, feet, heardAircraft, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
@@ -32,7 +36,17 @@ function StatCards({ feed, air, positions, log }) {
   const planes = positions.status === 'ok' ? (positions.aircraft || []).length : null;
   return (
     <section className="metrics" aria-label="This session at a glance">
-      <Metric label="Channel" figure={false} tone={`word on-air ${air}`} value={AIR[air]} note={feed?.name || 'No feed listed'} />
+      <Metric label="Channel" figure={false} tone={`word on-air ${air}`} value={AIR[air]} note={feed ? undefined : 'No feed listed'}>
+        {feed?.model?.model && <p className="metric-note" title={feed.model.label || undefined}>Transcribed by: <span className="nowrap">{modelName(feed.model)}</span></p>}
+        {feed?.capture === 'device' && <p className="metric-note">You hear the stream while listening. Use your device's volume to adjust it.</p>}
+        {feed?.capture === 'device' && feed.airport && (
+          <p className="metric-note">
+            <a href={`https://www.liveatc.net/search/?icao=${encodeURIComponent(feed.airport)}`} target="_blank" rel="noopener noreferrer">
+              Find {feed.airport} on LiveATC
+            </a>
+          </p>
+        )}
+      </Metric>
       <Metric label="Aircraft nearby" value={planes ?? '–'}
         note={planes == null ? 'Positions not loaded' : `OpenSky, every ${positions.poll_s} s`} />
       <Metric label="Transmissions heard" value={heard} note={heard > 0 ? null : 'This session'}>
@@ -153,6 +167,7 @@ export default function Live() {
   const [heard, setHeard] = useState({});
   const [clockNow, setClockNow] = useState(Date.now());
   const [showFragments, setShowFragments] = useState(false);
+  const [tuneNotice, setTuneNotice] = useState('');
   const fragments = log.filter((entry) => isFragment(entry.result)).length;
   const shownLog = showFragments ? log : log.filter((entry) => !isFragment(entry.result));
   const audio = useRef(null);
@@ -172,9 +187,17 @@ export default function Live() {
   const aircraftRef = useRef([]);
 
   useEffect(() => {
+    // U.S. towers' Listen live opens '#live?tower=KDEN': pick the device feed and tune it, but don't start listening.
+    const wanted = towerFromHash(location.hash);
+    if (wanted) history.replaceState(null, '', '#live');
     fetch('/api/live/feeds').then((r) => r.json()).then((list) => {
       setFeeds(list);
-      setFeedId((list.find((f) => f.kind === 'live') || list.find((f) => f.kind === 'standin') || list[0]).id);
+      const device = wanted && list.find((f) => f.kind === 'live' && f.capture === 'device');
+      setFeedId((device || list.find((f) => f.kind === 'live') || list.find((f) => f.kind === 'standin') || list[0]).id);
+      const tower = device && snapshot.towers.find((t) => towerCode(t) === wanted);
+      if (tower && device.airport !== wanted) {
+        tuneTower(tower, device).catch((problem) => setTuneNotice(`${problem.message} Still on ${device.airport || 'the previous tower'}.`));
+      }
     }).catch(() => setFeeds([]));
   }, []);
 
@@ -199,7 +222,7 @@ export default function Live() {
     setPositions({ status: 'waiting', aircraft: [] });
     poll();
     return () => { stopped = true; clearTimeout(timer); };
-  }, [feed?.id]);
+  }, [feed?.id, feed?.region]);
 
   // An open flight stays on screen after it leaves the covered area, at its last position.
   const aircraft = useMemo(() => {
@@ -392,12 +415,26 @@ export default function Live() {
     </label>
   );
 
+  // A device feed hears whatever LiveATC stream plays on the device: the listener says which tower it is.
+  async function tuneTower(tower, target = feed) {
+    setTuneNotice('');
+    const response = await fetch(`/api/live/feeds/${encodeURIComponent(target.id)}/tower`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ icao: towerCode(tower) }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'The tower could not be set. Check that the demo server is running.');
+    setSelectedId(null);
+    setHeard({});
+    setFeeds((list) => list.map((item) => (item.id === body.id ? body : item)));
+  }
+
   return (
     <main className="view live">
       <div className="view-inner">
         <PageHeader title="Live" id="live-title"
           subtitle={feed ? `${feed.region || feed.name}. ${feedNote(feed)}` : 'Hear a channel as it happens and read each transmission.'}>
           {feedPicker}
+          {feed?.capture === 'device' && <TowerTuner towers={snapshot.towers} current={feed.airport} onTune={(tower) => tuneTower(tower)} notice={tuneNotice} />}
           <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}
             aria-describedby={offline ? 'live-offline' : undefined}>
             <span aria-hidden="true">{listening ? '■' : '▶'}</span> {listening ? 'Stop listening' : 'Listen live'}

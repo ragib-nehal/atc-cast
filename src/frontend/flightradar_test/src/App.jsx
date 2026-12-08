@@ -56,7 +56,7 @@ function Towers({ context, onRetryContext }) {
       }}
     >
       <div className="view-inner">
-        <PageHeader title="U.S. towers" subtitle="Civil airports with an FAA-listed control tower. Choose one on the map or search." />
+        <PageHeader title="U.S. towers" subtitle="Civil airports with an FAA-listed control tower. Choose one on the map or search, and listen live where a live feed is available." />
         <div className="metrics three" aria-label="Tower data at a glance">
           <Metric label="Towered airports" value={snapshot.towers.length} note="Military-only fields left out" />
           <Metric label="States and territories" value={stateCount} note="With at least one tower" />

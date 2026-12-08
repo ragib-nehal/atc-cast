@@ -4,6 +4,9 @@ import html
 import json
 import queue
 import re
+import threading
+from collections.abc import Callable
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -12,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from .app import RecordingDemo
 from .chatgpt import ChatGPTPlan
 from .flight import StandingData
-from .live import REGION_BOXES, LiveChannel, OpenSkyFeed, event_bytes
+from .live import REGION_BOXES, LiveChannel, OpenSkyFeed, event_bytes, tower_box
 from .live_stream import LiveFeed
 
 ASSETS = {
@@ -29,20 +32,85 @@ ASSETS = {
 }
 
 
+# The U.S. towers the Live page offers, shared with ATCCast so both list the same towers.
+TOWERS_PATH = Path(__file__).resolve().parents[1] / "frontend" / "flightradar_test" / "src" / "data" / "towers.json"
+# Areas made for tuned towers, besides the ones the demo started with. Each is polled only while a page asks.
+MAX_TUNED_AREAS = 4
+
+
+def load_towers(path: Path = TOWERS_PATH) -> dict[str, dict]:
+    """U.S. towers by ICAO code (or FAA id when a tower has no ICAO code)."""
+    if not path.is_file():
+        return {}
+    towers = json.loads(path.read_text(encoding="utf-8")).get("towers", [])
+    return {(tower.get("icao") or tower["id"]).upper(): tower for tower in towers}
+
+
 class DemoServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, address, demo: RecordingDemo, aircraft: dict[str, OpenSkyFeed] | OpenSkyFeed | None = None,
-                 standing: StandingData | None = None, feeds: list[LiveFeed] = (), plan: ChatGPTPlan | None = None):
+                 standing: StandingData | None = None, feeds: list[LiveFeed] = (), plan: ChatGPTPlan | None = None,
+                 positions_factory: Callable[[str, tuple], OpenSkyFeed] | None = None,
+                 towers: dict[str, dict] | None = None):
         self.demo = demo
         self.plan = plan or ChatGPTPlan()
         self.live = LiveChannel(demo)
         if isinstance(aircraft, OpenSkyFeed):
             aircraft = {aircraft.region: aircraft}
         self.aircraft = aircraft or {}
+        self.started_regions = set(self.aircraft)
+        self.boxes = dict(REGION_BOXES)
+        self.positions_factory = positions_factory
+        self.towers = load_towers() if towers is None else towers
+        self.tune_lock = threading.Lock()
         self.standing = standing
         self.feeds = {feed.id: feed for feed in feeds}
+        for feed in feeds:
+            # Match heard callsigns against the aircraft of the feed's area as it is now, even after tuning.
+            feed.context = lambda feed=feed: self.callsigns(feed.config["region"])
         super().__init__(address, DemoHandler)
+
+    def callsigns(self, region: str) -> list[str]:
+        """Callsigns OpenSky last reported in this area."""
+        positions = self.aircraft.get(region)
+        return [a["callsign"] for a in (positions.last.get("aircraft", []) if positions else []) if a.get("callsign")]
+
+    def tune(self, feed_id: str, code: str) -> dict:
+        """Point a device feed at the U.S. tower the operator is playing; its area, aircraft and matching follow.
+
+        Raises KeyError for an unknown feed, LookupError for an unknown tower, PermissionError for a stream feed.
+        """
+        feed = self.feeds.get(feed_id)
+        if feed is None:
+            raise KeyError(feed_id)
+        if not feed.config["source"].startswith("device:"):
+            raise PermissionError("Only a feed captured from your device's audio follows the tower you choose.")
+        tower = self.towers.get(code.strip().upper())
+        if tower is None:
+            raise LookupError("Choose a U.S. tower from the list.")
+        code = (tower.get("icao") or tower["id"]).upper()
+        latitude, longitude = tower["position"]
+        with self.tune_lock:
+            # A tower inside an area the demo already covers keeps that area (JFK, LGA, EWR: New York area).
+            region = next((name for name, (south, west, north, east) in self.boxes.items()
+                           if not name.startswith("Around ") and south <= latitude <= north and west <= longitude <= east),
+                          None)
+            if region is None:
+                region = f"Around {code}"
+                self.boxes[region] = tower_box(latitude, longitude)
+            if region not in self.aircraft and self.positions_factory:
+                self.aircraft[region] = self.positions_factory(region, self.boxes[region])
+                tuned = [name for name in self.aircraft if name not in self.started_regions]
+                for stale in tuned[:-MAX_TUNED_AREAS]:
+                    del self.aircraft[stale]
+            if region != feed.config.get("region") or [code] != feed.config.get("airports"):
+                feed.config.pop("prompt", None)  # Station names for one tower would mislead another.
+                feed.recent_callsigns = {}
+            city = tower.get("city", "").title() or code
+            feed.config.update({"region": region, "airport": code, "airports": [code],
+                                "name": f"{city} {code} (LiveATC)"})
+        return {**feed.describe(), "box": self.boxes.get(region)}
 
     def channel(self, feed_id: str):
         return self.live if feed_id == "simulated" else self.feeds.get(feed_id)
@@ -288,7 +356,7 @@ class DemoHandler(BaseHTTPRequestHandler):
                 standing = self.server.standing
                 airports = [standing.airport(code) for code in feed.get("airports") or []] if standing else []
                 listing.append({**feed, "airports": [a for a in airports if a],
-                                "box": REGION_BOXES.get(feed["region"])})
+                                "box": self.server.boxes.get(feed["region"])})
             self._json(200, listing)
         elif path == "/api/live/events":
             channel = self.server.channel(query.get("feed", ["simulated"])[0])
@@ -330,6 +398,18 @@ class DemoHandler(BaseHTTPRequestHandler):
             self._json(403, {"error": "Run transcription from the local demo."})
             return
         parts = urlsplit(self.path)
+        tower = re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/tower", parts.path)
+        if tower:
+            try:
+                code = str(self._body().get("icao", ""))
+                self._json(200, self.server.tune(tower[1], code))
+            except KeyError:
+                self._json(404, {"error": "Feed unavailable."})
+            except PermissionError as error:
+                self._json(409, {"error": str(error)})
+            except (LookupError, ValueError) as error:
+                self._json(400, {"error": str(error) or "Choose a U.S. tower from the list."})
+            return
         if parts.path.startswith("/api/chatgpt/") or parts.path.endswith("/interpret"):
             self._chatgpt_post(parts)
             return

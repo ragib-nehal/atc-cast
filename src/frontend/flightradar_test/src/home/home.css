@@ -127,6 +127,8 @@
 @media (min-width: 861px) { .home-globe-band { margin-inline: max(var(--gutter), calc((100% - var(--measure)) / 2)); } }
 .home-globe-band .home-heading { color: #fff; }
 .home-globe-copy p { margin: 20px 0 28px; max-width: 42ch; line-height: 1.6; }
+.home-globe-copy .home-globe-key { display: flex; align-items: center; gap: 10px; margin: -12px 0 28px; font-size: .875rem; }
+.home-globe-dot { flex: none; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--beacon); }
 .home-globe-band .home-cta { color: var(--ink); border-color: var(--mint); background: var(--mint); backdrop-filter: none; }
 .home-globe-band .home-cta:hover { background: var(--mint-strong); border-color: var(--mint-strong); }
 .home-globe-band :focus-visible { outline-color: #5fd0e4; }

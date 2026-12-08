@@ -145,4 +145,65 @@ button.aircraft-marker { width: 24px; height: 24px; padding: 0; border: 0; backg
 /* MapLibre controls inside the globe card */
 .live .map-zoom { left: 12px; right: auto; bottom: 12px; }
 .live .map-panel { border-radius: 0; box-shadow: none; }
+
+/* The map key: top left, clear of the zoom buttons (bottom left) and the attribution (bottom right). */
+.map-key {
+  /* Above the aircraft markers (600), below map tips (700). */
+  position: absolute; z-index: 650; top: 10px; left: 10px; max-width: 16rem; padding: 8px 10px;
+  border: 1px solid var(--coast); border-radius: 8px; background: var(--surface);
+  max-height: calc(100% - 120px); overflow-y: auto;
+  font-size: .8125rem; line-height: 1.3; color: var(--ink);
+}
+.map-key-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.map-key-list li { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 8px; }
+.map-key-sample { display: grid; place-items: center; width: 28px; height: 22px; }
+.map-key .aircraft-marker { position: relative; }
+.map-key .aircraft-turn { width: 22px; height: 22px; }
+.map-key .aircraft-turn svg { width: 18px; height: 18px; }
+.map-key .aircraft-marker.ground .aircraft-turn svg { width: 13px; }
+.map-key .aircraft-marker.talking::after { width: 24px; height: 24px; margin: -12px 0 0 -12px; animation: none; opacity: .8; }
+.map-key .tower-marker.live-tower { width: 20px; height: 20px; }
+.map-key .route-airport { position: static; }
+.map-key-more { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.map-key summary { cursor: pointer; font-weight: 700; color: var(--signal-ink); }
+.map-key summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.map-key[open] > .map-key-title, .map-key-more[open] summary { margin-bottom: 6px; }
+.map-key-title { color: var(--ink); }
+@media (max-width: 520px) { .map-key { max-width: 12rem; font-size: .75rem; } }
 .live .dot-globe.map-surface { background: var(--surface); }
+
+/* "Tower you're playing": a search that tunes a device feed's map and aircraft to one U.S. tower. */
+.tower-tuner { position: relative; width: min(18rem, 100%); }
+.tower-tuner-field {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 14px;
+  border-radius: var(--radius-control); background: var(--surface); box-shadow: var(--shadow-card);
+}
+.tower-tuner-field:focus-within { box-shadow: 0 0 0 2px var(--focus); }
+.tower-tuner-label { flex: none; font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+.tower-tuner input { min-width: 0; width: 100%; min-height: 38px; padding: 0 8px 0 0; border: 0; outline: none; background: transparent; color: var(--ink); font-size: .9375rem; }
+.tower-tuner input::placeholder { color: var(--ink); font-weight: 600; opacity: 1; }
+.tower-tuner input:focus::placeholder { color: var(--ink-2); font-weight: 400; }
+.tower-tuner input:disabled { opacity: .6; }
+.tower-tuner-list {
+  position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none;
+  background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card), 0 8px 24px rgb(20 30 40 / .14);
+}
+.tower-tuner-list li {
+  display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); column-gap: 8px; padding: 7px 10px; border-radius: 6px; cursor: pointer;
+}
+.tower-tuner-list li.active { background: var(--signal-wash); }
+.tower-tuner-list li.current .tower-tuner-code::after { content: " ✓"; color: var(--signal-ink); }
+.tower-tuner-field { cursor: text; }
+.tower-tuner-chevron { flex: none; width: 8px; height: 8px; margin: -4px 8px 0 0; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.tower-tuner-code { grid-row: span 2; align-self: center; font: 700 .8125rem var(--mono); color: var(--ink); }
+.tower-tuner-name { font-size: .875rem; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tower-tuner-place { font-size: .8125rem; color: var(--ink-2); }
+.tower-tuner-note.error { position: absolute; top: calc(100% + 4px); left: 0; right: 0; margin: 0; font-size: .8125rem; color: var(--ink); }
+@media (min-width: 760px) {
+  .live .page-actions { flex-wrap: nowrap; }
+  .live .page-actions .feed-pick { min-width: 0; flex: 0 1 16rem; }
+  .live .page-actions .feed-pick select { width: 100%; }
+  .live .page-actions .listen-button { flex: none; white-space: nowrap; }
+}
+
+.live .nowrap { white-space: nowrap; }

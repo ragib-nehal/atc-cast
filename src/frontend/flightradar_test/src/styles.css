@@ -45,6 +45,7 @@
   --land: #f3f5f6;
   --shore: #a9b6bf;
   --land-dot: #6096ba;
+  --beacon: #1f9d55; /* Home globe's tower dots: airport-beacon green, always with a white ring */
   --map-ink: #5a5b58;
   --coast: #c3ccd2;
   /* Steel accent: #6096ba for marks and edges, deepened to #3d6e9e where it carries white text. */

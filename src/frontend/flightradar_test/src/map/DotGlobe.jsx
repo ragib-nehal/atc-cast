@@ -17,7 +17,7 @@ const easeOut = (t) => 1 - (1 - t) ** 3;
  * points. It needs no tiles. The sphere is a CSS gradient disc behind the canvas, kept the
  * globe's size on every frame, so the light stays put while the land turns.
  *
- * - `points`: [{ id, lng, lat }] drawn in the signal (steel) color.
+ * - `points`: [{ id, lng, lat }] drawn in airport-beacon green with a white ring.
  * - `focus`: { bounds: [[w, s], [e, n]], maxZoom, padding } or { center: [lng, lat], zoom }; the globe eases there.
  * - `spin`: turn slowly while idle. Off with reduced motion, paused on hover, drag or a hidden tab.
  * - `detail`: add OpenFreeMap's Positron under the dots when zoomed in (needs internet; dots stay if it fails).

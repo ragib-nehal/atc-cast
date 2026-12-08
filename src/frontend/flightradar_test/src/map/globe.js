@@ -6,6 +6,7 @@ export const GLOBE_COLORS = {
   land: '#f3f5f6',
   dot: '#6096ba',
   signal: '#3d6e9e',
+  beacon: '#1f9d55',
   halo: '#ffffff',
 };
 const CLEAR = 'rgba(255, 255, 255, 0)';
@@ -116,13 +117,14 @@ export function globeLayers({ fadeDots = false, step = 1.2 } = {}) {
     },
     {
       id: 'points-halo', type: 'circle', source: 'points',
-      paint: { 'circle-color': GLOBE_COLORS.signal, 'circle-radius': 5, 'circle-opacity': 0.14, 'circle-blur': 0.5 },
+      paint: { 'circle-color': GLOBE_COLORS.beacon, 'circle-radius': 5, 'circle-opacity': 0.14, 'circle-blur': 0.5 },
     },
     {
       id: 'points', type: 'circle', source: 'points',
       paint: {
-        'circle-color': GLOBE_COLORS.signal, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 1.7, 4, 3],
-        'circle-stroke-color': GLOBE_COLORS.halo, 'circle-stroke-width': 0.6,
+        // Airport-beacon green with a white ring: the ring separates a dot from the steel hexagons.
+        'circle-color': GLOBE_COLORS.beacon, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.3, 4, 3.6],
+        'circle-stroke-color': GLOBE_COLORS.halo, 'circle-stroke-width': 1,
       },
     },
   ];

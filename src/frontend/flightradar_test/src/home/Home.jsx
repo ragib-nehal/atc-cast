@@ -113,13 +113,14 @@ export default function Home() {
         <section className="home-hero" aria-labelledby="home-title">
           <picture className="home-hero-photo">
             <source media="(max-width: 760px)" srcSet="/img/wing-over-clouds-1200.jpg" />
-            <img src="/img/wing-over-clouds-2400.jpg" alt="" width="2400" height="1600" fetchpriority="high" />
+            <img src="/img/wing-over-clouds-2400.jpg" alt="" width="2400" height="1600" fetchPriority="high" />
           </picture>
           <div className="home-hero-copy">
             <h1 id="home-title" className="home-display">Air traffic control, in plain English.</h1>
             <p className="home-lede">
-              Listen to approved recordings or a live tower channel, read the machine transcript,
-              and see what each instruction means. Anything uncertain is marked, never guessed.
+              Listen to approved recordings, or to any U.S. tower live from LiveATC on your device.
+              Read the machine transcript and see what each instruction means. Anything uncertain is
+              marked, never guessed.
             </p>
             <div className="home-actions">
               <a className="home-cta primary" href="#recordings">Play a recording</a>
@@ -143,7 +144,7 @@ export default function Home() {
             <h2 id="listen-title" className="home-heading">Hear the radio as it happened.</h2>
             <p>
               Recordings come from approved research corpora, each with its source and terms on record.
-              Live mode follows a tower channel and the aircraft near it, with every transmission kept as a strip.
+              Live mode follows the tower you choose and the aircraft near it, with every transmission kept as a strip.
             </p>
             <a className="home-link" href="#recordings">Browse recordings</a>
           </div>
@@ -154,7 +155,7 @@ export default function Home() {
           <div className="home-band-copy">
             <h2 id="read-title" className="home-heading">Read every word, then check it.</h2>
             <p>
-              A speech model on this computer writes down what it heard. Rules turn standard phrases into
+              A speech model on your device writes down what it heard. Rules turn standard phrases into
               plain English, and each part of the explanation points back to the exact words it came from.
             </p>
           </div>
@@ -178,8 +179,10 @@ export default function Home() {
             <h2 id="globe-title" className="home-heading">Every towered airport in the U.S.</h2>
             <p>
               {points.length} civil airports with an FAA-listed control tower, from the NASR cycle
-              of {snapshot.effectiveDate}, with notices and weather where they are available.
+              of {snapshot.effectiveDate}, with notices and weather where they are available. Open any
+              tower to listen to it live.
             </p>
+            <p className="home-globe-key"><span className="home-globe-dot" aria-hidden="true" />Airport with an FAA control tower</p>
             <a className="home-cta" href="#towers">Explore the towers</a>
           </div>
           <div className="home-globe">
@@ -202,11 +205,11 @@ export default function Home() {
             </a>
             <a className="home-way" href="#live">
               <h3>Live</h3>
-              <p>Hear a channel as it happens, follow nearby aircraft, and read each transmission as it arrives.</p>
+              <p>Pick any U.S. tower, hear its channel as it happens, follow nearby aircraft, and read each transmission as it arrives.</p>
             </a>
             <a className="home-way" href="#towers">
               <h3>U.S. towers</h3>
-              <p>Find any towered U.S. airport, with FAA notices and weather where they are available.</p>
+              <p>Find any towered U.S. airport, with FAA notices and weather where they exist. Listen live where a live feed is available.</p>
             </a>
           </div>
         </section>

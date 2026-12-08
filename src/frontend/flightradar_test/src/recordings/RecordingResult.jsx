@@ -7,12 +7,8 @@ import { STATE_ICONS as ICONS } from '../ui/states.js';
 const LABELS = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 const CLIP_ORIGIN = { fresh: 'Fresh local transcription', cached: 'Saved transcription', corrected: 'Corrected transcription' };
 
-/** Which recognizer produced this result, in plain words. */
-export function modelName(result, models) {
-  if (!result.model) return null;
-  const tuned = /uwb.*lora/i.test(result.model);
-  return tuned ? 'Fine-tuned for ATC' : 'Untuned Whisper';
-}
+export { modelName } from './modelName.js';
+import { modelName } from './modelName.js';
 
 const KIND_LABELS = {
   callsign: 'Aircraft', facility: 'Station', altitude: 'Altitude', heading: 'Heading', speed: 'Speed',

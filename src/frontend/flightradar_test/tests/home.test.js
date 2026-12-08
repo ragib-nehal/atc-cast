@@ -31,3 +31,11 @@ test('simulated and stand-in feeds are not counted as live', () => {
   const stats = landingStats({ towers, clips: null, feeds: [{ kind: 'simulated' }, { kind: 'standin' }] });
   assert.ok(!stats.some((s) => s.id === 'feeds'));
 });
+
+test('a live feed that follows the chosen tower is not labelled with one region', () => {
+  const device = { kind: 'live', capture: 'device', region: 'Around KDEN', name: 'Denver KDEN (LiveATC)' };
+  const [, feeds] = landingStats({ towers, clips: null, feeds: [device] });
+  assert.equal(feeds.label, 'live channel, tuned to any U.S. tower');
+  const relay = { kind: 'live', region: 'New York area', name: 'NY' };
+  assert.equal(landingStats({ towers, clips: null, feeds: [relay] })[1].label, 'live channel: New York area');
+});

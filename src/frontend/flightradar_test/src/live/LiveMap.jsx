@@ -8,6 +8,11 @@ import { STALE_S, estimatePosition, greatCircle, normalizeCallsign } from './fli
 const PLANE = 'M0-10L1.6-3.2L9-.5V1.6L1.6.4L1.2 6L4 8V9.4L0 8.4L-4 9.4V8L-1.2 6L-1.6.4L-9 1.6V-.5L-1.6-3.2Z';
 const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMPTY = { type: 'FeatureCollection', features: [] };
+/** How route lines are painted; the map key draws its samples from the same values. */
+const ROUTE_PAINT = {
+  flown: { color: GLOBE_COLORS.signal, width: 3 },
+  planned: { color: '#4a4b48', width: 2, dash: [3, 2.5] },
+};
 // flight.js works in [lat, lon] pairs; GeoJSON wants [lon, lat].
 const line = (points) => ({
   type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(([lat, lon]) => [lon, lat]) },
@@ -41,24 +46,73 @@ function addRouteLayers(map) {
   map.addSource('heard-planned', { type: 'geojson', data: EMPTY });
   map.addLayer({
     id: 'heard-planned', type: 'line', source: 'heard-planned',
-    paint: { 'line-color': '#4a4b48', 'line-width': 1.5, 'line-opacity': 0.55, 'line-dasharray': [3, 2.5] },
+    paint: { 'line-color': ROUTE_PAINT.planned.color, 'line-width': 1.5, 'line-opacity': 0.55, 'line-dasharray': ROUTE_PAINT.planned.dash },
   });
   map.addLayer({
     id: 'heard-flown', type: 'line', source: 'heard-flown',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': GLOBE_COLORS.signal, 'line-width': 2, 'line-opacity': 0.6 },
+    paint: { 'line-color': ROUTE_PAINT.flown.color, 'line-width': 2, 'line-opacity': 0.6 },
   });
   map.addSource('route-flown', { type: 'geojson', data: EMPTY });
   map.addSource('route-planned', { type: 'geojson', data: EMPTY });
   map.addLayer({
     id: 'route-planned', type: 'line', source: 'route-planned',
-    paint: { 'line-color': '#4a4b48', 'line-width': 2, 'line-dasharray': [3, 2.5] },
+    paint: { 'line-color': ROUTE_PAINT.planned.color, 'line-width': ROUTE_PAINT.planned.width, 'line-dasharray': ROUTE_PAINT.planned.dash },
   });
   map.addLayer({
     id: 'route-flown', type: 'line', source: 'route-flown',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': GLOBE_COLORS.signal, 'line-width': 3 },
+    paint: { 'line-color': ROUTE_PAINT.flown.color, 'line-width': ROUTE_PAINT.flown.width },
   });
+}
+
+/** A line sample for the key, stroked like the map layer (MapLibre dashes are in line widths). */
+function LineSample({ paint }) {
+  const dash = paint.dash?.map((n) => n * paint.width).join(' ');
+  return (
+    <svg className="map-key-sample" viewBox="0 0 28 8" aria-hidden="true">
+      <line x1="1" y1="4" x2="27" y2="4" stroke={paint.color} strokeWidth={paint.width} strokeDasharray={dash}
+        strokeLinecap={paint.dash ? 'butt' : 'round'} />
+    </svg>
+  );
+}
+
+/** A still copy of an aircraft marker, using the map's own classes. */
+function PlaneSample({ state = '' }) {
+  return (
+    <span className={`map-key-sample aircraft-marker ${state}`.trim()} aria-hidden="true">
+      <span className="aircraft-turn" style={{ transform: 'rotate(45deg)' }}><svg viewBox="-12 -12 24 24"><path d={PLANE} /></svg></span>
+    </span>
+  );
+}
+
+/** Phones keep the small map clear: the key starts closed there. */
+const narrowScreen = () => typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
+
+/** What the lines and symbols on the Live map mean. The lines show when the key is open; the rest opens on request. */
+function MapKey() {
+  const [open] = useState(() => !narrowScreen());
+  return (
+    <details className="map-key" open={open}>
+      <summary className="map-key-title">Map key</summary>
+      <ul className="map-key-list">
+        <li><LineSample paint={ROUTE_PAINT.flown} />Flown so far</li>
+        <li><LineSample paint={ROUTE_PAINT.planned} />Heading to its listed destination, not the exact path</li>
+      </ul>
+      <details className="map-key-more">
+        <summary>All symbols</summary>
+        <ul className="map-key-list">
+          <li><PlaneSample />Aircraft in the air</li>
+          <li><PlaneSample state="ground" />On the ground</li>
+          <li><PlaneSample state="stale" />No report for over {STALE_S} s</li>
+          <li><PlaneSample state="talking" />Heard on the channel just now</li>
+          <li><span className="map-key-sample tower-marker live-tower" aria-hidden="true"><span className="tower-art" /></span>Control tower</li>
+          <li><span className="map-key-sample" aria-hidden="true"><span className="route-airport origin" /></span>Where the flight started</li>
+          <li><span className="map-key-sample" aria-hidden="true"><span className="route-airport" /></span>Other airport on its route</li>
+        </ul>
+      </details>
+    </details>
+  );
 }
 
 /**
@@ -251,6 +305,7 @@ export function LiveMap({ box, aircraft, selectedId, flight, towers, talking = {
         label="Map of aircraft near the channel. Tab to an aircraft and press Enter to open it."
         onMap={onMap}
       />
+      <MapKey />
       <div className="map-zoom" aria-label="Zoom">
         <button type="button" aria-label="Zoom in" onClick={() => zoom(1)}>+</button>
         <button type="button" aria-label="Zoom out" onClick={() => zoom(-1)}>−</button>

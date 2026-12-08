@@ -13,7 +13,9 @@ export function landingStats({ towers, clips, feeds }) {
   }
   const live = Array.isArray(feeds) ? feeds.filter((feed) => feed.kind === 'live') : [];
   if (live.length > 0) {
-    stats.push({ id: 'feeds', value: live.length, label: live.length === 1 ? `live channel: ${live[0].region || live[0].name}` : 'live channels to listen to' });
+    // A feed captured from the device's audio follows whichever tower is chosen, so it has no fixed region.
+    const one = live[0].capture === 'device' ? 'live channel, tuned to any U.S. tower' : `live channel: ${live[0].region || live[0].name}`;
+    stats.push({ id: 'feeds', value: live.length, label: live.length === 1 ? one : 'live channels to listen to' });
   }
   return stats;
 }

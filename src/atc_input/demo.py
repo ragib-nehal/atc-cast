@@ -47,14 +47,7 @@ def main() -> None:
             demo.warm_up()
             print(f"Model {args.model} ready in {time.perf_counter() - started:.1f} s", flush=True)
         aircraft = {}
-
-        def nearby(region):
-            """Callsigns OpenSky last reported in this region, for priming the recognizer."""
-            def callsigns():
-                feed = aircraft.get(region)
-                return [a["callsign"] for a in (feed.last.get("aircraft", []) if feed else []) if a.get("callsign")]
-            return callsigns
-
+        positions_factory = None
         feeds_path = args.live_feeds or args.data_root / "00_governance" / "live_feeds.json"
         feeds = []
         if feeds_path.is_file():
@@ -72,15 +65,20 @@ def main() -> None:
                     except (KeyError, OSError, ValueError) as error:
                         print(f"Feed {feed['id']}: model {feed['model']!r} unavailable ({error}); using {args.model}", flush=True)
                         recognize = demo.recognize
-                feeds.append(LiveFeed(feed, run_root, recognize, demo.inference_lock, context=nearby(feed["region"])))
+                # The server matches heard callsigns against the feed's current area (it follows tower tuning).
+                feeds.append(LiveFeed(feed, run_root, recognize, demo.inference_lock))
         if args.opensky:
             regions = {row["context"].split(";")[0].strip() for row in demo.clips.values()}
             regions |= {feed.config["region"] for feed in feeds}
             credentials = os.environ.get("OPENSKY_CLIENT_ID"), os.environ.get("OPENSKY_CLIENT_SECRET")
             aircraft = {region: OpenSkyFeed(region, *credentials) for region in regions if region in REGION_BOXES}
+
+            def positions_factory(region, box):
+                return OpenSkyFeed(region, *credentials, box=box)
         standing_dir = args.standing_data or args.data_root / "01_source_downloads" / "vrs_standing_data"
         standing = StandingData(standing_dir) if standing_dir.is_dir() else None
-        with DemoServer(("127.0.0.1", args.port), demo, aircraft, standing, feeds) as server:
+        with DemoServer(("127.0.0.1", args.port), demo, aircraft, standing, feeds,
+                        positions_factory=positions_factory) as server:
             print(f"http://127.0.0.1:{server.server_port}", flush=True)
             server.serve_forever()
     except (OSError, ValueError) as error:

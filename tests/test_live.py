@@ -13,7 +13,8 @@ from urllib.error import HTTPError
 
 from atc_input.app import RecordingDemo
 from atc_input.flight import StandingData
-from atc_input.live import LiveChannel, OpenSkyFeed, normalize_callsign, parse_states
+from atc_input.live import LiveChannel, OpenSkyFeed, normalize_callsign, parse_states, tower_box
+from atc_input.live_stream import LiveFeed
 from atc_input.web import ASSETS, DemoServer
 from intake_fixture import IntakeCase
 
@@ -108,6 +109,17 @@ class OpenSkyTests(unittest.TestCase):
         feed = OpenSkyFeed("Czech airspace", opener=self.opener(error=HTTPError("u", 404, "Not Found", Message(), None)),
                            clock=lambda: self.now)
         self.assertEqual(feed.track("4b1801"), {"status": "not_found"})
+
+    def test_a_tower_box_holds_the_tower_and_costs_one_credit(self):
+        south, west, north, east = tower_box(42.36, -71.01)
+        self.assertTrue(south < 42.36 < north and west < -71.01 < east)
+        self.assertLess((north - south) * (east - west), 25)
+
+    def test_a_feed_can_poll_a_box_of_its_own(self):
+        feed = OpenSkyFeed("Around KBOS", box=(42.0, -71.5, 42.8, -70.5),
+                           opener=self.opener({"time": 1, "states": []}), clock=lambda: self.now)
+        self.assertEqual(feed.snapshot()["box"], (42.0, -71.5, 42.8, -70.5))
+        self.assertIn("lamin=42.0", self.requests[0].full_url)
 
     def test_unknown_region_is_refused(self):
         with self.assertRaises(ValueError):
@@ -267,6 +279,85 @@ class WebRouteTests(IntakeCase):
     def test_unknown_paths_stay_closed(self):
         for path in ("/fonts/OFL.txt", "/demo_assets/app.js", "/../pyproject.toml"):
             self.assertEqual(self.get(path)[0].status, 404, path)
+
+
+
+class TowerTuningTests(IntakeCase):
+    """Pointing the BlackHole feed at the U.S. tower the operator is playing."""
+
+    def setUp(self):
+        super().setUp()
+        self.build()
+        demo = RecordingDemo(self.root, MANIFEST, lambda path: {"text": "", "segments": []})
+        self.made = []
+
+        def factory(region, box):
+            feed = OpenSkyFeed(region, box=box, opener=lambda *a, **k: None, clock=lambda: 0.0)
+            self.made.append(region)
+            return feed
+
+        config = {"id": "nyc-liveatc", "kind": "live", "name": "New York (LiveATC)",
+                  "airport": None, "airports": ["KJFK"], "source": "device:BlackHole 2ch", "region": "New York area",
+                  "phraseology": "faa", "permission": "p", "credit": "LiveATC.net", "prompt": "Kennedy tower."}
+        stream = {**config, "id": "stream", "source": "https://example.invalid/feed"}
+        self.device = LiveFeed(config, self.root, lambda *a: {"text": ""}, threading.Lock(), ffmpeg="ffmpeg")
+        self.stream = LiveFeed(stream, self.root, lambda *a: {"text": ""}, threading.Lock(), ffmpeg="ffmpeg")
+        nyc = OpenSkyFeed("New York area", opener=lambda *a, **k: None, clock=lambda: 0.0)
+        self.server = DemoServer(("127.0.0.1", 0), demo, {"New York area": nyc}, feeds=[self.device, self.stream],
+                                 positions_factory=factory)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_port
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        super().tearDown()
+
+    def post(self, path, body, origin=None):
+        headers = {"Host": f"127.0.0.1:{self.port}", "Content-Type": "application/json"}
+        if origin:
+            headers["Origin"] = origin
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        connection.request("POST", path, body=json.dumps(body), headers=headers)
+        response = connection.getresponse()
+        payload = json.loads(response.read())
+        connection.close()
+        return response.status, payload
+
+    def test_a_tower_in_new_york_keeps_the_new_york_area(self):
+        status, feed = self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "KLGA"})
+        self.assertEqual(status, 200)
+        self.assertEqual(feed["region"], "New York area")
+        self.assertEqual(feed["airports"], ["KLGA"])
+        self.assertEqual(self.made, [])
+
+    def test_another_tower_gets_its_own_area_aircraft_and_matching(self):
+        status, feed = self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "kbos"})
+        self.assertEqual(status, 200)
+        self.assertEqual(feed["region"], "Around KBOS")
+        self.assertEqual(feed["airport"], "KBOS")
+        self.assertEqual(feed["name"], "Boston KBOS (LiveATC)")
+        south, west, north, east = feed["box"]
+        self.assertTrue(south < 42.36 < north and west < -71.0 < east)
+        self.assertEqual(self.made, ["Around KBOS"])
+        self.assertIs(self.server.positions("Around KBOS").box, self.server.positions("Around KBOS").box)
+        self.assertNotIn("prompt", self.device.config)
+        boston = self.server.positions("Around KBOS")
+        boston.last = {"status": "ok", "aircraft": [{"callsign": "JBU1234"}]}
+        self.assertEqual(self.device.context(), ["JBU1234"])
+
+    def test_only_the_device_feed_can_be_tuned_and_only_to_known_towers(self):
+        self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "ZZZZ"})[0], 400)
+        self.assertEqual(self.post("/api/live/feeds/stream/tower", {"icao": "KBOS"})[0], 409)
+        self.assertEqual(self.post("/api/live/feeds/missing/tower", {"icao": "KBOS"})[0], 404)
+        self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "KBOS"}, origin="http://evil.test")[0], 403)
+
+    def test_only_a_few_tuned_areas_are_kept(self):
+        for icao in ("KBOS", "KORD", "KATL", "KDEN", "KSFO", "KLAX"):
+            self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": icao})[0], 200)
+        tuned = [region for region in self.server.aircraft if region.startswith("Around ")]
+        self.assertEqual(tuned, ["Around KATL", "Around KDEN", "Around KSFO", "Around KLAX"])
+        self.assertIn("New York area", self.server.aircraft)
 
 
 if __name__ == "__main__":

@@ -29,7 +29,9 @@ const TEXT = [
 ];
 const UI = [['focus', 'surface'], ['focus', 'page'], ['uncertain-edge', 'strip'], ['signal-line', 'surface'],
   // Map marks: navy aircraft and towers, steel selection and on-air points, on water and land.
-  ['ink', 'water'], ['ink', 'land'], ['signal', 'water'], ['signal', 'land'], ['signal', 'mint']];
+  ['ink', 'water'], ['ink', 'land'], ['signal', 'water'], ['signal', 'land'], ['signal', 'mint'],
+  // Home globe: beacon-green tower dots on the pale sphere, and their white ring on the steel hexagons.
+  ['beacon', 'surface'], ['surface', 'land-dot']];
 // Map place names are text on the basemap.
 TEXT.push(['map-ink', 'water'], ['map-ink', 'land']);
 
@@ -51,4 +53,5 @@ test('the canvas map colours mirror the CSS basemap tokens', async () => {
   assert.equal(GLOBE_COLORS.land, tokens.land);
   assert.equal(GLOBE_COLORS.dot, tokens['land-dot']);
   assert.equal(GLOBE_COLORS.signal, tokens.signal);
+  assert.equal(GLOBE_COLORS.beacon, tokens.beacon);
 });

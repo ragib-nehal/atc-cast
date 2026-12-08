@@ -2,7 +2,7 @@
   {
     "id": "nyc-liveatc",
     "kind": "live",
-    "name": "New York (LiveATC, played on this Mac)",
+    "name": "New York (LiveATC)",
     "airport": null,
     "airports": [
       "KJFK",

@@ -141,8 +141,9 @@ dark-dashboard defaults and replaced them with choices tied to air traffic contr
 - **One bold element: flight progress strips.** Recordings and transmissions appear
   as buff paper strips with a coloured left edge, like the strips controllers keep
   for each flight. The selected strip's edge is magenta.
-- **Model honesty.** Every result names the model that produced it ("Fine-tuned for
-  ATC" or "Untuned Whisper") and its transcription time. **Compare with untuned
+- **Model honesty.** Every result names the model that produced it ("US ATC model
+  (fine-tuned)", "Fine-tuned for ATC (Czech UWB)" or "Untuned Whisper") and its
+  transcription time. The full provenance label shows as a tooltip. **Compare with untuned
   model** runs the same clip on the base model and shows both results together.
 
 ## ATCCast redesign (December 7 design pass)
@@ -188,6 +189,7 @@ hold sky.
 | `--explained` / `--uncertain` (+ `-edge`) / `--unsupported` | `#1c6644` / `#7a4f00` (`#b07d00`) / `#44515c` | Result states, always an icon and a word. Uncertain borrows taxiway-sign amber |
 | `--water` / `--land` | `#d6e8f7` / `#f3f5f6` | Pale sky water and near-white land on every map |
 | `--shore` / `--land-dot` / `--map-ink` | `#a9b6bf` / `#6096ba` / `#5a5b58` | Map borders, the globe's steel hexagons, and place names (4.5:1 on land and water). `--coast` (`#c3ccd2`) stays the UI hairline |
+| `--beacon` | `#1f9d55` | Home globe's tower points only, always with a white ring. A civil airport's rotating beacon flashes green and white. Brighter than `--explained` and never paired with a word, so it does not read as a result state |
 | `--strip` / `--strip-line` | `#f6f9fb` / `#c9d3da` | Flight strips, now blue-white paper |
 
 **Shape.** Controls are pills (`--radius-control: 999px`): buttons, search,
@@ -235,6 +237,32 @@ chips.
   - Empty and unavailable messages keep their exact wording.
 - **Flight strips stay** the signature element: buff paper and a coloured edge,
   slimmer and inside cards.
+
+### Live: towers, channel card and map key (December 8 pass)
+
+- **Tower picker.** "Tower playing" sits next to the feed picker and **Listen live**
+  for a feed captured from the device's audio. It is a searchable combobox: a click
+  opens the major towers, and typing searches all 583. Choosing a tower moves the map and
+  retitles the feed ("Denver KDEN (LiveATC)"). The listener plays that tower's stream;
+  the app cannot tell which stream is playing.
+- **Listen live from a tower.** The U.S. towers details panel shows "Live from this
+  tower" with a **Listen live** pill. It opens Live tuned to that tower (`#live?tower=KDEN`,
+  replaced by `#live` once read) and waits. Nothing plays until the listener presses
+  Listen live there.
+- **Channel card.** The state word (Not listening, On air…), then "Transcribed by: US ATC
+  model (fine-tuned)" with the full label as a tooltip. For device feeds it adds "Use your
+  device's volume to adjust it" and a **Find KDEN on LiveATC** link. The feed name is
+  not repeated: the page subtitle and the feed picker already show it.
+- **Routes.** The flown path is solid steel (`--signal`). The way to the listed
+  destination is a dashed `--ink-2` great circle: a direction, not the path.
+  Planes heard in the last 5 minutes get thinner, fainter lines than a clicked plane.
+- **Map key** (top left, clear of zoom and attribution). "Map key" opens to the two
+  line samples. **All symbols** adds in the air, on the ground, no report for over
+  60 s, heard just now, control tower, origin and other route airport. Samples reuse
+  the map's own marker classes and the shared line paint, so they cannot drift. Open
+  by default on desktop, closed on phones.
+- **Wording.** UI text says "your device", never a specific computer. Platform setup
+  tips belong in `docs/RECORDING_DEMO.md`.
 
 ### App type
 
@@ -313,7 +341,7 @@ sheet only fade (120 ms) and presses do not scale.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
   Natural Earth land as a honeycomb of steel hexagons (rows offset half a
   column, 1.2 degrees apart, sized with zoom and the centre's latitude so they
-  nearly touch), with points in steel. The sphere is a CSS disc behind the
+  nearly touch). Home's 583 tower points are airport-beacon green (`--beacon`) with a white ring, so they stand apart from the steel hexagons; a key line under the copy names them. The sphere is a CSS disc behind the
   canvas, kept the globe's size on every frame (MapLibre's own sphere radius,
   scaled for latitude and seen through its perspective camera): lit from the top
   left, soft blue at the limb, with a faint sky and steel glow. It fades out as

@@ -336,7 +336,9 @@ class LiveFeed:
         monitor = player.device if player else None
         return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
                 "capture": capture, "capture_with": helper if capture == "device" else None, "plays_on": monitor[1] if monitor else None,
-                "chatgpt": self.chatgpt_allowed()}
+                "chatgpt": self.chatgpt_allowed(),
+                "model": {"name": getattr(self.recognize, "name", None), "label": getattr(self.recognize, "label", None),
+                          "model": getattr(self.recognize, "model", None)}}
 
     def chatgpt_allowed(self) -> bool:
         """Transcript text may go to the listener's ChatGPT plan only when the feed opts in with a recorded basis."""
@@ -431,7 +433,7 @@ class LiveFeed:
         threading.Thread(target=self._run, name=f"feed-{self.id}", daemon=True).start()
         threading.Thread(target=self._work, name=f"asr-{self.id}", daemon=True).start()
 
-    def _command(self, mp3_fd: int) -> list[str]:
+    def _command(self, mp3_fd: int, monitor_fd: int | None = None) -> list[str]:
         source = self.config["source"]
         command = [self.ffmpeg, "-hide_banner", "-loglevel", "error"]
         if source.startswith("device:"):
@@ -442,6 +444,8 @@ class LiveFeed:
                 command += ["-nostdin", "-f", "avfoundation", "-i", f":{index}"]
             command += ["-af", DEVICE_GAIN, "-ac", "1", "-ar", str(RATE),
                         "-f", "s16le", "pipe:1", "-ac", "1", "-b:a", "48k", "-f", "mp3", f"pipe:{mp3_fd}"]
+            if monitor_fd is not None:  # What the listener hears: before the leveller, at natural loudness.
+                command += ["-ac", "1", "-ar", str(RATE), "-f", "s16le", f"pipe:{monitor_fd}"]
             return command
         command.append("-nostdin")
         if source.startswith(("http://", "https://")):
@@ -461,36 +465,45 @@ class LiveFeed:
         while True:
             read_fd, write_fd = os.pipe()
             helper = None
-            self.capture = capture_helper() if self.config["source"].startswith("device:") else None
+            device = self.config["source"].startswith("device:")
+            self.capture = capture_helper() if device else None
+            # The app plays device feeds itself on a real output (the browser tab is feeding BlackHole),
+            # from its own unleveled ffmpeg output so the listener hears natural loudness.
+            monitoring = device and self.config.get("monitor", True)
+            tap_read, tap_write = os.pipe() if monitoring else (None, None)
+            passed = (write_fd,) + ((tap_write,) if monitoring else ())
             try:
                 if self.capture:
                     helper = subprocess.Popen([str(self.capture), self.config["source"].removeprefix("device:"), str(RATE)],
                                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                process = subprocess.Popen(self._command(write_fd), stdin=helper.stdout if helper else subprocess.DEVNULL,
-                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(write_fd,))
+                process = subprocess.Popen(self._command(write_fd, monitor_fd=tap_write),
+                                           stdin=helper.stdout if helper else subprocess.DEVNULL,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=passed)
                 if helper:
                     helper.stdout.close()  # ffmpeg owns the read end now.
             except OSError as error:
                 if helper:
                     helper.kill()
-                os.close(read_fd)
-                os.close(write_fd)
+                for fd in (read_fd, write_fd, tap_read, tap_write):
+                    if fd is not None:
+                        os.close(fd)
                 self._status("error", str(error))
                 return
             os.close(write_fd)
+            if monitoring:
+                os.close(tap_write)
             self.process = process
             self._status("on")
             mp3 = threading.Thread(target=self._fan_out, args=(read_fd,), daemon=True)
             mp3.start()
             segmenter = Segmenter(self._on_start, self._on_audio, self._on_end)
-            # The app plays device feeds itself on a real output; the browser tab is feeding BlackHole.
             self.player = Monitor(self.ffmpeg, os.environ.get("ATC_MONITOR_OUTPUT")) \
-                if self.config["source"].startswith("device:") and self.config.get("monitor", True) else None
+                if monitoring else None
+            if monitoring:  # Always drained, so a missing player never stalls ffmpeg.
+                threading.Thread(target=self._monitor_tap, args=(tap_read,), daemon=True).start()
             while chunk := process.stdout.read(4096):
                 segmenter.feed(chunk)
                 self._share_pcm(chunk)
-                if self.player:
-                    self.player.feed(chunk)
                 if self._stopped_by_idle():
                     process.terminate()
                     break
@@ -511,6 +524,13 @@ class LiveFeed:
             self._status("reconnecting", error or "The stream ended.")
             time.sleep(backoff)
             backoff = min(backoff * 2, 120.0)
+
+    def _monitor_tap(self, fd: int) -> None:
+        with os.fdopen(fd, "rb") as stream:
+            while chunk := stream.read(4096):
+                player = self.player
+                if player:
+                    player.feed(chunk)
 
     def _fan_out(self, fd: int) -> None:
         with os.fdopen(fd, "rb") as stream:

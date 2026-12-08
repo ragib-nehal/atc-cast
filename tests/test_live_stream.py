@@ -199,6 +199,35 @@ class MonitorTests(unittest.TestCase):
                 player.stop()
 
 
+class FeedModelTests(unittest.TestCase):
+    def test_a_feed_says_which_model_transcribes_it(self):
+        def recognize(path, *prompt):
+            return {"text": ""}
+        recognize.name = "us-atc-v3-fp16"
+        recognize.label = "Whisper large-v3-turbo + US ATC LoRA v3 (Eibner, MIT)"
+        recognize.model = "whisper-large-v3-turbo-us-atc-v3-mlx-fp16"
+        config = {"id": "dev", "kind": "live", "source": "device:BlackHole 2ch", "phraseology": "faa"}
+        feed = LiveFeed(config, Path("/tmp"), recognize, threading.Lock(), ffmpeg="ffmpeg")
+        self.assertEqual(feed.describe()["model"], {"name": "us-atc-v3-fp16", "label": recognize.label,
+                                                    "model": "whisper-large-v3-turbo-us-atc-v3-mlx-fp16"})
+        plain = LiveFeed({**config, "id": "plain"}, Path("/tmp"), lambda *a: {"text": ""}, threading.Lock(), ffmpeg="ffmpeg")
+        self.assertEqual(plain.describe()["model"], {"name": None, "label": None, "model": None})
+
+
+class MonitorTapTests(unittest.TestCase):
+    def test_a_device_feed_plays_the_unleveled_audio_and_transcribes_the_leveled(self):
+        from atc_input.live_stream import DEVICE_GAIN
+        config = {"id": "dev", "kind": "live", "source": "device:BlackHole 2ch", "phraseology": "faa"}
+        feed = LiveFeed(config, Path("/tmp"), lambda *a: {"text": ""}, threading.Lock(), ffmpeg="ffmpeg")
+        feed.capture = Path("/bin/true")
+        command = feed._command(5, monitor_fd=6)
+        self.assertEqual(command[command.index("-af") + 1], DEVICE_GAIN)
+        self.assertEqual(command.count("-af"), 1)
+        self.assertLess(command.index("-af"), command.index("pipe:1"))
+        self.assertEqual(command[-1], "pipe:6")
+        self.assertNotIn("pipe:6", feed._command(5))
+
+
 class ShortCallsignTests(unittest.TestCase):
     def feed(self):
         feed = LiveFeed.__new__(LiveFeed)
