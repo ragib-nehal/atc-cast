@@ -70,5 +70,5 @@ Thumbs.db
 # Local tool output (browser automation, screenshots, design audits)
 .playwright-cli/
 output/
-.impeccable/*
-!.impeccable/config.json
+**/.impeccable/*
+!/.impeccable/config.json

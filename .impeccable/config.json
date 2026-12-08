@@ -14,7 +14,7 @@
         "rule": "side-tab",
         "value": "*",
         "files": [
-          "src/frontend/flightradar_test/src/live/exchange.css"
+          "web/src/live/exchange.css"
         ],
         "createdAt": "2026-12-07T07:59:49.686Z",
         "reason": "User confirmed: flight strips kept as the signature element; the coloured edge is documented in DESIGN.md"

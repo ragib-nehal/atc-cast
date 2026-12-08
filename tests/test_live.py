@@ -378,7 +378,7 @@ class RequestLogTests(unittest.TestCase):
 class DemoPortTests(unittest.TestCase):
     def test_demo_default_port_matches_the_frontend_proxy(self):
         from atc_input import demo
-        vite = (Path(__file__).parents[1] / "src/frontend/flightradar_test/vite.config.js").read_text()
+        vite = (Path(__file__).parents[1] / "web/vite.config.js").read_text()
         self.assertIn(f"|| {demo.DEFAULT_PORT})", vite)
 
 

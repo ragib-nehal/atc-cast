@@ -18,7 +18,7 @@ FFmpeg, and Node 20.19+ or 22.12+.
 python3 -m venv .venv
 .venv/bin/pip install -e '.[local-asr]'
 cp .env.example .env
-(cd src/frontend/flightradar_test && npm ci)
+(cd web && npm ci)
 ```
 
 In `.env`, set:
@@ -43,7 +43,7 @@ It names the fix for anything missing.
 ./scripts/dev demo                                    # recordings, transcription, live feeds (port 8770)
 PYTHONPATH=src .venv/bin/python -m atc_api \
   --airports data/samples/app/airports.geojson        # notices and weather (port 8766, optional)
-npm --prefix src/frontend/flightradar_test run dev    # the app
+npm --prefix web run dev    # the app
 ```
 
 Open http://127.0.0.1:5173/. Add `ATC_OPENSKY=1` before `./scripts/dev demo` to
@@ -63,8 +63,8 @@ The feed list is private. The [demo guide](docs/DEMO.md#live-feeds) covers it.
 
 ```sh
 ./scripts/dev test                                    # Python
-npm --prefix src/frontend/flightradar_test test       # frontend
-npm --prefix src/frontend/flightradar_test run build
+npm --prefix web test       # frontend
+npm --prefix web run build
 ```
 
 ### Models
@@ -89,7 +89,7 @@ Then merge it into `$ATC_DATA_ROOT/05_model_cache` and set
 
 | Path | Purpose |
 | --- | --- |
-| `src/frontend/flightradar_test/` | ATCCast, the React and Vite web app |
+| `web/` | ATCCast, the React and Vite web app |
 | `src/atc_input/` | The local recording and live service: transcription, explanation, live feeds, HTTP API |
 | `src/atc_api/`, `src/atc_context/` | The optional notices and weather service and its sources |
 | `src/atc_contracts/`, `atc_data/`, `atc_train/`, `atc_release/` | Manifests, data preparation, training, and replay releases |

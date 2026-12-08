@@ -96,7 +96,7 @@ def check_ports(port: int) -> None:
 
 
 def check_frontend(repo: Path) -> None:
-    app = repo / "src" / "frontend" / "flightradar_test"
+    app = repo / "web"
     node = shutil.which("node")
     if not node:
         report("FAIL", "Node is not installed; ATCCast needs Node 20.19+ or 22.12+")

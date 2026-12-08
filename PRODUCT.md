@@ -14,7 +14,7 @@ Silicon (`local-asr`, mlx-whisper), Whisper LoRA training (`train`,
 transformers and PEFT) and the UWB-ATCC catalog reader (`uwb`, pyarrow).
 
 The product frontend is **ATCCast**, a React and Vite app in
-`src/frontend/flightradar_test` that reads the local Python demo server and the
+`web` that reads the local Python demo server and the
 local context service (`python -m atc_api`) over loopback. Deployment remains
 open.
 
@@ -82,7 +82,7 @@ The visual system is recorded in `DESIGN.md`.
 - `docs/RESOURCES.md` catalogs candidate datasets, models, research references, compute, APIs, and hosting options.
 - `docs/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, manifests, split controls, and release review.
 - `data/manifests/source_registry.csv` records the initial candidate and blocked-source decisions.
-- `src/frontend/flightradar_test/src/data/towers.json` is the bundled FAA NASR snapshot of towered airports, with its cycle date and checksum.
+- `web/src/data/towers.json` is the bundled FAA NASR snapshot of towered airports, with its cycle date and checksum.
 
 No dataset has been approved as the final source, no product performance has been measured, no user study has been completed. ATCCast runs locally; its visual system is recorded in `DESIGN.md`. Future work must not fabricate testimonials, measured outcomes, permissions, operational suitability, or broad geographic generalization.
 

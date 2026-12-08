@@ -59,7 +59,7 @@ def _plan(web_dist: Path, replay_dir: Path, airports: Path, context: Path) -> di
             raise ValueError(f"web build file {relative} is not allowed in a release")
         plan[relative] = path
     if "index.html" not in plan:
-        raise ValueError("the web build has no index.html; run npm --prefix src/frontend/flightradar_test run build")
+        raise ValueError("the web build has no index.html; run npm --prefix web run build")
     replay = _files(replay_dir.resolve(strict=True))
     if "data/clips.json" not in replay:
         raise ValueError("the replay folder has no data/clips.json; export it with python -m atc_release.replay")
@@ -192,7 +192,7 @@ def build_release_bundle(web_dist: Path, replay_dir: Path, airports: Path, conte
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m atc_release.bundle", description=__doc__.splitlines()[0])
-    parser.add_argument("--web-dist", type=Path, required=True, help="src/frontend/flightradar_test/dist from npm run build")
+    parser.add_argument("--web-dist", type=Path, required=True, help="web/dist from npm run build")
     parser.add_argument("--replay-dir", type=Path, required=True, help="an APP1 export (data/clips.json, audio/)")
     parser.add_argument("--airports", type=Path, required=True, help="the APP2 airports.geojson")
     parser.add_argument("--context", type=Path, required=True, help="the APP3 context.json")

@@ -90,10 +90,10 @@ Every movement answers a user action or shows real data:
 
 ## ATCCast Recordings
 
-The [React prototype](src/frontend/flightradar_test/README.md) keeps the player
-and result first. The [recording player](src/frontend/flightradar_test/src/recordings/RecordingPlayer.jsx)
+The [React prototype](web/README.md) keeps the player
+and result first. The [recording player](web/src/recordings/RecordingPlayer.jsx)
 uses **Play recording** as the filled action and drives its seek control from the
-audio element. The [result](src/frontend/flightradar_test/src/recordings/RecordingResult.jsx)
+audio element. The [result](web/src/recordings/RecordingResult.jsx)
 keeps the backend reason visible. **Read transcript** and **Run details** each
 open in one action. Selecting a callsign or value opens the transcript and
 highlights its source span. The world map and accessible clip list sit alongside

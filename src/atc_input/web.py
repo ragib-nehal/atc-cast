@@ -33,7 +33,7 @@ ASSETS = {
 
 
 # The U.S. towers the Live page offers, shared with ATCCast so both list the same towers.
-TOWERS_PATH = Path(__file__).resolve().parents[1] / "frontend" / "flightradar_test" / "src" / "data" / "towers.json"
+TOWERS_PATH = Path(__file__).resolve().parents[2] / "web" / "src" / "data" / "towers.json"
 # Areas made for tuned towers, besides the ones the demo started with. Each is polled only while a page asks.
 MAX_TUNED_AREAS = 4
 

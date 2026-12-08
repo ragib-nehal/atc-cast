@@ -27,7 +27,7 @@ download is needed.
 | `test_training_*.py`, `test_uwb_source.py` | Training release, resume receipts, UWB source checks (needs the `uwb` extra) |
 
 The ATCCast frontend has its own `node --test` suite
-(`npm --prefix src/frontend/flightradar_test test`).
+(`npm --prefix web test`).
 
 `intake_fixture.py` builds the shared synthetic data root. `schema_check.py`
 is the tests' name for `atc_contracts.schema`, a small JSON Schema checker that

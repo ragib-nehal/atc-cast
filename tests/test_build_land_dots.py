@@ -5,7 +5,7 @@ import math
 import unittest
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parents[1] / "src/frontend/flightradar_test/tools/build_land_dots.py"
+TOOL = Path(__file__).resolve().parents[1] / "web/tools/build_land_dots.py"
 spec = importlib.util.spec_from_file_location("build_land_dots", TOOL)
 build_land_dots = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build_land_dots)

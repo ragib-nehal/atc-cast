@@ -7,13 +7,13 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 // The repository's local .env (gitignored; see .env.example) is read here too, so `npm run dev`
 // finds the data root's replay and the recording server without exported variables. Only the
 // ATC_ keys and the context-service address are read, and the shell's own values win.
-const localEnv = loadEnv('development', resolve(here, '../../..'), ['ATC_', 'VITE_ATC_CONTEXT_API']);
+const localEnv = loadEnv('development', resolve(here, '..'), ['ATC_', 'VITE_ATC_CONTEXT_API']);
 const env = (name) => process.env[name] ?? localEnv[name];
 // data/context.json (the saved snapshot) is served from ATC_APP_DATA_DIR first,
 // then from the synthetic fixtures. The page labels fixture context as
 // illustrative. Point ATC_APP_DATA_DIR at a locally captured folder
 // (e.g. data/local/app); never commit it.
-const samplesDir = resolve(here, '../../../data/samples/app');
+const samplesDir = resolve(here, '../data/samples/app');
 const dataDirs = [env('ATC_APP_DATA_DIR') && resolve(env('ATC_APP_DATA_DIR')), samplesDir].filter(Boolean);
 // A replay export (python -m atc_release.replay; docs/REPLAY_RELEASE.md): its data/clips.json
 // and audio/<clip_id>.wav let Recordings play saved results without the Python server. The

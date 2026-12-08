@@ -3,9 +3,9 @@
 Natural Earth is public domain. Download the pinned file into the ignored
 data/local folder, then run from this app's folder:
 
-    curl -sSfL -o ../../../data/local/naturalearth/ne_110m_land.geojson \\
+    curl -sSfL -o ../data/local/naturalearth/ne_110m_land.geojson \\
       https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson
-    python3 tools/build_land_dots.py ../../../data/local/naturalearth/ne_110m_land.geojson
+    python3 tools/build_land_dots.py ../data/local/naturalearth/ne_110m_land.geojson
 
 The output is a roughly equal-area honeycomb of lon/lat points that fall on land,
 one row a line, with the source and its SHA-256.

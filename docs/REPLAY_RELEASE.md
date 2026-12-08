@@ -80,16 +80,16 @@ The exporter refuses, and writes nothing, when:
 - the output folder already exists.
 
 To see the replay in the app, set `ATC_APP_REPLAY_DIR=<export folder>` in `.env`
-and run `npm --prefix src/frontend/flightradar_test run dev`. With
+and run `npm --prefix web run dev`. With
 `./scripts/dev demo --port 8770` running, Recordings lists the clips live and can transcribe
 them again; without it, Recordings and Home play the saved replay.
 
 ## 4. Bundle a static app (optional)
 
 ```sh
-npm --prefix src/frontend/flightradar_test run build
+npm --prefix web run build
 python -m atc_release.bundle \
-    --web-dist src/frontend/flightradar_test/dist \
+    --web-dist web/dist \
     --replay-dir "$ATC_DATA_ROOT/07_demo_release/replay/2026-12-07" \
     --airports data/samples/app/airports.geojson \
     --context data/samples/app/context.json \

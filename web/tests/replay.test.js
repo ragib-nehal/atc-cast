@@ -5,7 +5,7 @@ import test from 'node:test';
 import { loadRecordings, readReplayCatalog } from '../src/recordings/replayCatalog.js';
 
 // The synthetic replay sample, checked against replay_catalog.schema.json by the Python tests.
-const sample = JSON.parse(readFileSync(new URL('../../../../data/samples/app/clips.json', import.meta.url), 'utf8'));
+const sample = JSON.parse(readFileSync(new URL('../../data/samples/app/clips.json', import.meta.url), 'utf8'));
 const copy = () => structuredClone(sample);
 
 const answer = (body, ok = true) => Promise.resolve({ ok, status: ok ? 200 : 503, json: () => Promise.resolve(body) });

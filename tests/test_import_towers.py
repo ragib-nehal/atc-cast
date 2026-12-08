@@ -8,7 +8,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parents[1] / "src/frontend/flightradar_test/tools/import_towers.py"
+TOOL = Path(__file__).resolve().parents[1] / "web/tools/import_towers.py"
 spec = importlib.util.spec_from_file_location("import_towers", TOOL)
 import_towers = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(import_towers)

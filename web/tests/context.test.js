@@ -8,7 +8,7 @@ import {
 } from '../src/context/client.js';
 
 // The synthetic fixture shared with the Python schema tests.
-const saved = JSON.parse(await readFile(new URL('../../../../data/samples/app/context.json', import.meta.url), 'utf8'));
+const saved = JSON.parse(await readFile(new URL('../../data/samples/app/context.json', import.meta.url), 'utf8'));
 const copy = () => structuredClone(saved);
 
 function fakeFetch(routes) {
@@ -115,7 +115,7 @@ const JFK = { faaCode: 'JFK', icao: 'KJFK', latitude: 40.6399, longitude: -73.77
 const LAX = { faaCode: 'LAX', icao: 'KLAX', latitude: 33.9425, longitude: -118.4081 };
 
 test('the aircraft area matches the point and radius the context service asks adsb.lol about', async () => {
-  const service = await readFile(new URL('../../../atc_api/main.py', import.meta.url), 'utf8');
+  const service = await readFile(new URL('../../src/atc_api/main.py', import.meta.url), 'utf8');
   const [, lat, lon, radius] = service.match(/"nyc":\s*\{[^}]*"point":\s*\(([-\d.]+),\s*([-\d.]+),\s*(\d+)\)/);
   assert.deepEqual(AIRCRAFT_AREA, { latitude: Number(lat), longitude: Number(lon), radiusNm: Number(radius) });
 });
