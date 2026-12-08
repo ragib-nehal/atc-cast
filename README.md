@@ -7,10 +7,14 @@ transcript, its structured instructions, and a faithful explanation. When the
 evidence is missing, the app says so instead of guessing. It is for learning
 and research, never for operational aviation use.
 
+**For now, ATCCast runs only on Apple Silicon Macs** (M1 or later). Speech
+recognition uses Apple's MLX, and live listening uses a macOS audio helper.
+
 ## Run it
 
-You need an Apple Silicon Mac (speech recognition uses MLX), Python 3.11+,
-FFmpeg, and Node 20.19+ or 22.12+.
+You need an Apple Silicon Mac running macOS, Python 3.11+, FFmpeg, and
+Node 20.19+ or 22.12+. With [Homebrew](https://brew.sh/):
+`brew install python@3.11 ffmpeg node`.
 
 **1. Set up once**
 
@@ -51,21 +55,60 @@ show live aircraft (read [OpenSky's terms](https://opensky-network.org/about/ter
 
 **4. Listen to a live tower (optional)**
 
-1. Route your computer's audio output into a virtual input (on a Mac,
-   BlackHole 2ch).
+1. Install [BlackHole 2ch](https://existential.audio/blackhole/) and set your
+   Mac's sound output to **BlackHole 2ch**, so the app can hear what your browser
+   plays.
 2. Play the tower on [LiveATC](https://www.liveatc.net/) in your browser.
 3. In **Live**, set **Tower playing** to that tower and press **Listen live**. Or
    press **Listen live** on the tower's page in **U.S. towers**.
 
 The feed list is private. The [demo guide](docs/DEMO.md#live-feeds) covers it.
 
-**5. Test**
+**5. Optional settings** in `.env`
+
+- `ATC_DEMO_COMPARE_MODEL=base-4bit` shows **Compare with untuned model** on
+  Recordings. It is useful once `ATC_DEMO_MODEL` is a fine-tuned model.
+- `ATC_OPENSKY=1` shows live aircraft on Live.
+
+**6. Test**
 
 ```sh
 ./scripts/dev test                                    # Python
 npm --prefix web test       # frontend
 npm --prefix web run build
 ```
+
+## Use it
+
+The sidebar has four views.
+
+- **Home** introduces the app and links to each view.
+- **Recordings** is for studying one approved clip at a time.
+  1. Pick a clip from the list or the map, then press **Play recording**.
+  2. Press **Transcribe and explain**. The result is one of three states:
+     - **Explained**: the instruction was understood, with its evidence;
+     - **Uncertain**: the transcript is unclear or incomplete;
+     - **Unsupported**: the phrase is outside what the app can explain.
+     The app never fills in missing words.
+  3. Under **Part by part**, click a row or a quoted phrase to highlight its
+     words in **Read transcript**. **Not understood** lists phrases outside
+     standard phraseology. Listen to the recording for those.
+  4. **Run details** shows the model, revisions and checksums behind the result.
+     A transcribed clip's strip in the list takes its result colour.
+- **Live** follows a U.S. tower as you listen. Choose the tower you are playing
+  on LiveATC under **Tower playing**, then press **Listen live**. Each
+  transmission appears in **Conversation** with its explanation, and the map
+  shows nearby aircraft and towers.
+- **U.S. towers** lists every civil airport with an FAA-listed control tower.
+  Search or pick one on the map to see its notices and weather where available, then press
+  **Listen live** to open it in Live.
+
+**Continue with ChatGPT** asks for an optional second reading through your own
+ChatGPT account. It sends transcript text only, never audio. See the
+[demo guide](docs/DEMO.md#chatgpt-reading-internal-testing).
+
+Without the recording service, Recordings shows saved results from a replay
+export instead ([replay release](docs/REPLAY_RELEASE.md)).
 
 ### Models
 
