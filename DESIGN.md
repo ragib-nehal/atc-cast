@@ -336,7 +336,15 @@ sheet only fade (120 ms) and presses do not scale.
   callsigns and numbers exact.
 - **Motion.** One entrance on load: the hero copy rises and the photo settles,
   both off with `prefers-reduced-motion`. No scroll reveals. The globe's idle turn
-  follows the rules below. With a mouse, the three ways in lift 2 px and links
+  follows the rules below.
+  On the globe, four example flights (KJFK–KLAX, KSEA–KMIA, KORD–KDFW, KBOS–KDEN,
+  positions from the FAA snapshot) fly great circles out and back, 18 s a leg with a
+  short rest, easing in and out. Each draws the Live map's line language, a solid trail
+  flown and a dashed line ahead, in navy ink, because steel would vanish into the
+  hexagons. Planes are navy with a white edge and hide on the far side of the globe. The
+  key says "Example route, not a live flight". They pause on hover, in a hidden tab and
+  while the globe is off screen. With reduced motion each plane is drawn still, part
+  way along its route, with both lines. With a mouse, the three ways in lift 2 px and links
   draw a heavier underline.
 - **Dotted globe** (`map/DotGlobe.jsx`). MapLibre's globe projection draws
   Natural Earth land as a honeycomb of steel hexagons (rows offset half a

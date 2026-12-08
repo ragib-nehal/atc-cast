@@ -2,17 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { towerName } from '../data/towers.js';
 import { DotGlobe } from '../map/DotGlobe.jsx';
-import { boxBounds, GLOBE_COLORS } from '../map/globe.js';
+import { boxBounds } from '../map/globe.js';
+import { PLANE, ROUTE_PAINT } from '../map/routePaint.js';
 import { STALE_S, estimatePosition, greatCircle, normalizeCallsign } from './flight.js';
 
-const PLANE = 'M0-10L1.6-3.2L9-.5V1.6L1.6.4L1.2 6L4 8V9.4L0 8.4L-4 9.4V8L-1.2 6L-1.6.4L-9 1.6V-.5L-1.6-3.2Z';
 const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EMPTY = { type: 'FeatureCollection', features: [] };
-/** How route lines are painted; the map key draws its samples from the same values. */
-const ROUTE_PAINT = {
-  flown: { color: GLOBE_COLORS.signal, width: 3 },
-  planned: { color: '#4a4b48', width: 2, dash: [3, 2.5] },
-};
+
 // flight.js works in [lat, lon] pairs; GeoJSON wants [lon, lat].
 const line = (points) => ({
   type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(([lat, lon]) => [lon, lat]) },

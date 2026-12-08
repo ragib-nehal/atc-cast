@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import snapshot from '../data/towers.json';
 import { DotGlobe } from '../map/DotGlobe.jsx';
+import { PLANE } from '../map/routePaint.js';
+import { startGlobeFlights } from './globeFlightsLayer.js';
 import { loadRecordings } from '../recordings/replayCatalog.js';
 import { STATE_ICONS, STATE_LABELS } from '../ui/states.js';
 import { landingStats } from './stats.js';
@@ -96,6 +98,12 @@ export default function Home() {
   );
   const clipList = Array.isArray(clips) && clips.length > 0 ? clips : null;
   const stats = landingStats({ towers: snapshot.towers, clips, feeds });
+  // Example flights on the globe (not live flights): started once its map loads, stopped on leave.
+  const stopFlights = useRef(null);
+  const onGlobe = useCallback((map, maplibre) => {
+    stopFlights.current = startGlobeFlights(map, maplibre, snapshot.towers);
+  }, []);
+  useEffect(() => () => stopFlights.current?.(), []);
 
   return (
     <div className="home">
@@ -182,7 +190,13 @@ export default function Home() {
               of {snapshot.effectiveDate}, with notices and weather where they are available. Open any
               tower to listen to it live.
             </p>
-            <p className="home-globe-key"><span className="home-globe-dot" aria-hidden="true" />Airport with an FAA control tower</p>
+            <ul className="home-globe-key">
+              <li><span className="home-globe-dot" aria-hidden="true" />Airport with an FAA control tower</li>
+              <li>
+                <svg className="home-globe-plane" viewBox="-12 -12 24 24" aria-hidden="true"><path d={PLANE} /></svg>
+                Example route, not a live flight
+              </li>
+            </ul>
             <a className="home-cta" href="#towers">Explore the towers</a>
           </div>
           <div className="home-globe">
@@ -191,7 +205,8 @@ export default function Home() {
               spin
               interactive
               initial={{ center: [-96, 34], zoom: 'fit' }}
-              label={`Globe with the ${points.length} U.S. airports that have an FAA control tower`}
+              label={`Globe with the ${points.length} U.S. airports that have an FAA control tower, and four example routes, not live flights`}
+              onMap={onGlobe}
             />
           </div>
         </section>

@@ -127,7 +127,12 @@
 @media (min-width: 861px) { .home-globe-band { margin-inline: max(var(--gutter), calc((100% - var(--measure)) / 2)); } }
 .home-globe-band .home-heading { color: #fff; }
 .home-globe-copy p { margin: 20px 0 28px; max-width: 42ch; line-height: 1.6; }
-.home-globe-copy .home-globe-key { display: flex; align-items: center; gap: 10px; margin: -12px 0 28px; font-size: .875rem; }
+.home-globe-key { display: grid; gap: 8px; margin: -12px 0 28px; padding: 0; list-style: none; font-size: .875rem; }
+.home-globe-key li { display: flex; align-items: center; gap: 10px; }
+.home-globe-plane { flex: none; width: 14px; height: 14px; fill: #fff; transform: rotate(45deg); }
+/* Example flights on the globe: a navy plane with a white edge reads on the sphere and the hexagons. */
+.globe-plane { width: 24px; height: 24px; pointer-events: none; }
+.globe-plane svg { display: block; width: 24px; height: 24px; fill: var(--ink); stroke: #fff; stroke-width: 2; paint-order: stroke; transition: opacity .3s; }
 .home-globe-dot { flex: none; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--beacon); }
 .home-globe-band .home-cta { color: var(--ink); border-color: var(--mint); background: var(--mint); backdrop-filter: none; }
 .home-globe-band .home-cta:hover { background: var(--mint-strong); border-color: var(--mint-strong); }
