@@ -47,7 +47,7 @@ replay when the Python demo is off ([replay runbook](../docs/REPLAY_RELEASE.md))
 
 On **Recordings**, playback and results lead, with the world map
 and recording list alongside on desktop and below on phones. This carries
-forward the [listening-first comparison](../DESIGN.md) from the Python demo.
+forward the [listening-first comparison](../DESIGN.md) from the first, Python-served UI.
 The world map uses the demo's bundled Natural Earth asset and shows only regions
 recognized from the returned clip contexts. The **U.S. towers** view remains
 available in the top navigation.

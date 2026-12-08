@@ -19,7 +19,7 @@ import math
 import sys
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parents[1] / "src/atc_input/demo_assets/world.json"
+OUTPUT = Path(__file__).resolve().parents[1] / "web/src/map/world.json"
 SOURCE = "Natural Earth v5.1.2 (public domain), 1:110m land and 1:50m admin-0 countries"
 WIDTH = 1000.0
 DETAIL_BOXES = (  # west, south, east, north

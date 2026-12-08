@@ -1,10 +1,14 @@
-# ATC Plain English design
+# ATCCast design
 
-The demo frontend has two views over the same components. Code lives in
-[`src/atc_input/demo_assets/`](src/atc_input/demo_assets/). Product rules come from
-[PRODUCT.md](PRODUCT.md). This file records how the interface applies them.
+ATCCast is the app, in [`web/`](web/README.md). Product rules come from
+[PRODUCT.md](PRODUCT.md), and this file records how the interface applies them.
 
-## Views and the decision behind them
+The sections from here to "ATCCast Recordings" describe the first,
+Python-served UI. That UI was retired on December 8, 2026. They stay because
+ATCCast carried their decisions forward: listening-first Recordings, the color
+roles, copy and motion rules. Where they differ, the ATCCast sections below win.
+
+## Views and the decision behind them (first UI)
 
 | View | Job | Leads with |
 | --- | --- | --- |

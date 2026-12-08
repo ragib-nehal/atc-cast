@@ -16,7 +16,7 @@ from atc_input.app import RecordingDemo
 from atc_input.flight import StandingData
 from atc_input.live import LiveChannel, OpenSkyFeed, normalize_callsign, parse_states, tower_box
 from atc_input.live_stream import LiveFeed
-from atc_input.web import ASSETS, DemoHandler, DemoServer
+from atc_input.web import DemoHandler, DemoServer
 from intake_fixture import IntakeCase
 
 MANIFEST = "04_splits/v0.1/development.jsonl"
@@ -240,13 +240,17 @@ class WebRouteTests(IntakeCase):
         connection.close()
         return response, body
 
-    def test_every_asset_is_served_same_origin_with_the_content_policy(self):
-        for path in ASSETS:
-            response, body = self.get(path)
-            self.assertEqual(response.status, 200, path)
-            self.assertTrue(body, path)
-            self.assertEqual(response.getheader("Content-Security-Policy"),
-                             "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+    def test_root_points_to_the_app_with_the_content_policy(self):
+        response, body = self.get("/")
+        self.assertEqual(response.status, 200)
+        self.assertIn(b"http://127.0.0.1:5173/", body)
+        self.assertEqual(response.getheader("Content-Security-Policy"),
+                         "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+
+    def test_the_retired_ui_and_its_audio_route_are_gone(self):
+        for path in ("/app.js", "/live.js", "/style.css", "/world.json", "/fonts/AHNext.woff2",
+                     "/api/live/feeds/simulated/audio"):
+            self.assertEqual(self.get(path)[0].status, 404, path)
 
     def test_aircraft_positions_are_off_unless_enabled(self):
         response, body = self.get("/api/aircraft")

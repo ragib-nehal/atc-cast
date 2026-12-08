@@ -40,7 +40,7 @@ The earlier preview in the design conversation uses illustrative clips and a sil
 
 Work from the repository root on a frontend branch based on `main`. The experimental Whisper changes are on `mohamed/atc-whisper-validation` in [PR #27](https://github.com/ragib-nehal/untitled-atc/pull/27). Use the demo's pinned local recognizer for frontend verification.
 
-The current frontend is HTML, CSS, and browser JavaScript in [demo_assets](../../src/atc_input/demo_assets/). The Python server in [web.py](../../src/atc_input/web.py) serves explicitly named assets and binds to loopback. Reuse this setup for the first frontend pass. If a map needs another asset, give it an explicit same-origin route and preserve the existing content security policy.
+The current frontend is HTML, CSS, and browser JavaScript in `src/atc_input/demo_assets/` (removed December 8, 2026; see git history). The Python server in [web.py](../../src/atc_input/web.py) serves explicitly named assets and binds to loopback. Reuse this setup for the first frontend pass. If a map needs another asset, give it an explicit same-origin route and preserve the existing content security policy.
 
 | Endpoint | Use |
 | --- | --- |

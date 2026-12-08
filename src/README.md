@@ -14,8 +14,8 @@
 - `atc_input/`: the inference side. It holds local speech recognition
   (`local_asr.py`) and the explanation rules (`explain.py`). The demo has
   three layers: `app.py` transcribes, explains and saves a clip with no web
-  dependency, `web.py` serves it over loopback HTTP with the browser assets
-  in `demo_assets/`, and `demo.py` is the `atc-demo` command. It never
+  dependency, `web.py` serves the local HTTP API that ATCCast (`web/`) calls
+  ([routes](../docs/API.md)), and `demo.py` is the `atc-demo` command. It never
   imports data preparation or accepts gold fields. The manifest reader lives
   in `atc_contracts`.
 - `atc_release/`: `airports.py` builds the airport catalog

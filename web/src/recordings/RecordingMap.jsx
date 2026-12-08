@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
-import { createMap, mapControls, svgEl } from '../../../src/atc_input/demo_assets/map.js';
-import world from '../../../src/atc_input/demo_assets/world.json';
+import { createMap, mapControls, svgEl } from '../map/worldMap.js';
+import world from '../map/world.json';
 
 export function recordingRegion(clip) {
   return clip.context.split(';')[0].trim();

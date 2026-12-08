@@ -6,7 +6,7 @@ allowlist of these paths (`vite.config.js`), so the browser sees one origin.
 
 ## Recording and live service (`./scripts/dev demo`, port 8770)
 
-Source: [`src/atc_input/web.py`](../src/atc_input/web.py). POST requests must
+Source: [`src/atc_input/web.py`](../src/atc_input/web.py). `/` only points to the app. POST requests must
 come from the same origin. Errors are JSON `{"error": "<message for the listener>"}`.
 
 ### Recordings
@@ -26,7 +26,6 @@ come from the same origin. Errors are JSON `{"error": "<message for the listener
 | POST | `/api/live/feeds/<feed>/tower` | Body `{"icao": "KDEN"}`. Tunes a device feed to a U.S. tower and returns the feed |
 | GET | `/api/live/events?feed=<feed>` | Server-sent events: partial transcripts, then each finished transmission |
 | GET | `/api/live/feeds/<feed>/pcm` | Raw 16 kHz mono 16-bit PCM for low-latency playback |
-| GET | `/api/live/feeds/<feed>/audio` | The same feed as a WAV stream (used only by the old UI; removal planned) |
 | GET | `/api/live/clips/<feed>/<YYYY-MM-DD>/<run_id>.wav` | One saved live transmission, for Replay |
 | GET | `/api/aircraft[?region=<name>]` | OpenSky aircraft in the area, or `{"status": "disabled"}` when OpenSky is off |
 | GET | `/api/flight/<icao24>[?region=<name>]` | One aircraft's flown track, planned route, and airline |

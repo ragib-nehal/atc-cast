@@ -9,7 +9,6 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from importlib.resources import files
 from urllib.parse import parse_qs, urlsplit
 
 from .app import RecordingDemo
@@ -18,18 +17,10 @@ from .flight import StandingData
 from .live import REGION_BOXES, LiveChannel, OpenSkyFeed, event_bytes, tower_box
 from .live_stream import LiveFeed
 
-ASSETS = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-    "/style.css": ("style.css", "text/css; charset=utf-8"),
-    "/map.js": ("map.js", "text/javascript; charset=utf-8"),
-    "/result.js": ("result.js", "text/javascript; charset=utf-8"),
-    "/live.js": ("live.js", "text/javascript; charset=utf-8"),
-    "/icon.svg": ("icon.svg", "image/svg+xml"),
-    "/world.json": ("world.json", "application/json"),
-    "/fonts/AHNext.woff2": ("fonts/AHNext.woff2", "font/woff2"),
-    "/fonts/AHMono.woff2": ("fonts/AHMono.woff2", "font/woff2"),
-}
+# This service has no UI of its own; ATCCast (web/) is the app.
+ROOT_PAGE = ("<!doctype html><meta charset=utf-8><title>ATCCast service</title>"
+             "<p>This is ATCCast's local service. Open the app at "
+             "<a href=\"http://127.0.0.1:5173/\">http://127.0.0.1:5173/</a>.</p>").encode()
 
 
 # The U.S. towers the Live page offers, shared with ATCCast so both list the same towers.
@@ -193,17 +184,17 @@ class DemoHandler(BaseHTTPRequestHandler):
         finally:
             channel.unsubscribe(inbox)
 
-    def _relay(self, feed: LiveFeed, pcm: bool = False) -> None:
-        """The feed's audio for the operator's own browser. Loopback only; never public.
+    def _relay(self, feed: LiveFeed) -> None:
+        """The feed's audio for the operator's own browser, as raw 16 kHz mono 16-bit PCM for Web Audio.
 
-        MP3 for a plain <audio> element, or raw 16 kHz mono 16-bit PCM for low-latency Web Audio playback.
+        Loopback only; never public.
         """
         self.send_response(200)
-        self.send_header("Content-Type", "application/octet-stream" if pcm else "audio/mpeg")
+        self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
-        inbox = feed.listen_pcm() if pcm else feed.listen()
+        inbox = feed.listen_pcm()
         try:
             while True:
                 try:
@@ -324,10 +315,8 @@ class DemoHandler(BaseHTTPRequestHandler):
             return
         parts = urlsplit(self.path)
         path, query = parts.path, parse_qs(parts.query)
-        if path in ASSETS:
-            filename, content_type = ASSETS[path]
-            asset = files("atc_input").joinpath("demo_assets", *filename.split("/"))
-            self._send(200, asset.read_bytes(), content_type)
+        if path == "/":
+            self._send(200, ROOT_PAGE, "text/html; charset=utf-8")
         elif path == "/auth/chatgpt/start":
             # OpenAI requires the exact loopback address; never substitute localhost.
             url = self.server.plan.start(f"http://127.0.0.1:{self.server.server_port}/auth/callback")
@@ -371,12 +360,12 @@ class DemoHandler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "Feed unavailable."})
             else:
                 self._events(channel)
-        elif match := re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/(audio|pcm)", path):
+        elif match := re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/pcm", path):
             feed = self.server.feeds.get(match[1])
             if feed is None:
                 self._json(404, {"error": "Feed unavailable."})
             else:
-                self._relay(feed, pcm=match[2] == "pcm")
+                self._relay(feed)
         elif match := re.fullmatch(r"/api/live/clips/([a-z0-9_-]+)/(\d{4}-\d{2}-\d{2})/([0-9a-f]{32})\.wav", path):
             feed = self.server.feeds.get(match[1])
             clip = feed.clip(match[2], match[3]) if feed else None

@@ -1,4 +1,4 @@
-// World map shared by the Live and Recordings views: Equal Earth basemap, verified
+// The Recordings world map: Equal Earth basemap (scripts/build_basemap.py writes world.json), verified
 // coverage regions, and pan/zoom by pointer, wheel, pinch, buttons, and keyboard.
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -24,14 +24,6 @@ export function svgEl(tag, attributes = {}) {
   return node;
 }
 
-let worldRequest = null;
-export function loadWorld() {
-  worldRequest ??= fetch("/world.json").then((response) => {
-    if (!response.ok) throw new Error("Map unavailable");
-    return response.json();
-  });
-  return worldRequest;
-}
 
 export function createMap({ figure, svg, world, regions, onRegion, regionFocusWidth = 150 }) {
   const listeners = new Set();
