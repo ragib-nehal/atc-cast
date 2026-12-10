@@ -351,6 +351,16 @@ class TowerTuningTests(IntakeCase):
         boston.last = {"status": "ok", "aircraft": [{"callsign": "JBU1234"}]}
         self.assertEqual(self.device.context(), ["JBU1234"])
 
+    def test_tuning_back_to_a_home_tower_restores_its_station_names(self):
+        self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "KBOS"})[0], 200)
+        self.assertNotIn("prompt", self.device.config)
+        self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "KJFK"})[0], 200)
+        self.assertEqual(self.device.config["prompt"], "Kennedy tower.")
+
+    def test_a_tower_outside_the_feed_list_gets_no_station_names(self):
+        self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "KLGA"})[0], 200)
+        self.assertNotIn("prompt", self.device.config)
+
     def test_only_the_device_feed_can_be_tuned_and_only_to_known_towers(self):
         self.assertEqual(self.post("/api/live/feeds/nyc-liveatc/tower", {"icao": "ZZZZ"})[0], 400)
         self.assertEqual(self.post("/api/live/feeds/stream/tower", {"icao": "KBOS"})[0], 409)
