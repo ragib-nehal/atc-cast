@@ -47,7 +47,7 @@ own `"model"`.
 | --- | --- | --- |
 | `base-4bit` | Untuned Whisper large-v3-turbo, 4-bit | Download (below) |
 | `us-atc-v3-fp16` | Whisper large-v3-turbo with the US ATC LoRA v3 (Thomas Eibner, MIT) merged in. Used for U.S. towers | `scripts/merge_lora_mlx.py` on the published adapter |
-| `uwb-lora-fp16`, `-q8`, `-q4` | Our fine-tune on Czech UWB-ATCC audio ([report](../reports/whisper-turbo-uwb-v0.1.md)) | Adapter from private project storage, or retrain with [GPU_TRAINING.md](GPU_TRAINING.md); then `scripts/merge_lora_mlx.py`, and `scripts/quantize_mlx_whisper.py` for `q8`/`q4` |
+| `uwb-lora-fp16`, `-q8`, `-q4` | Our fine-tune on Czech UWB-ATCC audio ([report](../reports/whisper-turbo-uwb-v0.1.md)) | Copy the merged `fp16` folder from the team Drive ([below](#the-czech-fine-tune)). `q8`/`q4` are registered but not on Drive yet: make them from `fp16` with `scripts/quantize_mlx_whisper.py` |
 
 Download the untuned model once:
 
@@ -65,6 +65,55 @@ under `<cache>/<revision>/`. Measurements are in
 The Czech model is the project's own fine-tune. On U.S. audio it invented
 words, because it only ever heard Czech airspace. U.S. feeds therefore use the
 US ATC model, or the untuned one.
+
+### The Czech fine-tune
+
+The team Drive's `ATC-Plain-English / 05_model_cache` folder holds two things:
+
+| Folder | Files | Use |
+| --- | --- | --- |
+| `whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16/` | `config.json`, `weights.safetensors` (1.6 GB), `receipt.json` | The merged model the app loads |
+| `uwb-v0.1-lora-adapter/` | `adapter_model.safetensors`, `adapter_config.json` | Optional. Shows where the model came from; the app doesn't load it |
+
+The merged model was built with PyTorch and PEFT on
+`openai/whisper-large-v3-turbo@41f01f3`, then converted to MLX. `receipt.json`
+records the adapter hash, the software versions and the file checksums. Copy
+the folder as it is. Don't merge the adapter again with
+`scripts/merge_lora_mlx.py`: a fresh MLX merge gives different bytes, and the
+checksum check refuses to load it.
+
+1. Download the merged folder, unzip it, and put it in the cache under the
+   same name, with the three files directly inside:
+
+   ```sh
+   mkdir -p "$ATC_DATA_ROOT/05_model_cache"
+   mv ~/Downloads/whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16 "$ATC_DATA_ROOT/05_model_cache/"
+   ```
+
+2. Check the download:
+
+   ```sh
+   cd "$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16"
+   shasum -a 256 config.json weights.safetensors
+   # b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379  config.json
+   # 084198c6da2885317d0d5b67abb9f406763db73db9204d2944480c0c39130ebb  weights.safetensors
+   ```
+
+   If you also download the adapter, its `adapter_model.safetensors` should
+   match the SHA-256 in [the report](../reports/whisper-turbo-uwb-v0.1.md)
+   (`91a112fe…`).
+
+3. In `.env`, set `ATC_DEMO_MODEL=uwb-lora-fp16` and
+   `ATC_DEMO_COMPARE_MODEL=base-4bit`, and leave `ATC_DEMO_MODEL_DIR` empty.
+   A path in `ATC_DEMO_MODEL_DIR` replaces the model's folder, and the checksum
+   check then fails.
+
+4. Run `./scripts/dev doctor`. It should report
+   `Model uwb-lora-fp16 (selected): files verified`. Until `q8` and `q4` are
+   made, it also warns that their files are missing.
+
+The weights stay in team storage. Never commit or share them: UWB-ATCC is
+CC BY-NC-SA.
 
 ## Aircraft and routes
 

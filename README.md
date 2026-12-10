@@ -117,17 +117,20 @@ export instead ([replay release](docs/REPLAY_RELEASE.md)).
 | --- | --- | --- |
 | `base-4bit`: untuned Whisper large-v3-turbo | The default | Downloaded into the local model cache |
 | `us-atc-v3-fp16`: Whisper large-v3-turbo with a US ATC LoRA | Live U.S. towers | Merged locally from the published adapter |
-| `uwb-lora-fp16` / `-q8` / `-q4`: **our fine-tune on Czech UWB-ATCC audio** | Recordings, model comparison | Registered and documented only |
+| `uwb-lora-fp16` / `-q8` / `-q4`: **our fine-tune on Czech UWB-ATCC audio** | Recordings, model comparison | No. The merged `fp16` weights are in the team Drive's `05_model_cache` |
 
 The Czech model's registry entry is in `src/atc_input/local_asr.py`. Its
 results, with adapter SHA-256 `91a112fe…`, are in
-[the report](reports/whisper-turbo-uwb-v0.1.md). Two scripts rebuild it:
-`scripts/merge_lora_mlx.py` and `scripts/quantize_mlx_whisper.py`.
+[the report](reports/whisper-turbo-uwb-v0.1.md).
 
-Its weights are not in the repository, by policy. To use it, get the adapter
-from private project storage or retrain it ([GPU training](docs/GPU_TRAINING.md)).
-Then merge it into `$ATC_DATA_ROOT/05_model_cache` and set
-`ATC_DEMO_MODEL=uwb-lora-fp16`.
+Its weights are not in the repository, by policy: UWB-ATCC is CC BY-NC-SA, so
+they stay in team storage. To use it, copy the merged
+`whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16` folder from the team Drive into
+`$ATC_DATA_ROOT/05_model_cache` as it is, then set
+`ATC_DEMO_MODEL=uwb-lora-fp16` and `ATC_DEMO_COMPARE_MODEL=base-4bit`, and leave
+`ATC_DEMO_MODEL_DIR` empty. Don't merge the adapter again yourself: a fresh MLX
+merge gives different bytes, and the checksum check refuses to load it. The
+[demo guide](docs/DEMO.md#the-czech-fine-tune) has the full steps.
 
 ## Repository map
 
