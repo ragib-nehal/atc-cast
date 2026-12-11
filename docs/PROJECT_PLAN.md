@@ -185,6 +185,43 @@ and its Option A was chosen: run the tested Python service and read its one endp
 Track the source decision in [RESOURCES.md](RESOURCES.md#live-atc-audio) and
 the [source registry](../data/manifests/source_registry.csv).
 
+**December 11 update.** ATCCast approves the following uses for the hosted
+deployment, subject to written permission from LiveATC for each use and the
+existing release review:
+
+- Ingest the covered feeds and transcribe their audio on a server.
+- Display transcripts from the covered feeds publicly.
+- Rebroadcast audio from the covered feeds to the approved audience.
+
+The coverage target is all 583 airports in ATCCast's U.S. tower catalog
+(FAA NASR cycle 2026-11-26). Map each airport's ICAO code to the LiveATC
+feed IDs available for that airport. An airport may have multiple feeds or
+none. Apply the authorization to the feed IDs it covers and show availability
+in the tower catalog accordingly.
+
+Record the revised grant, feed list, audience, and any conditions in
+`00_governance/permissions/` before enabling a covered use. Pending that
+record, the December 8 on-device deployment remains the approved scope.
+
+### December 10 decision on the Czech model release
+
+- **Approved for public, noncommercial distribution on Hugging Face.** The
+  approval covers the merged UWB v0.1 MLX FP16 checkpoint used by Recordings
+  (`uwb-lora-fp16`). The release includes the verified `config.json`,
+  `weights.safetensors`, and `receipt.json`, with the model card and license
+  notices. See the [demo guide](DEMO.md#the-czech-fine-tune) for the checksums.
+- **License the ATCCast fine-tune under CC BY-NC-SA 4.0.** Use
+  `cc-by-nc-sa-4.0` in the model card and credit the [UWB-ATCC corpus and its
+  maintainers](https://huggingface.co/datasets/Jzuluaga/uwb_atcc#citation-information).
+  This follows [Creative Commons' conservative guidance for models trained on
+  ShareAlike data](https://creativecommons.org/using-cc-licensed-works-for-ai-training-2/).
+  Include [OpenAI's MIT copyright and permission
+  notice](https://github.com/openai/whisper/blob/main/LICENSE) for the
+  [pinned Whisper base](https://huggingface.co/openai/whisper-large-v3-turbo/blob/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/README.md).
+- **Keep the release scoped to this checkpoint.** The standalone adapter,
+  other model variants, and recordings have separate release decisions. Pin
+  the Hub commit for any setup instructions that download this release.
+
 ### November 27 proposal: live-mode prototype (pending team review)
 
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,

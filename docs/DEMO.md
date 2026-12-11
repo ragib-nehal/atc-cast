@@ -112,8 +112,11 @@ checksum check refuses to load it.
    `Model uwb-lora-fp16 (selected): files verified`. Until `q8` and `q4` are
    made, it also warns that their files are missing.
 
-The weights stay in team storage. Never commit or share them: UWB-ATCC is
-CC BY-NC-SA.
+The merged FP16 checkpoint is approved for a public Hugging Face release
+under CC BY-NC-SA 4.0 for the ATCCast fine-tune, with OpenAI's MIT notice
+included for the base model. The [release decision](PROJECT_PLAN.md#december-10-decision-on-the-czech-model-release)
+lists the approved files. Use the team-storage copy for the steps above. Keep
+weights out of Git.
 
 ## Aircraft and routes
 
