@@ -113,11 +113,34 @@ class Recognizer:
         return self._transcribe(audio, prompt) if prompt else self._transcribe(audio)
 
 
+def changed_files(directory: Path, checksums: dict[str, str]) -> list[str]:
+    """Files missing from the folder or differing from their pinned checksums."""
+    return [name for name, digest in checksums.items()
+            if not (directory / name).is_file() or sha256_file(directory / name) != digest]
+
+
+def override_problem(data_root: Path, name: str, model_dir: Path) -> str | None:
+    """Why a --model-dir (ATC_DEMO_MODEL_DIR) override cannot serve this recognizer, or None if it can.
+
+    The override replaces the registered folder, so one left over from another model fails every
+    checksum. Say which setting to clear instead of only naming the file that differs.
+    """
+    entry = RECOGNIZERS[name]
+    changed = changed_files(model_dir, entry["files"])
+    if not changed:
+        return None
+    return (f"ATC_DEMO_MODEL_DIR is set to {model_dir}, which does not hold model {name} "
+            f"({', '.join(changed)} missing or different). Leave ATC_DEMO_MODEL_DIR empty in .env "
+            f"to use {data_root / '05_model_cache' / entry['dir']}.")
+
+
 def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = None) -> Recognizer:
     """Load a registered recognizer from the data root's model cache after checking every file."""
     if name not in RECOGNIZERS:
         raise ValueError(f"Unknown recognizer {name!r}; choose one of {', '.join(RECOGNIZERS)}")
     entry = RECOGNIZERS[name]
+    if model_dir is not None and (problem := override_problem(data_root, name, model_dir)):
+        raise ValueError(problem)
     directory = model_dir or data_root / "05_model_cache" / entry["dir"]
     transcribe = load_local_recognizer(directory, entry["files"])
     return Recognizer(name, entry["model"], entry["revision"], transcribe, entry["label"])
