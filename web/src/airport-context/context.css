@@ -1,7 +1,7 @@
 /* FAA notices, weather and aircraft inside the tower details panel. One heading with one
    origin chip; each layer a block with an icon, its own exception chips, its content and its
    source; hairlines between the blocks. */
-.airport-context { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 0; }
+.airport-context { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 0; }
 .context-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
 .airport-context h3 { margin: 0; font-size: 1rem; text-wrap: balance; }
 .context-origin {
@@ -10,10 +10,11 @@
 }
 .context-origin.is-live { background: var(--signal-wash); color: var(--signal-ink); }
 
-.context-layer { display: grid; gap: 10px; padding-block: 16px; }
+.context-layer { display: grid; gap: 10px; padding-block: 12px; }
 .context-layer + .context-layer, .context-layer + .context-definitions { border-top: 1px solid var(--line); }
-.context-layer + .context-definitions { padding-top: 16px; }
-.context-layer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.context-layer + .context-definitions { padding-top: 12px; }
+/* Title on the left, chips always in the right column, the same in every section. */
+.context-layer-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; }
 .context-layer-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9375rem; font-weight: 700; color: var(--ink); }
 .context-layer-title .icon { flex: none; color: var(--signal-line); }
 
@@ -56,7 +57,7 @@
 .context-about[open] summary { margin-bottom: 2px; }
 .context-about p + p { margin-top: 2px; }
 
-.context-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.context-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 0; }
 .context-tag { padding: 1px 8px; border-radius: 999px; font-size: .6875rem; font-weight: 700; }
 .context-tag.is-stale { background: var(--uncertain-wash); color: var(--uncertain); }
 .context-tag.is-sample { background: var(--signal-wash); color: var(--signal-ink); }

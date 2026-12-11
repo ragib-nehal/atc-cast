@@ -178,9 +178,26 @@ export function emptyAdvisoryText(origin) {
   return `The ${list} has no notice for this airport. That doesn’t confirm normal operations.`;
 }
 
-export function emptyWeatherText(origin, coverage) {
+/**
+ * An illustrative sample says so in its tag, so its coverage label isn't repeated here; it stays
+ * under "About this source".
+ */
+export function emptyWeatherText(origin, coverage, illustrative = false) {
   const list = origin === 'live' ? 'current weather list' : 'saved weather list';
-  return `The ${list} has no report for this airport. It covers: ${coverage}`;
+  const empty = `The ${list} has no report for this airport.`;
+  return illustrative || !coverage ? empty : `${empty} It only covers ${coverage}.`;
+}
+
+/**
+ * The chips that set one layer apart: an illustrative sample, or else an older or last-good
+ * copy. A sample's age says nothing about real conditions, so it shows only the sample chip.
+ */
+export function layerTags(layer, origin) {
+  if (layer.is_illustrative) return [{ kind: 'sample', label: 'Illustrative sample' }];
+  if (layer.state === 'stale') {
+    return [{ kind: 'stale', label: origin === 'live' ? 'Last good update' : 'Older saved snapshot' }];
+  }
+  return [];
 }
 
 // ---- Display ---------------------------------------------------------------

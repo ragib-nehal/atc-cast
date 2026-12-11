@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  advisoriesFor, AIRCRAFT_AREA, aircraftFor, distanceNm, emptyAdvisoryText, LIVE_CONTEXT_PATH, loadContext, readContext,
-  SAVED_CONTEXT_PATH, weatherFor,
+  advisoriesFor, AIRCRAFT_AREA, aircraftFor, distanceNm, emptyAdvisoryText, emptyWeatherText, layerTags, LIVE_CONTEXT_PATH,
+  loadContext, readContext, SAVED_CONTEXT_PATH, weatherFor,
 } from '../src/airport-context/client.js';
 
 // The synthetic fixture shared with the Python schema tests.
@@ -108,6 +108,26 @@ test('an empty notice list never reads as normal operations', () => {
   for (const origin of ['live', 'saved']) {
     assert.match(emptyAdvisoryText(origin), /doesn’t confirm normal operations/);
   }
+});
+
+test('an empty weather list names its coverage, except on an illustrative sample', () => {
+  const coverage = 'NYC area: KJFK, KLGA';
+  for (const origin of ['live', 'saved']) {
+    const text = emptyWeatherText(origin, coverage, false);
+    assert.match(text, /has no report for this airport\. It only covers NYC area: KJFK, KLGA\.$/);
+  }
+  const sample = emptyWeatherText('saved', 'Illustrative fixture; not real weather', true);
+  assert.equal(sample, 'The saved weather list has no report for this airport.');
+  assert.doesNotMatch(sample, /covers|fixture/i);
+});
+
+test('a layer shows one sample tag, or its age, never both', () => {
+  const layer = (state, isIllustrative) => ({ state, is_illustrative: isIllustrative });
+  assert.deepEqual(layerTags(layer('stale', true), 'saved'), [{ kind: 'sample', label: 'Illustrative sample' }]);
+  assert.deepEqual(layerTags(layer('available', true), 'live'), [{ kind: 'sample', label: 'Illustrative sample' }]);
+  assert.deepEqual(layerTags(layer('stale', false), 'live'), [{ kind: 'stale', label: 'Last good update' }]);
+  assert.deepEqual(layerTags(layer('stale', false), 'saved'), [{ kind: 'stale', label: 'Older saved snapshot' }]);
+  assert.deepEqual(layerTags(layer('available', false), 'saved'), []);
 });
 
 // JFK, LAX and Teterboro airport reference points.

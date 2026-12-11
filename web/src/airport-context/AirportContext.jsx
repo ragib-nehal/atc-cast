@@ -185,7 +185,7 @@ export function AirportContext({ place, context, onRetry }) {
         />
         <LayerSection
           title="Weather reports" icon="cloud" layer={weather} origin={origin} noun="weather reports" items={reports}
-          emptyText={emptyWeatherText(origin, weather.coverage ?? '')}
+          emptyText={emptyWeatherText(origin, weather.coverage ?? '', weather.is_illustrative)}
           render={(item) => <WeatherCard key={item.report_id} report={item} />}
         />
         {aircraft && <AircraftSection layer={context.data.aircraft} origin={origin} aircraft={aircraft} />}
