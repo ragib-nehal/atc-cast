@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "repository": "ragib0/atccast-uwb-demo-recordings",
+  "repo_type": "dataset",
+  "revision": "a1f2e51b8ebcecac966ad35e7dab8d74c99c7cbf",
+  "path": "replay/recordings-replay.zip",
+  "sha256": "bf18a176bfd3f9801935c2ec1c90985173d0351d3d9cb401ec41fbf1602a60a4",
+  "audience": "public",
+  "note": "The hosted Recordings replay (python -m atc_release.site_replay). Set revision to the dataset commit that holds the zip and sha256 to the zip's checksum; null means nothing is published yet. See docs/guides/REPLAY_RELEASE.md."
+}

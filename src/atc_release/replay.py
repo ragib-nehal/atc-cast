@@ -3,7 +3,9 @@
 The exporter never runs speech recognition. It projects saved runs from the
 local recording demo into the public replay contract
 (data/schemas/replay_catalog.schema.json), checks them against the manifest
-and the release review, and copies the original audio unchanged.
+and the release review, and copies the original audio unchanged. When the
+review names a comparison model, each clip also carries that model's saved run
+as `comparison`, checked by the same rules.
 """
 
 import argparse
@@ -22,6 +24,9 @@ from atc_contracts import external_root, load_manifest, resolve_file, sha256_fil
 REVIEW_FIELDS = {"schema_version", "audience", "reviewed_by", "reviewed_at", "model", "model_revision",
                  "sources", "clips"}
 REVIEW_CLIP_FIELDS = {"clip_id", "run_id", "airport_id", "airport_ident", "airport_evidence", "public_clearance"}
+# Optional: a second model's saved run per clip, shown beside the main result.
+COMPARE_FIELDS = {"compare_model", "compare_model_revision"}
+COMPARE_CLIP_FIELD = "compare_run_id"
 AUDIENCES = {"team", "permitted_viewers", "public"}
 STATUSES = ("explained", "uncertain", "unsupported")
 # The clause-by-clause reading, copied field by field so nothing else in it reaches the bundle.
@@ -37,13 +42,17 @@ def _text(value) -> bool:
 
 def read_release_review(path: Path) -> dict:
     review = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(review, dict) or set(review) != REVIEW_FIELDS:
+    if not isinstance(review, dict) or set(review) not in (REVIEW_FIELDS, REVIEW_FIELDS | COMPARE_FIELDS):
         raise ValueError("Release review fields differ from release_review.schema.json")
+    compare = COMPARE_FIELDS <= set(review)
     if review["schema_version"] != 1 or review["audience"] not in AUDIENCES:
         raise ValueError("Release review needs schema_version 1 and a known audience")
-    for field in ("reviewed_by", "model", "model_revision"):
+    for field in ("reviewed_by", "model", "model_revision", *(sorted(COMPARE_FIELDS) if compare else ())):
         if not _text(review[field]):
             raise ValueError(f"Release review is missing {field}")
+    if compare and (review["compare_model"], review["compare_model_revision"]) == (review["model"],
+                                                                                   review["model_revision"]):
+        raise ValueError("Release review compares a model with itself")
     date.fromisoformat(review["reviewed_at"])
     if not isinstance(review["sources"], dict) or not isinstance(review["clips"], list) or not review["clips"]:
         raise ValueError("Release review needs sources and at least one clip")
@@ -53,13 +62,18 @@ def read_release_review(path: Path) -> dict:
             raise ValueError(f"Release review source {source_id} needs attribution and an https license URL")
     seen = set()
     for entry in review["clips"]:
-        if not isinstance(entry, dict) or set(entry) != REVIEW_CLIP_FIELDS:
-            raise ValueError("Release review clip fields differ from release_review.schema.json")
+        expected = REVIEW_CLIP_FIELDS | ({COMPARE_CLIP_FIELD} if compare else set())
+        if not isinstance(entry, dict) or set(entry) != expected:
+            raise ValueError("Release review clip fields differ from release_review.schema.json; "
+                             "with a compare_model, every clip needs a compare_run_id")
         clip_id = entry["clip_id"]
         if not isinstance(clip_id, str) or not CLIP_ID.fullmatch(clip_id):
             raise ValueError(f"Unsafe clip ID in the release review: {clip_id!r}")
         if not isinstance(entry["run_id"], str) or not RUN_ID.fullmatch(entry["run_id"]):
             raise ValueError(f"{clip_id}: invalid run ID")
+        if compare and not (isinstance(entry[COMPARE_CLIP_FIELD], str) and RUN_ID.fullmatch(entry[COMPARE_CLIP_FIELD])
+                            and entry[COMPARE_CLIP_FIELD] != entry["run_id"]):
+            raise ValueError(f"{clip_id}: invalid comparison run ID")
         if clip_id in seen:
             raise ValueError(f"{clip_id}: listed more than once; select exactly one saved run per clip")
         seen.add(clip_id)
@@ -73,12 +87,14 @@ def read_release_review(path: Path) -> dict:
     return review
 
 
-def _check_run(run: dict, entry: dict, row: dict, manifest_sha256: str, review: dict) -> None:
+def _check_run(run: dict, entry: dict, row: dict, manifest_sha256: str, model: tuple[str, str],
+               run_id: str | None = None) -> None:
     clip_id = entry["clip_id"]
-    if run.get("run_id") != entry["run_id"]:
-        raise ValueError(f"{clip_id}: the run file does not hold run {entry['run_id']}")
+    run_id = run_id or entry["run_id"]
+    if run.get("run_id") != run_id:
+        raise ValueError(f"{clip_id}: the run file does not hold run {run_id}")
     if run.get("clip", {}).get("clip_id") != clip_id:
-        raise ValueError(f"{clip_id}: run {entry['run_id']} belongs to another clip")
+        raise ValueError(f"{clip_id}: run {run_id} belongs to another clip")
     if run.get("output_origin") != "fresh":
         raise ValueError(f"{clip_id}: only an original saved run can be exported")
     if run.get("clip", {}).get("split") not in {"development", "demo"}:
@@ -89,14 +105,14 @@ def _check_run(run: dict, entry: dict, row: dict, manifest_sha256: str, review: 
         raise ValueError(f"{clip_id}: the run was made from a different manifest")
     if run["clip"].get("source_review_sha256") != row["source_review_sha256"]:
         raise ValueError(f"{clip_id}: the run used a different source review")
-    if (run.get("model"), run.get("model_revision")) != (review["model"], review["model_revision"]):
-        raise ValueError(f"{clip_id}: the run's model differs from the release review's model")
+    if (run.get("model"), run.get("model_revision")) != model:
+        raise ValueError(f"{clip_id}: run {run_id}'s model differs from the release review's model")
     status = run.get("status")
     if status not in STATUSES:
         raise ValueError(f"{clip_id}: unknown status {status!r}")
     understanding = run.get("understanding")
     if not isinstance(understanding, dict) or set(understanding) < UNDERSTANDING_FIELDS:
-        raise ValueError(f"{clip_id}: run {entry['run_id']} has no clause-by-clause reading; "
+        raise ValueError(f"{clip_id}: run {run_id} has no clause-by-clause reading; "
                          "it predates the current pipeline, so make a fresh run")
     if status == "explained":
         # Altitude and heading commands, or a reading where every clause is understood (for example a
@@ -108,12 +124,33 @@ def _check_run(run: dict, entry: dict, row: dict, manifest_sha256: str, review: 
         ok = (run.get("explanation") is None and run.get("callsign") is None and run.get("commands") == []
               and _text(run.get("reason")) and _text(run.get("reason_code")))
     if not ok:
-        raise ValueError(f"{clip_id}: the {status} run breaks the withholding rules")
+        raise ValueError(f"{clip_id}: the {status} run {run_id} breaks the withholding rules")
 
 
-def _project(run: dict, entry: dict, row: dict, source: dict) -> dict:
-    """The public projection: an allowlist, so private run fields never reach the bundle."""
+def _reading(run: dict) -> dict:
+    """The parts of a run that depend on the model: what was heard and how it was read."""
     return {
+        "run_id": run["run_id"],
+        "model": run["model"],
+        "model_revision": run["model_revision"],
+        "pipeline_revision": run["pipeline_revision"],
+        "output_origin": "cached",
+        "transcript_raw": run["transcript_raw"],
+        "status": run["status"],
+        "reason_code": run["reason_code"],
+        "reason": run["reason"],
+        "explanation": run["explanation"],
+        "callsign": run["callsign"],
+        "commands": run["commands"],
+        "glossary": run["glossary"],
+        "understanding": {field: run["understanding"][field] for field in sorted(UNDERSTANDING_FIELDS)},
+    }
+
+
+def _project(run: dict, entry: dict, row: dict, source: dict, comparison: dict | None = None) -> dict:
+    """The public projection: an allowlist, so private run fields never reach the bundle."""
+    reading = _reading(run)
+    clip = {
         "clip_id": entry["clip_id"],
         "audio_url": f"audio/{entry['clip_id']}.wav",
         "audio_sha256": row["sha256"],
@@ -125,24 +162,20 @@ def _project(run: dict, entry: dict, row: dict, source: dict) -> dict:
         "attribution": source["attribution"],
         "license_url": source["license_url"],
         "manifest_sha256": run["manifest_sha256"],
-        "run_id": run["run_id"],
-        "model": run["model"],
-        "model_revision": run["model_revision"],
-        "pipeline_revision": run["pipeline_revision"],
+        "run_id": reading["run_id"],
+        "model": reading["model"],
+        "model_revision": reading["model_revision"],
+        "pipeline_revision": reading["pipeline_revision"],
         "output_origin": "cached",
         "speaker_role": row["speaker_role"],
         "role_source": row["role_source"],
-        "transcript_raw": run["transcript_raw"],
-        "status": run["status"],
-        "reason_code": run["reason_code"],
-        "reason": run["reason"],
-        "explanation": run["explanation"],
-        "callsign": run["callsign"],
-        "commands": run["commands"],
-        "glossary": run["glossary"],
-        "understanding": {field: run["understanding"][field] for field in sorted(UNDERSTANDING_FIELDS)},
+        **{key: reading[key] for key in ("transcript_raw", "status", "reason_code", "reason", "explanation",
+                                         "callsign", "commands", "glossary", "understanding")},
         "airport_id": entry["airport_id"],
     }
+    if comparison is not None:
+        clip["comparison"] = _reading(comparison)
+    return clip
 
 
 def build_replay_catalog(data_root: Path, manifest: str, run_dir: Path, release_review: Path,
@@ -159,17 +192,27 @@ def build_replay_catalog(data_root: Path, manifest: str, run_dir: Path, release_
     if output_dir.exists():
         raise ValueError(f"{output_dir} already exists; write each export to a new folder")
 
+    model = (review["model"], review["model_revision"])
+    compare_model = (review["compare_model"], review["compare_model_revision"]) if "compare_model" in review else None
     clips, audio = [], {}
+
+    def saved_run(clip_id: str, run_id: str) -> dict:
+        run_path = run_dir / f"{run_id}.json"
+        if not run_path.is_file():
+            raise ValueError(f"{clip_id}: no saved run {run_id}; create it with ./scripts/dev demo")
+        return json.loads(run_path.read_text(encoding="utf-8"))
+
     for entry in review["clips"]:
         clip_id = entry["clip_id"]
         row = rows.get(clip_id)
         if row is None:
             raise ValueError(f"{clip_id}: not in the development or demo manifest")
-        run_path = run_dir / f"{entry['run_id']}.json"
-        if not run_path.is_file():
-            raise ValueError(f"{clip_id}: no saved run {entry['run_id']}; create it with ./scripts/dev demo")
-        run = json.loads(run_path.read_text(encoding="utf-8"))
-        _check_run(run, entry, row, manifest_sha256, review)
+        run = saved_run(clip_id, entry["run_id"])
+        _check_run(run, entry, row, manifest_sha256, model)
+        comparison = None
+        if compare_model is not None:
+            comparison = saved_run(clip_id, entry[COMPARE_CLIP_FIELD])
+            _check_run(comparison, entry, row, manifest_sha256, compare_model, entry[COMPARE_CLIP_FIELD])
         source = review["sources"].get(row["source_id"])
         if source is None:
             raise ValueError(f"{clip_id}: the release review has no attribution for {row['source_id']}")
@@ -181,7 +224,7 @@ def build_replay_catalog(data_root: Path, manifest: str, run_dir: Path, release_
         contents = resolve_file(root, row["audio_relpath"]).read_bytes()
         if hashlib.sha256(contents).hexdigest() != row["sha256"]:
             raise ValueError(f"{clip_id}: audio checksum changed")
-        clips.append(_project(run, entry, row, source))
+        clips.append(_project(run, entry, row, source, comparison))
         audio[clip_id] = contents
 
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -220,6 +263,8 @@ def main(argv: list[str] | None = None) -> int:
         "output_dir": str(bundle),
         "clips": len(catalog["clips"]),
         "statuses": dict(sorted(Counter(c["status"] for c in catalog["clips"]).items())),
+        **({"comparison_statuses": dict(sorted(Counter(c["comparison"]["status"] for c in catalog["clips"]).items()))}
+           if catalog["clips"] and "comparison" in catalog["clips"][0] else {}),
         "run_ids": {c["clip_id"]: c["run_id"] for c in catalog["clips"]},
     }, indent=2))
     return 0

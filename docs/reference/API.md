@@ -63,6 +63,10 @@ reply `X-Robots-Tag: noindex`.
 | OPTIONS | CORS preflight for the site's origin |
 
 Everything else is 404 (GET) or 405 (POST): no ChatGPT, interpretation, sign-in or tower tuning.
+The recording routes answer only when the server is started with `--manifest`. The team's Pi
+runs without it (Live only): the hosted site reads Recordings from a saved replay served beside
+the app, `/data/clips.json` and `/audio/<clip_id>.wav` on atccast.app
+([REPLAY_RELEASE.md](../guides/REPLAY_RELEASE.md#6-publish-the-replay-for-atccastapp)).
 Live adds two event states: `busy` (the `ATC_MAX_ACTIVE` towers are already playing; the event
 lists `live_now`) and `off_air` (outside the on-air window, 08:00 to midnight by default).
 

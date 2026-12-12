@@ -67,3 +67,64 @@ test('the recording service wins when it answers; the saved replay is used when 
 
   await assert.rejects(loadRecordings({ fetchImpl: fetchFrom({}) }));
 });
+
+// A saved comparison: the same recording read by the untuned model.
+function withComparison() {
+  const catalog = copy();
+  catalog.clips.forEach((clip, index) => {
+    clip.comparison = {
+      run_id: `${index + 1}`.padStart(32, 'c'),
+      model: 'whisper-large-v3-turbo-ct2-int8',
+      model_revision: 'base-41f01f3f-int8',
+      pipeline_revision: clip.pipeline_revision,
+      output_origin: 'cached',
+      transcript_raw: 'untuned words',
+      status: 'unsupported',
+      reason_code: 'unsupported_phrase',
+      reason: 'The phrasing is outside what the app knows.',
+      explanation: null,
+      callsign: null,
+      commands: [],
+      glossary: [],
+      understanding: structuredClone(clip.understanding),
+    };
+  });
+  return catalog;
+}
+
+test('a saved comparison is read beside each clip and keeps its own model', () => {
+  const { clips, results, comparisons } = readReplayCatalog(withComparison(), '/');
+  const [first] = clips;
+  const comparison = comparisons[first.clip_id];
+  assert.equal(comparison.model, 'whisper-large-v3-turbo-ct2-int8');
+  assert.equal(comparison.output_origin, 'cached');
+  assert.equal(comparison.transcript_raw, 'untuned words');
+  assert.equal(comparison.clip, first);
+  assert.equal(comparison.attribution, sample.clips[0].attribution);
+  assert.notEqual(comparison.run_id, results[first.clip_id].run_id);
+  assert.deepEqual(readReplayCatalog(copy()).comparisons, {});
+});
+
+test('a saved comparison that breaks the withholding rules, or repeats the clip run, is refused', () => {
+  const withheld = withComparison();
+  withheld.clips[0].comparison.explanation = 'Descend to 4,000 feet.';
+  assert.throws(() => readReplayCatalog(withheld), /comparison breaks the withholding rules/);
+  const repeated = withComparison();
+  repeated.clips[0].comparison.run_id = repeated.clips[0].run_id;
+  assert.throws(() => readReplayCatalog(repeated), /repeats its own run/);
+  const fresh = withComparison();
+  fresh.clips[0].comparison.output_origin = 'fresh';
+  assert.throws(() => readReplayCatalog(fresh), /not a saved result/);
+});
+
+test('the hosted site reads only the saved replay, never the recording service', async () => {
+  const requested = [];
+  const fetchImpl = (url) => {
+    requested.push(url);
+    return url === '/data/clips.json' ? answer(withComparison()) : answer([], true);
+  };
+  const catalog = await loadRecordings({ fetchImpl, saved: true });
+  assert.equal(catalog.origin, 'saved');
+  assert.deepEqual(requested, ['/data/clips.json']);
+  assert.equal(Object.keys(catalog.comparisons).length, sample.clips.length);
+});

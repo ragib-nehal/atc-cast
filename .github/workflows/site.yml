@@ -4,7 +4,8 @@ name: Site
 # Repository settings it needs (see deploy/README.md):
 #   variable:  VITE_ATC_API_BASE (https://api.atccast.app)
 #   secrets:   CLOUDFLARE_API_TOKEN (Workers Scripts: Edit; Workers Routes: Edit on the zone),
-#              CLOUDFLARE_ACCOUNT_ID
+#              CLOUDFLARE_ACCOUNT_ID,
+#              HF_TOKEN (read-only; only if the recordings dataset is private)
 # The job does nothing until VITE_ATC_API_BASE is set, so forks and early pushes stay quiet.
 
 on:
@@ -40,6 +41,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Recordings are a saved replay pinned by data/manifests/releases/recordings-replay.json.
+      # The step checks the zip and every file before copying them into dist; any mismatch
+      # stops the deploy. HF_TOKEN is needed only if the dataset is private.
+      - name: Add the pinned Recordings replay
+        working-directory: .
+        env:
+          PYTHONPATH: src
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python -m atc_release.site_replay --dist web/dist
       - name: Point the CSP at the API host
         run: |
           origin=$(node -e 'console.log(new URL(process.env.VITE_ATC_API_BASE).origin)')

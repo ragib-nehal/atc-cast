@@ -3,7 +3,9 @@
 How to turn saved recording-demo runs into a static replay: a `data/clips.json`
 catalog plus the approved audio, and optionally a whole static app bundle. A
 static replay lets ATCCast's Recordings page play saved results without the
-Python server.
+Python server. The hosted site at atccast.app serves Recordings this way: the
+30 clips are transcribed once, ahead of time, with the fine-tuned model and the
+untuned one, and the team's Pi runs Live only (section 6).
 
 The exporter and bundler come from the `app-demo` branch (its APP1 and APP5
 milestones). They were adapted to this branch's result record: a run carries the
@@ -37,6 +39,26 @@ curl -s -X POST "http://127.0.0.1:8770/api/clips/<clip_id>/process"
 Each run is saved as `06_pipeline_runs/recording-demo/<run_id>.json`. Speech
 recognition runs on this computer. No external API is called.
 
+**For the hosted site, make two runs per clip**: one with the fine-tuned model,
+one with the untuned model it is compared with. Copy the two converted folders
+`whisper-large-v3-turbo-uwb-v0.1-ct2-int8` and `whisper-large-v3-turbo-ct2-int8`
+from the team drive's `pi-setup-models/` into `$ATC_DATA_ROOT/05_model_cache/`,
+install the CPU recognizer (`pip install -e '.[server]'`), then:
+
+```sh
+python -m atc_release.prepare_runs --data-root "$ATC_DATA_ROOT" \
+    --manifest 02_working/exports/uwb-v0.1/app/development.jsonl \
+    --model uwb-ct2-int8 --compare-model base-ct2-int8 --audience public \
+    --draft "$ATC_DATA_ROOT/00_governance/releases/replay-review.draft.json"
+```
+
+It transcribes every clip with both models, saves the runs as above, and
+writes a draft release review that lists both run IDs per clip. The draft is
+not a review: fill in `reviewed_by`, each source's `attribution` and
+`license_url`, and, for a public audience, each clip's `public_clearance`;
+check the runs, and save it under its final name (section 2). The exporter
+refuses the draft until then.
+
 ## 2. Write the release review
 
 The review is private and lists exactly what may be exported. It follows
@@ -48,6 +70,13 @@ is a synthetic example. Keep it in `$ATC_DATA_ROOT/00_governance/releases/`.
   release needs the source's redistribution to be `approved` and a documented
   `public_clearance` for every clip.
 - **model** and **model_revision**: the model that made the runs.
+- **compare_model** and **compare_model_revision** (optional): the second model,
+  for example the untuned one. With them, every clip also needs a
+  **compare_run_id**, and the export carries that run as the clip's
+  `comparison`, checked by the same rules. Take the model names and revisions
+  from the saved runs (`model`, `model_revision`); for the hosted site they are
+  `whisper-large-v3-turbo-uwb-v0.1-ct2-int8` / `adapter-91a112fe9250c7af-base-41f01f3f-int8`
+  and `whisper-large-v3-turbo-ct2-int8` / `base-41f01f3f-int8`.
 - **sources**: the attribution and licence URL for each source ID.
 - **clips**: one `(clip_id, run_id)` per clip. Set `airport_id`, `airport_ident`
   and `airport_evidence` only when there is evidence for the airport. Otherwise
@@ -116,3 +145,56 @@ Play it with `python3 -m http.server 8765 --bind 127.0.0.1 --directory <bundle>`
 Share or host a bundle only for the audience its review names. Live notices,
 weather and aircraft are never part of a bundle. They stay local, as
 [LIVE_DATA_INTEGRATION.md](LIVE_DATA_INTEGRATION.md) requires.
+
+## 6. Publish the replay for atccast.app
+
+The hosted site never transcribes recordings. The Site workflow copies a pinned
+replay into the build before it deploys
+([`python -m atc_release.site_replay`](../../src/atc_release/site_replay.py)).
+Audio never goes into Git, so the replay lives in the team's Hugging Face
+dataset and Git holds only its pin,
+[`data/manifests/releases/recordings-replay.json`](../../data/manifests/releases/recordings-replay.json).
+
+1. Export the replay (section 3) from a review that names the untuned
+   `compare_model` and sets the intended audience. For the public dataset, set
+   the audience to `public` and document `public_clearance` for each clip.
+2. Zip it with the two folders at the top level:
+
+   ```sh
+   cd "$ATC_DATA_ROOT/07_demo_release/replay/<date>"
+   zip -X -r ../recordings-replay.zip data audio
+   shasum -a 256 ../recordings-replay.zip
+   ```
+
+3. Check the zip as the workflow will, against a local build:
+
+   ```sh
+   npm --prefix web run build
+   # put the checksum from step 2 and any 40-character revision in a scratch copy of the lock file
+   PYTHONPATH=src python -m atc_release.site_replay --dist web/dist --lock <scratch lock> \
+       --zip "$ATC_DATA_ROOT/07_demo_release/replay/recordings-replay.zip"
+   ```
+
+4. Upload it to the dataset (needs write access). The team approved public,
+   noncommercial release of the saved replay. Upload to the public dataset
+   after recording the replay release review required by the
+   [December 12 decision](../project/PROJECT_PLAN.md#december-12-decision-recordings-served-as-a-saved-replay-the-pi-runs-live-only).
+   Until then use a private dataset, name it in the lock file's `repository`,
+   and add a read-only `HF_TOKEN` repository secret.
+
+   ```sh
+   hf upload ragib0/atccast-uwb-demo-recordings \
+       "$ATC_DATA_ROOT/07_demo_release/replay/recordings-replay.zip" replay/recordings-replay.zip \
+       --repo-type dataset --commit-message "Recordings replay <date>"
+   ```
+
+   The command prints the new commit. Use its full 40-character ID.
+
+5. In `recordings-replay.json`, set `revision` to that commit and `sha256` to
+   the zip's checksum, and merge the change. The next deploy serves it. The
+   workflow stops the deploy if the zip, its checksum, the catalog's schema, or
+   any WAV differs from what the pin and `clips.json` say.
+
+While `revision` is `null`, the site deploys without saved recordings and the
+Recordings page says they didn't load. A private dataset also needs a read-only
+`HF_TOKEN` repository secret.
