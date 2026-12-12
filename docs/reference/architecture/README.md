@@ -16,7 +16,7 @@ Everything except the external providers runs inside one boundary, your Mac.
 - **Audio capture.** When you play a LiveATC feed, the browser outputs to BlackHole 2ch, a virtual audio device on your Mac. The native capture helper reads it as 16 kHz PCM and streams it to `atc_input`.
 - **Backend services.**
   - `atc_input` on port 8770 handles recordings and live feeds. It transcribes and explains on your Mac. Page 2 shows its steps.
-  - `atc_api` on port 8766 is optional. It serves `GET /api/context?region=nyc` with notices, weather and nearby aircraft. Vite proxies `/api/context` to it only when `VITE_ATC_CONTEXT_API` is set; otherwise the page uses its saved copy.
+  - `atc_api` on port 8766 is optional. It serves `GET /api/context?region=nyc` with FAA notices and weather. Vite proxies `/api/context` to it only when `VITE_ATC_CONTEXT_API` is set; otherwise the page uses its saved copy.
 - **Local data.** `ATC_DATA_ROOT`, outside Git, holds approved audio and manifests, the model cache (`05_model_cache`), the run records (`06_pipeline_runs`, the one place runs are written) and the replay export (`07_demo_release`). The tower catalog (`airports.geojson`, 583 towers) is in Git.
 
 ## Page 2: processing
@@ -43,14 +43,13 @@ Everything except the external providers runs inside one boundary, your Mac.
 | `atc_input` | `ATC_DATA_ROOT` | Reads clips and models; writes run records |
 | `atc_api` | FAA NAS Status | Fetches notices |
 | `atc_api` | Aviation Weather Center | Fetches METAR/TAF |
-| `atc_api` | adsb.lol | Fetches nearby aircraft |
 | `atc_api` | Tower catalog | Reads the tower list |
 | Tower catalog | FAA NASR | Built offline from the cycle effective 2026-11-26 |
 
 ## Network traffic and deployment
 
 - The Mac receives LiveATC feed audio, OpenFreeMap tiles, and OpenSky aircraft positions. Captured LiveATC audio stays on the listening device, where the app transcribes it.
-- With `atc_api` running: FAA NAS Status notices, Aviation Weather Center weather and adsb.lol aircraft.
+- With `atc_api` running: FAA NAS Status notices and Aviation Weather Center weather.
 - ChatGPT requests: text only, never audio, and only for approved sources or feeds that opt in.
 - The approved hosted ATCCast app can link to LiveATC for browser playback. The listener's device handles capture and transcription, and the host serves ATCCast and cleared release assets. See the [deployment decision](../../project/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 

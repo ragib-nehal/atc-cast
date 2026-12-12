@@ -59,7 +59,6 @@ def service(clock, delay=0.0):
     upstreams = {
         "advisories": Upstream((PROVIDERS / "nas_status.xml").read_text(), delay),
         "weather": Upstream(weather_body, delay),
-        "aircraft": Upstream((PROVIDERS / "adsb_point.json").read_text(), delay),
     }
     return ContextService(AIRPORTS, fetchers=upstreams, clock=clock), upstreams
 
@@ -72,14 +71,15 @@ class ContextServiceTests(unittest.TestCase):
     def test_returns_the_saved_context_contract_with_live_layers(self):
         context = service(Clock())[0].context("nyc")
         self.assertEqual(schema_check.errors(context, CONTEXT_SCHEMA), [])
-        for name in ("advisories", "weather", "aircraft"):
+        self.assertEqual(context["schema_version"], 2)
+        self.assertNotIn("aircraft", context)
+        for name in ("advisories", "weather"):
             with self.subTest(layer=name):
                 layer = context[name]
                 self.assertEqual(layer["state"], "available")
                 self.assertIs(layer["is_illustrative"], False)
                 self.assertEqual(layer["retrieved_at"], "2026-11-27T14:00:00Z")
                 self.assertTrue(layer["items"])
-        self.assertEqual(context["aircraft"]["source_url"], "https://api.adsb.lol/v2/point/40.7/-73.9/25")
         self.assertEqual(context["weather"]["coverage"], "NYC area: KJFK, KLGA, KEWR")
         self.assertEqual(context["weather"]["data_as_of"], "2026-11-27T14:06:00Z")
 
@@ -94,7 +94,7 @@ class ContextServiceTests(unittest.TestCase):
         self.assertEqual(len(results), 8)
         # Weather makes two requests per refresh (METAR and TAF).
         self.assertEqual({name: u.calls for name, u in upstreams.items()},
-                         {"advisories": 1, "weather": 2, "aircraft": 1})
+                         {"advisories": 1, "weather": 2})
 
     def test_refreshes_no_more_often_than_each_provider_allows(self):
         clock = Clock()
@@ -105,39 +105,44 @@ class ContextServiceTests(unittest.TestCase):
         self.assertEqual(upstreams["advisories"].calls, 1)
         clock.now += 2  # FAA: two minutes
         svc.context("nyc")
-        self.assertEqual((upstreams["advisories"].calls, upstreams["aircraft"].calls), (2, 1))
-        clock.now += 180  # aircraft and weather: five minutes, at most 288 a day
+        self.assertEqual((upstreams["advisories"].calls, upstreams["weather"].calls), (2, 2))
+        clock.now += 180  # weather: five minutes, two requests (METAR and TAF) each time
         svc.context("nyc")
-        self.assertEqual((upstreams["aircraft"].calls, upstreams["weather"].calls), (2, 4))
+        self.assertEqual(upstreams["weather"].calls, 4)
 
     def test_429_keeps_last_good_snapshot_and_honors_retry_after(self):
         clock = Clock()
         svc, upstreams = service(clock)
-        good = svc.context("nyc")["aircraft"]
-        aircraft = upstreams["aircraft"]
-        aircraft.errors.append(UpstreamError("adsb.lol returned HTTP 429", retry_after=900))
-        clock.now += 301
-        stale = svc.context("nyc")["aircraft"]
+        good = svc.context("nyc")["advisories"]
+        faa = upstreams["advisories"]
+        faa.errors.append(UpstreamError("nasstatus.faa.gov returned HTTP 429", retry_after=900))
+        clock.now += 121
+        stale = svc.context("nyc")["advisories"]
         self.assertEqual(stale["state"], "stale")
         self.assertEqual((stale["items"], stale["retrieved_at"]), (good["items"], good["retrieved_at"]))
-        self.assertEqual(aircraft.calls, 2)
-        clock.now += 301  # past the five-minute interval, still inside Retry-After
-        self.assertEqual(svc.context("nyc")["aircraft"]["state"], "stale")
-        self.assertEqual(aircraft.calls, 2)
-        clock.now += 600
-        fresh = svc.context("nyc")["aircraft"]
-        self.assertEqual((fresh["state"], aircraft.calls), ("available", 3))
-        self.assertEqual(fresh["retrieved_at"], "2026-11-27T14:20:02Z")
+        self.assertEqual(faa.calls, 2)
+        clock.now += 121  # past the two-minute interval, still inside Retry-After
+        self.assertEqual(svc.context("nyc")["advisories"]["state"], "stale")
+        self.assertEqual(faa.calls, 2)
+        clock.now += 800
+        fresh = svc.context("nyc")["advisories"]
+        self.assertEqual((fresh["state"], faa.calls), ("available", 3))
+        self.assertEqual(fresh["retrieved_at"], "2026-11-27T14:17:22Z")
 
     def test_layers_fail_independently_and_never_invent_items(self):
         clock = Clock()
         svc, upstreams = service(clock)
-        upstreams["aircraft"].errors.append(UpstreamError("timed out"))
+        upstreams["weather"].errors.append(UpstreamError("timed out"))
+        context = svc.context("nyc")
+        self.assertEqual(schema_check.errors(context, CONTEXT_SCHEMA), [])
+        self.assertEqual((context["weather"]["state"], context["weather"]["items"]), ("unavailable", []))
+        self.assertEqual(context["advisories"]["state"], "available")
+
+        svc, upstreams = service(clock)
         upstreams["advisories"].body = "<AIRPORT_STATUS_INFORMATION><Delay_type>"
         context = svc.context("nyc")
         self.assertEqual(schema_check.errors(context, CONTEXT_SCHEMA), [])
-        for name in ("aircraft", "advisories"):
-            self.assertEqual((context[name]["state"], context[name]["items"]), ("unavailable", []))
+        self.assertEqual((context["advisories"]["state"], context["advisories"]["items"]), ("unavailable", []))
         self.assertEqual(context["weather"]["state"], "available")
 
     def test_region_allowlist(self):
@@ -179,7 +184,7 @@ class LayerCacheTests(unittest.TestCase):
             calls.append(clock.now)
             raise UpstreamError("HTTP 503")
 
-        cache = LayerCache("aircraft", "adsb.lol", "https://api.adsb.lol/", "NYC", fetch,
+        cache = LayerCache("advisories", "FAA NAS Status", "https://nasstatus.faa.gov/", "All airports", fetch,
                            lambda body: ([], 0), min_interval_s=300, clock=clock)
         self.assertEqual(cache.layer()["state"], "unavailable")
         self.assertIsNone(cache.layer()["retrieved_at"])

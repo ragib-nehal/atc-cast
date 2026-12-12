@@ -5,8 +5,8 @@
 > only)", and the December 7 decision in [PROJECT_PLAN.md](../project/PROJECT_PLAN.md).
 > The paths below under `frontend/` are on the `app-demo` branch (its reference app); this branch has no `frontend/` folder.
 
-Instructions for bringing the ATC Plain English live data (FAA notices,
-weather, aircraft positions) and its supporting data into another version of
+Instructions for bringing the ATC Plain English live data (FAA notices and
+weather) and its supporting data into another version of
 the app. Plan first, get the plan approved, then implement.
 
 The reference implementation is on branch `app-demo` of this repository. Read
@@ -21,12 +21,15 @@ The other app shows, for U.S. airports:
   arrival/departure delays), nationwide;
 - current weather reports (METAR observations and TAF forecasts) for
   New York area airports;
-- live aircraft positions within 25 nautical miles of New York City;
 - an airport map and catalog.
 
 Every layer must say where it came from, when it was fetched, and whether it is
 current, stale, or unavailable. The app is a retrospective educational tool,
 never an operational aviation aid.
+
+Aircraft are not part of this service. Context schema version 2 (December 12, 2026)
+removed the adsb.lol aircraft layer: it covered only New York, refreshed every five
+minutes, and repeated the Live tab, which shows OpenSky aircraft for every tower.
 
 ## 2. Ground rules (do not break these)
 
@@ -35,9 +38,9 @@ never an operational aviation aid.
    loopback.
 2. **One caching server, never the browser.** Browsers must not call the
    upstream APIs directly. One server process fetches, caches, and serves all
-   clients. adsb.lol allows about 500 requests a day per IP without a key.
+   clients.
 3. **Respect the refresh floors.** At most one upstream call per layer per
-   interval: FAA 120 s, weather 300 s, aircraft 300 s, however many clients ask.
+   interval: FAA 120 s, weather 300 s, however many clients ask.
    Honor `Retry-After` on HTTP 429 and 503 (seconds or HTTP date).
 4. **Generic identity.** Send `User-Agent: atc-plain-english-context/0.1`.
    Never put a person's name, email, or project details in requests.
@@ -87,10 +90,9 @@ saved `data/context.json`, so one reader handles both.
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "advisories": Layer<Advisory>,
-  "weather": Layer<WeatherReport>,
-  "aircraft": Layer<Aircraft>
+  "weather": Layer<WeatherReport>
 }
 ```
 
@@ -101,7 +103,7 @@ Every layer:
 | `state` | `available` \| `stale` \| `unavailable` | `unavailable` always has `items: []` |
 | `items` | array | Records below |
 | `source`, `source_url` | string | Provider name and URL |
-| `coverage` | string | What the layer covers, e.g. "Within 25 nautical miles of New York City" |
+| `coverage` | string | What the layer covers, e.g. "NYC area: KJFK, KLGA, KEWR" |
 | `retrieved_at` | UTC string or null | When we last fetched successfully; null only when unavailable |
 | `data_as_of` | UTC string or null | Newest timestamp in the data |
 | `is_illustrative` | boolean | false for live data |
@@ -119,9 +121,10 @@ OurAirports numeric id as a string, or null if no catalog match):
   `kind` (`METAR` or `TAF` today; schema also allows `PIREP`, `SIGMET`),
   `issued_at`, `observed_at`, `valid_from`, `valid_until`, `summary` (raw
   report text), `report_url`.
-- **Aircraft:** `aircraft_id` (ICAO hex), `callsign` (or null), `latitude`,
-  `longitude`, `altitude_ft` (null on the ground or unknown),
-  `ground_speed_kt` (or null), `observed_at` (response time minus position age).
+  The page decodes METAR and TAF text into plain English
+  (`web/src/airport-context/weather.js`): numbers and units as reported, any
+  group it doesn't know listed as "Not decoded", remarks after `RMK` left alone,
+  and the raw report kept one press away. Text that isn't a coded report is shown as is.
 
 ## 5. Upstream sources (what the service calls)
 
@@ -129,7 +132,6 @@ OurAirports numeric id as a string, or null if no catalog match):
 |---|---|---|---|
 | FAA notices | `https://nasstatus.faa.gov/api/airport-status-information` | XML | `parse_faa` — reject XML with entity declarations; join FAA code to catalog `local_code` |
 | Weather | `https://aviationweather.gov/api/data/metar?ids=KJFK,KLGA,KEWR&format=json` and `.../taf?...` | JSON arrays | `parse_weather` — both requests must succeed or the refresh fails; join ICAO to catalog `icao_code` |
-| Aircraft | `https://api.adsb.lol/v2/point/40.7/-73.9/25` | JSON | `parse_aircraft` — drop entries missing hex, valid lat/lon, or `seen_pos` |
 
 Request limits: 10 s timeout, 8 MB maximum body.
 

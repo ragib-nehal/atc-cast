@@ -263,16 +263,16 @@ chips.
 - **Tower details panel.**
   - The FAA and ICAO identifiers sit side by side, with the reference point across the
     full width.
-  - Below them, one heading ("Notices, weather and aircraft", or "Notices and weather"
-    outside the area adsb.lol is asked about) carries a single origin chip, **Saved
-    snapshot** or **Live**.
-  - Each layer is a block with a steel line icon (notice, cloud, plane) and its title.
+  - Below them, one heading, "Notices and weather", carries a single origin chip,
+    **Saved snapshot** or **Live**. Aircraft are on Live only.
+  - Each layer is a block with a steel line icon (notice, cloud) and its title.
     Only chips that set that layer apart are shown: older snapshot, last good update or
     illustrative sample. Hairlines separate the blocks.
   - The source and its fetch time stay in view. The data time, the coverage and any
     rejected items open from **About this source**.
-  - Aircraft rows show the callsign and the distance on one line, then altitude and
-    speed, under one caption: "Nearest first".
+  - A weather card leads with the decoded report as label and value rows (Wind,
+    Visibility, Weather, Clouds, Temperature, Pressure); a forecast as dated periods.
+    The coded report sits under **Original report**.
   - Empty and unavailable messages keep their exact wording.
 - **Flight strips stay** the signature element: buff paper and a coloured edge,
   slimmer and inside cards.

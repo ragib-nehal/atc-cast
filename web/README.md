@@ -122,7 +122,7 @@ station.
 - `data/context.json` comes from `ATC_APP_DATA_DIR` when set, otherwise from
   the synthetic fixture in `data/samples/app/`, which the page labels
   illustrative.
-- The upstream terms (FAA, NWS, adsb.lol) are not cleared for sharing. Keep
+- The upstream terms (FAA, Aviation Weather Center) are not cleared for sharing. Keep
   live use on your own machine. See
   [LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md).
 

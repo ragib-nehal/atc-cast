@@ -154,7 +154,7 @@ class AppContractTests(unittest.TestCase):
             schema, data = schema_check.load(name), app_sample(fixture)
             with self.subTest(fixture=fixture):
                 self.assertValid(data, schema)
-                self.assertBroken({**data, "schema_version": 2}, schema)
+                self.assertBroken({**data, "schema_version": data["schema_version"] + 1}, schema)
                 self.assertBroken({k: v for k, v in data.items() if k != "schema_version"}, schema)
 
     def test_replay_withheld_has_no_explanation(self):
@@ -219,7 +219,7 @@ class AppContractTests(unittest.TestCase):
 
     def test_unavailable_context_carries_no_items(self):
         schema, context = schema_check.load("aviation_context.schema.json"), app_sample("context.json")
-        for name in ("advisories", "weather", "aircraft"):
+        for name in ("advisories", "weather"):
             layer = context[name]
             self.assertTrue(layer["items"], name)
             unavailable = {**layer, "state": "unavailable", "retrieved_at": None, "data_as_of": None}
@@ -249,16 +249,13 @@ class AppContractTests(unittest.TestCase):
                 weather = {**context["weather"], "items": [{**items[kind], field: None}]}
                 self.assertBroken({**context, "weather": weather}, schema)
 
-    def test_aircraft_without_observation_time_is_rejected(self):
+    def test_context_has_no_aircraft_layer(self):
+        # Version 2 removed the aircraft layer: the Live tab shows aircraft from OpenSky.
         schema, context = schema_check.load("aviation_context.schema.json"), app_sample("context.json")
-        layer = context["aircraft"]
-        self.assertGreater(layer["rejected_count"], 0)
-        item = layer["items"][0]
-        changes = [{k: v for k, v in item.items() if k != "observed_at"}, {**item, "observed_at": None},
-                   {**item, "observed_at": "2026-11-27 14:00"}, {**item, "latitude": 91}]
-        for changed in changes:
-            with self.subTest(item=changed):
-                self.assertBroken({**context, "aircraft": {**layer, "items": [changed]}}, schema)
+        self.assertEqual(context["schema_version"], 2)
+        self.assertNotIn("aircraft", context)
+        self.assertBroken({**context, "schema_version": 1}, schema)
+        self.assertBroken({**context, "aircraft": {**context["weather"], "items": []}}, schema)
 
 
 if __name__ == "__main__":

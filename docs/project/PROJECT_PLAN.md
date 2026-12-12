@@ -111,10 +111,8 @@ and its Option A was chosen: run the tested Python service and read its one endp
   loopback Host. The browser never calls the upstream APIs. Live mode is opt-in
   (`VITE_ATC_CONTEXT_API`). Without it, or when the service fails, the page
   shows the saved `data/context.json` and gives the reason. The source terms
-  (FAA, NWS, adsb.lol ODbL) are not cleared for sharing, so nothing here is
-  deployed or shared.
-- **Aircraft.** The service also serves adsb.lol aircraft near NYC. Since the
-  decision below, the tower panel shows them; the Live tab keeps OpenSky.
+  (FAA, NWS) are not cleared for sharing, so nothing here is deployed or shared.
+- **Aircraft.** Not part of the context service since 2026-12-12 (see below).
 - **Airports.** The map and search show only civil airports with an FAA
   control tower (583 in the 2026-11-26 NASR cycle). Airports without a tower
   are out of scope: no controllers means no ATC audio to explain, and LiveATC
@@ -149,9 +147,13 @@ and its Option A was chosen: run the tested Python service and read its one endp
   bundle's own `data/clips.json`). A saved result is shown as it was saved and
   labelled; it is never re-transcribed or sent for a second reading.
 - **Aircraft.** Live keeps OpenSky (positions in a region box and the flown
-  track). The tower panel shows adsb.lol aircraft from the context service, only
-  for towers within the 25 NM circle the service asks about, nearest first, with
-  the ODbL credit. Neither source is linked to a recording.
+  track). It is not linked to a recording.
+- **Aircraft nearby removed, 2026-12-12.** The tower panel's adsb.lol list covered
+  only towers within 25 NM of New York, refreshed every 5 minutes, and repeated
+  what Live shows for every tower every 10 seconds. The panel section, the
+  service's aircraft layer and its fixture were removed; the context contract is
+  now schema version 2 (notices and weather). The page still reads a version 1
+  file and ignores its aircraft. Dropping adsb.lol also drops its ODbL question.
 - **First real export, measured on 2026-12-07.** All 30 clips of
   `02_working/exports/uwb-v0.1/app/development.jsonl` were run with the untuned
   `mlx-community/whisper-large-v3-turbo-4bit` (revision `0f058d3`). None

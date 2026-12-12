@@ -13,7 +13,7 @@ from pathlib import Path
 import schema_check
 from atc_contracts import REPO_ROOT
 from atc_context.__main__ import main
-from atc_context.providers import parse_aircraft, parse_faa, parse_weather
+from atc_context.providers import parse_faa, parse_weather
 
 SAMPLES = REPO_ROOT / "data/samples/app"
 PROVIDERS = SAMPLES / "providers"
@@ -31,7 +31,6 @@ class ProviderParserTests(unittest.TestCase):
     def setUp(self):
         self.nas = (PROVIDERS / "nas_status.xml").read_text(encoding="utf-8")
         self.weather = json.loads((PROVIDERS / "awc_weather.json").read_text(encoding="utf-8"))
-        self.aircraft = json.loads((PROVIDERS / "adsb_point.json").read_text(encoding="utf-8"))
 
     def test_ground_stop_keeps_published_scope_and_unknown_cause(self):
         items, rejected = parse_faa(self.nas, airports())
@@ -70,28 +69,12 @@ class ProviderParserTests(unittest.TestCase):
         self.assertFalse(by(items, "airport_code", "ZZB")[1:])  # the unknown direction is rejected
 
     def test_unknown_measurements_stay_null(self):
-        aircraft, _ = parse_aircraft(self.aircraft)
-        ground = by(aircraft, "aircraft_id", "a1b2c4")[0]
-        self.assertIsNone(ground["altitude_ft"])
-        self.assertIsNone(ground["ground_speed_kt"])
-        self.assertIsNone(ground["callsign"])
-        flying = by(aircraft, "aircraft_id", "a1b2c3")[0]
-        self.assertEqual((flying["callsign"], flying["altitude_ft"], flying["ground_speed_kt"]), ("ZZZ123", 3000, 180.5))
-        self.assertEqual(flying["observed_at"], "2026-11-27T13:59:58.500Z")
         weather, _ = parse_weather(self.weather, airports())
         taf = by(weather, "kind", "TAF")[0]
         self.assertEqual((taf["issued_at"], taf["valid_from"]), ("2026-11-27T11:40:00Z", "2026-11-27T12:00:00Z"))
         self.assertIsNone(taf["valid_until"])
         self.assertIsNone(taf["observed_at"])
         self.assertEqual(taf["summary"], "TAF PHZC 271140Z 2712/2812 06012KT P6SM FEW025")
-
-    def test_aircraft_without_observation_time_is_rejected(self):
-        aircraft, rejected = parse_aircraft(self.aircraft)
-        self.assertEqual({item["aircraft_id"] for item in aircraft}, {"a1b2c3", "a1b2c4"})
-        self.assertEqual(rejected, 2)  # no seen_pos, and a latitude of 95
-        payload = copy.deepcopy(self.aircraft)
-        del payload["now"]
-        self.assertEqual(parse_aircraft(payload), ([], 4))
 
     def test_weather_rejects_an_observation_without_its_time(self):
         weather, rejected = parse_weather(self.weather, airports())
@@ -147,24 +130,23 @@ class SnapshotCommandTests(unittest.TestCase):
 
     def test_snapshot_builds_every_layer_from_local_files(self):
         context = self.snapshot("--faa", str(self.tmp / "nas_status.xml"),
-                                "--weather", str(self.tmp / "awc_weather.json"),
-                                "--aircraft", str(self.tmp / "adsb_point.json"))
-        for name, rejected in (("advisories", 3), ("weather", 1), ("aircraft", 2)):
+                                "--weather", str(self.tmp / "awc_weather.json"))
+        self.assertEqual(context["schema_version"], 2)
+        self.assertNotIn("aircraft", context)
+        for name, rejected in (("advisories", 3), ("weather", 1)):
             layer = context[name]
             with self.subTest(layer=name):
                 self.assertEqual(layer["state"], "available")
                 self.assertEqual(layer["rejected_count"], rejected)
                 self.assertTrue(layer["items"])
                 self.assertTrue(layer["is_illustrative"])
-        self.assertEqual(context["aircraft"]["source_url"], "https://api.adsb.lol/v2/point/40.70/-73.90/25")
         self.assertEqual(context["weather"]["data_as_of"], "2026-11-27T14:06:00Z")
 
     def test_empty_advisories_differ_from_provider_failure(self):
         empty = self.snapshot("--faa", str(self.tmp / "nas_status.empty.xml"))
         self.assertEqual((empty["advisories"]["state"], empty["advisories"]["items"]), ("available", []))
-        for name in ("weather", "aircraft"):
-            self.assertEqual(empty[name]["state"], "unavailable")
-            self.assertIsNone(empty[name]["retrieved_at"])
+        self.assertEqual(empty["weather"]["state"], "unavailable")
+        self.assertIsNone(empty["weather"]["retrieved_at"])
         broken = self.tmp / "nas_status.xml"
         broken.write_text("<AIRPORT_STATUS_INFORMATION><Delay_type>", encoding="utf-8")
         meta = json.loads((self.tmp / "nas_status.xml.meta.json").read_text())
@@ -189,8 +171,8 @@ class SnapshotCommandTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
 
     def test_requires_a_matching_meta_file(self):
-        (self.tmp / "adsb_point.json").write_text('{"now": 1, "ac": []}')
-        code, _, stderr = self.run_snapshot("--aircraft", str(self.tmp / "adsb_point.json"))
+        (self.tmp / "awc_weather.json").write_text("[]")
+        code, _, stderr = self.run_snapshot("--weather", str(self.tmp / "awc_weather.json"))
         self.assertEqual(code, 1)
         self.assertIn("SHA-256", stderr)
         (self.tmp / "awc_weather.json.meta.json").unlink()
@@ -208,8 +190,7 @@ class SnapshotCommandTests(unittest.TestCase):
 
         socket.socket = refuse
         try:
-            self.snapshot("--faa", str(self.tmp / "nas_status.xml"), "--weather", str(self.tmp / "awc_weather.json"),
-                          "--aircraft", str(self.tmp / "adsb_point.json"))
+            self.snapshot("--faa", str(self.tmp / "nas_status.xml"), "--weather", str(self.tmp / "awc_weather.json"))
         finally:
             socket.socket = original
 

@@ -50,10 +50,6 @@ def _text(value) -> str | None:
     return value.strip() if isinstance(value, str) and value.strip() else None
 
 
-def _number(value) -> float | int | None:
-    return value if type(value) in (int, float) and math.isfinite(value) else None
-
-
 def code_index(airports: dict, field: str) -> dict[str, set[str]]:
     """Map each exact code in one identifier field to the airport IDs that carry it."""
     index: dict[str, set[str]] = {}
@@ -193,29 +189,3 @@ def parse_weather(payload: list[dict], airports: dict) -> tuple[list[dict], int]
         rejected += 1
     return items, rejected
 
-
-def parse_aircraft(payload: dict) -> tuple[list[dict], int]:
-    """Parse an adsb.lol point query. Position time is the response time minus seen_pos."""
-    aircraft = payload.get("ac") if isinstance(payload, dict) else None
-    aircraft = aircraft if isinstance(aircraft, list) else []
-    now = _number(payload.get("now")) if isinstance(payload, dict) else None
-    if now is None:
-        return [], len(aircraft)
-    items, rejected = [], 0
-    for plane in aircraft:
-        plane = plane if isinstance(plane, dict) else {}
-        hex_id, lat, lon, age = (_text(plane.get("hex")), _number(plane.get("lat")), _number(plane.get("lon")),
-                                 _number(plane.get("seen_pos")))
-        if (not hex_id or lat is None or lon is None or age is None or age < 0
-                or not -90 <= lat <= 90 or not -180 <= lon <= 180):
-            rejected += 1
-            continue
-        speed = _number(plane.get("gs"))
-        items.append({
-            "aircraft_id": hex_id, "callsign": _text(plane.get("flight")), "latitude": lat, "longitude": lon,
-            # alt_baro is "ground" on the surface; that is not a measured altitude, so it stays null.
-            "altitude_ft": _number(plane.get("alt_baro")),
-            "ground_speed_kt": speed if speed is not None and speed >= 0 else None,
-            "observed_at": utc(datetime.fromtimestamp(now / 1000 - age, timezone.utc)),
-        })
-    return items, rejected

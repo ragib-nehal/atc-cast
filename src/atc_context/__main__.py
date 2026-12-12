@@ -17,11 +17,10 @@ def main(argv: list[str] | None = None) -> int:
     snapshot.add_argument("--faa", type=Path, help="a saved FAA NAS Status airport-status XML")
     snapshot.add_argument("--faa-archive", type=Path, help="a reviewed JSON array of advisory items")
     snapshot.add_argument("--weather", type=Path, help="a saved Aviation Weather Center METAR/TAF JSON")
-    snapshot.add_argument("--aircraft", type=Path, help="a saved adsb.lol point query JSON")
     args = parser.parse_args(argv)
     try:
         report = build_snapshot(args.airports, args.output, faa=args.faa, faa_archive=args.faa_archive,
-                                weather=args.weather, aircraft=args.aircraft)
+                                weather=args.weather)
     except (ValueError, OSError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

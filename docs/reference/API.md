@@ -72,7 +72,7 @@ Source: [`src/atc_api/main.py`](../../src/atc_api/main.py).
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/api/context?region=<id>` | FAA notices, weather, and airport layers for one region, cached locally |
+| GET | `/api/context?region=<id>` | FAA notices and weather for one region, cached locally (schema version 2) |
 
 Vite proxies `/api/context` only when `VITE_ATC_CONTEXT_API` is set. Otherwise
 the app shows the saved snapshot. See [LIVE_DATA_INTEGRATION.md](../guides/LIVE_DATA_INTEGRATION.md).
