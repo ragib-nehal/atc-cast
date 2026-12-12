@@ -26,6 +26,7 @@ from .flight import StandingData
 from .live import REGION_BOXES, OpenSkyFeed, tower_box
 from .live_stream import LiveFeed, load_feeds
 from .local_asr import RECOGNIZERS, load_named_recognizer
+from .remote_asr import JobBroker, broker_first
 from .web import DemoServer, PublicPolicy, load_towers
 
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -117,13 +118,21 @@ def main() -> None:
         root = args.data_root.resolve(strict=True)
         args.run_root.mkdir(mode=0o700, parents=True, exist_ok=True)
         lock = threading.Lock()  # One transcription at a time across feeds.
+        # Optional team GPU worker: it asks for clips over HTTPS; without it, the local model transcribes.
+        worker_token = os.environ.get("ATC_ASR_WORKER_TOKEN", "").strip()
+        broker = JobBroker(worker_token) if worker_token else None
+
+        def load(name: str):
+            recognizer = load_named_recognizer(root, name)
+            print(f"Model {name} loaded" + (" (GPU worker first)" if broker else ""), flush=True)
+            return broker_first(recognizer, broker) if broker else recognizer
+
         recognizers = {}
         feeds = []
         for config in load_feeds(root, args.feeds, public=True):
             name = config.get("model") or args.model
             if name not in recognizers:
-                recognizers[name] = load_named_recognizer(root, name)
-                print(f"Model {name} loaded", flush=True)
+                recognizers[name] = load(name)
             feeds.append(LiveFeed(config, args.run_root, recognizers[name], lock))
             print(f"Feed {config['id']} approved for a {config['audience']} audience", flush=True)
         if not feeds:
@@ -132,8 +141,7 @@ def main() -> None:
         if args.manifest:
             for name in filter(None, (args.recordings_model, args.compare_model)):
                 if name not in recognizers:
-                    recognizers[name] = load_named_recognizer(root, name)
-                    print(f"Model {name} loaded", flush=True)
+                    recognizers[name] = load(name)
             alternates = {args.compare_model: recognizers[args.compare_model]} if args.compare_model else {}
             demo = RecordingDemo(root, args.manifest, recognizers[args.recordings_model], alternates=alternates,
                                  run_dir=args.run_root / "recording-demo", remember=True)
@@ -158,7 +166,7 @@ def main() -> None:
 
         threading.Thread(target=prune_daily, name="prune", daemon=True).start()
         with DemoServer((args.host, args.port), demo, aircraft, standing, feeds, towers=towers,
-                        public=policy) as server:
+                        public=policy, asr_broker=broker) as server:
             server.boxes.update(boxes)
             print(f"Public ATCCast service on {args.host}:{server.server_port} for {', '.join(sorted(policy.hosts))}",
                   flush=True)

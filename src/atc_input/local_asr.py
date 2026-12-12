@@ -174,8 +174,13 @@ def override_problem(data_root: Path, name: str, model_dir: Path) -> str | None:
             f"to use {data_root / '05_model_cache' / entry['dir']}.")
 
 
-def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = None) -> Recognizer:
-    """Load a registered recognizer from the data root's model cache after checking every file."""
+def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = None,
+                          device: str = "cpu", compute_type: str | None = None, device_index: int = 0) -> Recognizer:
+    """Load a registered recognizer from the data root's model cache after checking every file.
+
+    device and compute_type apply to CTranslate2 models only: a GPU server runs the same files on
+    "cuda", with the compute type its cards support (older cards offer only "float32").
+    """
     if name not in RECOGNIZERS:
         raise ValueError(f"Unknown recognizer {name!r}; choose one of {', '.join(RECOGNIZERS)}")
     entry = RECOGNIZERS[name]
@@ -188,7 +193,8 @@ def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = N
     if backend == "mlx":
         transcribe = load_local_recognizer(directory, entry["files"])
     elif backend == "ctranslate2":
-        transcribe = load_ct2_recognizer(directory, entry["files"], entry.get("compute_type", "int8"))
+        transcribe = load_ct2_recognizer(directory, entry["files"], compute_type or entry.get("compute_type", "int8"),
+                                         device=device, device_index=device_index)
     else:
         raise ValueError(f"Recognizer {name!r} has an unknown backend {backend!r}")
     return Recognizer(name, entry["model"], entry["revision"], transcribe, entry["label"])
@@ -235,8 +241,9 @@ def ct2_result(segments, info) -> dict:
 
 
 def load_ct2_recognizer(model_dir: Path, checksums: dict[str, str], compute_type: str = "int8",
-                        factory: Callable | None = None) -> Callable[[Path], dict]:
-    """A CTranslate2 Whisper model run by faster-whisper on the CPU, after checking every file."""
+                        factory: Callable | None = None, device: str = "cpu",
+                        device_index: int = 0) -> Callable[[Path], dict]:
+    """A CTranslate2 Whisper model run by faster-whisper (on the CPU by default), after checking every file."""
     model_dir = verify_model_files(model_dir, checksums)
     os.environ["HF_HUB_OFFLINE"] = "1"
     if factory is None:
@@ -244,7 +251,8 @@ def load_ct2_recognizer(model_dir: Path, checksums: dict[str, str], compute_type
             from faster_whisper import WhisperModel as factory
         except ImportError as error:
             raise ValueError("Install the [server] extra for CTranslate2 models") from error
-    model = factory(str(model_dir), device="cpu", compute_type=compute_type)
+    options = {"device_index": device_index} if device != "cpu" else {}
+    model = factory(str(model_dir), device=device, compute_type=compute_type, **options)
 
     def recognize(audio: Path, prompt: str | None = None, decoding: dict | None = None) -> dict:
         segments, info = model.transcribe(str(audio), **ct2_options(decoding or DECODING, prompt))
