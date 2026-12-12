@@ -12,7 +12,7 @@ import { modelName } from '../recordings/modelName.js';
 import {
   activeHeard, clock, distanceKm, feet, heardAircraft, knots, linkedTransmissions, normalizeCallsign, routeCheck, trackLabel, transmissionAircraftList, verticalLabel,
 } from './flight.js';
-import { logStats, outcomeShares } from './stats.js';
+import { emptyTally, LOG_LIMIT, logStats, outcomeShares, tallyAdd } from './stats.js';
 import { Icon } from '../shell/Icon.jsx';
 import { PageHeader } from '../shell/PageHeader.jsx';
 import { DEMO_COMMAND } from '../shell/demoCommand.js';
@@ -33,8 +33,8 @@ const HEARD_ROUTE_MS = 5 * 60 * 1000;
 const OUTCOME_NAMES = { explained: 'Explained', uncertain: 'Uncertain', unsupported: 'Unsupported' };
 
 /** Four metrics across the top: what is on, what is near, what was heard. */
-function StatCards({ feed, air, positions, log }) {
-  const { heard, counts, last } = logStats(log);
+function StatCards({ feed, air, positions, log, tally }) {
+  const { heard, counts, last } = logStats(log, tally);
   const planes = positions.status === 'ok' ? (positions.aircraft || []).length : null;
   return (
     <section className="metrics" aria-label="This session at a glance">
@@ -166,6 +166,7 @@ export default function Live() {
   const [air, setAir] = useState('off');
   const [now, setNow] = useState({ label: 'Press Listen live to start.' });
   const [log, setLog] = useState([]);
+  const [tally, setTally] = useState(emptyTally);
   const [selectedId, setSelectedId] = useState(null);
   const [flights, setFlights] = useState({});
   const [loadingFlight, setLoadingFlight] = useState(false);
@@ -386,7 +387,8 @@ export default function Live() {
     events.addEventListener('final', (e) => {
       const data = JSON.parse(e.data);
       const entry = { ...data, at: new Date(), source: sourceName(data) };
-      setLog((all) => [entry, ...all].slice(0, 30));
+      setLog((all) => [entry, ...all].slice(0, LOG_LIMIT));
+      setTally((t) => tallyAdd(t, data.result));
       // A live transmission that names an aircraft on the map makes that aircraft pulse.
       const named = data.origin === 'live' ? transmissionAircraftList(data.result) : [];
       if (named.length) setTalking((all) => ({ ...all, ...Object.fromEntries(named.map((n) => [n, Date.now() + 15000])) }));
@@ -470,7 +472,7 @@ export default function Live() {
             <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop listening' : 'Listen live'}
           </button>
         </PageHeader>
-        <StatCards feed={feed} air={air} positions={positions} log={log} />
+        <StatCards feed={feed} air={air} positions={positions} log={log} tally={tally} />
         <div className="live-grid">
           <Card flush className="live-map-card" title="Aircraft and towers" titleId="live-map-title"
             action={<span className={`on-air ${air}`}>{AIR[air]}</span>}>
