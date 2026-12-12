@@ -4,6 +4,7 @@ import { TowerDetails } from './components/TowerDetails.jsx';
 import { TowerDirectory } from './components/TowerDirectory.jsx';
 import { TowerMap } from './map/TowerMap.jsx';
 import snapshot from './data/towers.json';
+import { cycleStatus } from './data/towers.js';
 import { useContextFeed } from './airport-context/useContextFeed.js';
 import { PageHeader } from './shell/PageHeader.jsx';
 import { Sidebar } from './shell/Sidebar.jsx';
@@ -18,6 +19,7 @@ const Live = lazy(() => import('./live/Live.jsx'));
 const Home = lazy(() => import('./home/Home.jsx'));
 
 const towerPoint = (tower) => ({ latitude: tower.position[0], longitude: tower.position[1] });
+const cycle = cycleStatus(snapshot.effectiveDate);
 const stateCount = new Set(snapshot.towers.map((tower) => tower.state).filter(Boolean)).size;
 
 function Towers({ context, onRetryContext }) {
@@ -60,7 +62,10 @@ function Towers({ context, onRetryContext }) {
         <div className="metrics three" aria-label="Tower data at a glance">
           <Metric label="Towered airports" value={snapshot.towers.length} note="Military-only fields left out" />
           <Metric label="States and territories" value={stateCount} note="With at least one tower" />
-          <Metric label="FAA data cycle" value={snapshot.effectiveDate} note={<a href={snapshot.sourceUrl}>NASR subscription</a>} />
+          <Metric
+            label="FAA tower list" value={cycle.value} figure={false}
+            note={<>{cycle.note}. <a href={snapshot.sourceUrl}>NASR subscription</a></>}
+          />
         </div>
         <div className={selection ? 'workspace has-selection' : 'workspace'}>
           <TowerDirectory

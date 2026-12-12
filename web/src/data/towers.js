@@ -37,3 +37,21 @@ export function towerChoices(towers, query, current, limit = 8) {
   const codes = [current, ...MAJOR.filter((code) => code !== current)].filter(Boolean);
   return codes.map((code) => towers.find((tower) => towerCode(tower) === code)).filter(Boolean).slice(0, limit);
 }
+
+// FAA NASR data is published on a 28-day cycle.
+const CYCLE_DAYS = 28;
+const SHORT_DATE = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
+
+/**
+ * Whether the tower list's FAA cycle is still the one in effect:
+ * { current, value, note }, from the cycle's effective date (YYYY-MM-DD) and today.
+ */
+export function cycleStatus(effectiveDate, now = Date.now()) {
+  const start = Date.parse(`${effectiveDate}T00:00:00Z`);
+  const next = start + CYCLE_DAYS * 86_400_000;
+  const from = SHORT_DATE.format(start);
+  const nextText = SHORT_DATE.format(next);
+  return now < next
+    ? { current: true, value: 'Up to date', note: `${from} cycle, next on ${nextText}` }
+    : { current: false, value: 'Update due', note: `${from} cycle, replaced on ${nextText}` };
+}
