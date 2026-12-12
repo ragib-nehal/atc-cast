@@ -15,12 +15,14 @@ recognition uses Apple's MLX, and live listening uses a macOS audio helper.
 You need an Apple Silicon Mac running macOS 26 or later for the pinned MLX
 packages, Python 3.11+, FFmpeg, and
 Node 20.19+ or 22.12+. With [Homebrew](https://brew.sh/):
-`brew install python@3.11 ffmpeg node hf`.
+`brew install python@3.11 ffmpeg node hf`. Live listening also needs Apple's
+command line tools, for its audio helper: `xcode-select --install`.
 
 **1. Set up once**
 
 ```sh
-python3 -m venv .venv
+git clone https://github.com/ragib-nehal/atc-cast.git && cd atc-cast
+python3.11 -m venv .venv
 .venv/bin/pip install -e '.[local-asr]'
 cp .env.example .env
 (cd web && npm ci)
@@ -28,14 +30,46 @@ cp .env.example .env
 
 In `.env`, set:
 - `ATC_DATA_ROOT`: an absolute path to a folder outside this checkout, such as `/Users/your-name/atc-data`;
-- `ATC_DEMO_PYTHON=.venv/bin/python`;
+- `ATC_DEMO_PYTHON=.venv/bin/python` and `ATC_TEST_PYTHON=.venv/bin/python`;
 - `VITE_ATC_CONTEXT_API=http://127.0.0.1:8766`, for live notices and weather.
 
-Before running the checks below, use the demo guide to download the
-[recordings](docs/guides/DEMO.md#recordings) and [models](docs/guides/DEMO.md#models) into
-`ATC_DATA_ROOT`.
+**2. Download the recordings and models**
 
-**2. Check it**
+In your shell, set `ATC_DATA_ROOT` to the same path as in `.env`. These commands
+pin each release, so the app's checksum checks pass.
+
+- The [30 approved recordings](https://huggingface.co/datasets/ragib0/atccast-uwb-demo-recordings):
+
+  ```sh
+  mkdir -p "$ATC_DATA_ROOT"
+  hf download ragib0/atccast-uwb-demo-recordings uwb-v0.1-recording-demo.zip \
+    --type dataset --revision 02dabdf1b36aee75680784405e631994a45fd584 \
+    --local-dir "$ATC_DATA_ROOT"
+  unzip "$ATC_DATA_ROOT/uwb-v0.1-recording-demo.zip" -d "$ATC_DATA_ROOT"
+  ```
+
+- [Our fine-tuned model](https://huggingface.co/ragib0/atccast-whisper-large-v3-turbo-uwb-mlx-fp16), the default for Recordings:
+
+  ```sh
+  hf download ragib0/atccast-whisper-large-v3-turbo-uwb-mlx-fp16 \
+    config.json weights.safetensors receipt.json \
+    --revision 87ad72841043dee3920af2e9dc12287d0fb8c10e \
+    --local-dir "$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16"
+  ```
+
+- The untuned [Whisper large-v3-turbo, 4-bit](https://huggingface.co/mlx-community/whisper-large-v3-turbo-4bit), for comparison:
+
+  ```sh
+  model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-4bit/0f058d38170d183f9fdee07908f5b515d91793a8"
+  hf download mlx-community/whisper-large-v3-turbo-4bit config.json model.safetensors \
+    --revision 0f058d38170d183f9fdee07908f5b515d91793a8 --local-dir "$model_dir"
+  mv "$model_dir/model.safetensors" "$model_dir/weights.safetensors"
+  ```
+
+For live U.S. towers, also build the US ATC model once
+([demo guide](docs/guides/DEMO.md#the-us-atc-model)).
+
+**3. Check it**
 
 ```sh
 ./scripts/dev doctor
@@ -43,7 +77,7 @@ Before running the checks below, use the demo guide to download the
 
 It names the fix for anything missing.
 
-**3. Start it**, one terminal each:
+**4. Start it**, one terminal each:
 
 ```sh
 ./scripts/dev demo                                    # recordings, transcription, live feeds (port 8770)
@@ -55,7 +89,7 @@ npm --prefix web run dev    # the app
 Open http://127.0.0.1:5173/. Add `ATC_OPENSKY=1` before `./scripts/dev demo` to
 show live aircraft (read [OpenSky's terms](https://opensky-network.org/about/terms-of-use) first).
 
-**4. Listen to an approved LiveATC feed (optional)**
+**5. Listen to an approved LiveATC feed (optional)**
 
 1. Install [BlackHole 2ch](https://existential.audio/blackhole/) and set your
    Mac's sound output to **BlackHole 2ch**, so the app can hear what your browser
@@ -65,15 +99,18 @@ show live aircraft (read [OpenSky's terms](https://opensky-network.org/about/ter
 3. In **Live**, set **Tower playing** to that tower and press **Listen live**. Or
    press **Listen live** on the tower's page in **U.S. towers**.
 
-The feed list is private. The [demo guide](docs/guides/DEMO.md#live-feeds) covers it.
+Feeds come from a private list, `$ATC_DATA_ROOT/00_governance/live_feeds.json`,
+which is never committed. Copy the format from
+[`data/samples/live_feeds.example.json`](data/samples/live_feeds.example.json); the
+[demo guide](docs/guides/DEMO.md#live-feeds) explains each field.
 
-**5. Optional settings** in `.env`
+**6. Optional settings** in `.env`
 
 - `ATC_DEMO_COMPARE_MODEL=base-4bit` shows **Compare with untuned model** on
   Recordings. It is useful once `ATC_DEMO_MODEL` is a fine-tuned model.
 - `ATC_OPENSKY=1` shows live aircraft on Live.
 
-**6. Test**
+**7. Test**
 
 ```sh
 ./scripts/dev test                                    # Python
