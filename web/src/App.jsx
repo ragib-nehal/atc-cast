@@ -22,8 +22,11 @@ const towerPoint = (tower) => ({ latitude: tower.position[0], longitude: tower.p
 const cycle = cycleStatus(snapshot.effectiveDate);
 const stateCount = new Set(snapshot.towers.map((tower) => tower.state).filter(Boolean)).size;
 
-function Towers({ context, onRetryContext }) {
+function Towers() {
   const [selection, setSelection] = useState(null);
+  const { context, retry: onRetryContext } = useContextFeed({
+    station: selection?.tower.icao ?? null, active: Boolean(selection),
+  });
   const closeButton = useRef(null);
   const returnFocus = useRef(null);
 
@@ -94,7 +97,6 @@ function Towers({ context, onRetryContext }) {
 
 export default function App() {
   const [view, setView] = useState(() => viewFromHash(location.hash));
-  const { context, retry } = useContextFeed();
 
   React.useEffect(() => {
     const updateView = () => {
@@ -112,7 +114,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <Sidebar view={view} />
-      {view === 'towers' ? <Towers context={context} onRetryContext={retry} /> : (
+      {view === 'towers' ? <Towers /> : (
         <Suspense fallback={loading}>
           {view === 'live' ? <Live /> : <Recordings />}
         </Suspense>

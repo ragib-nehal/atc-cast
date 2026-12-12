@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  advisoriesFor, contextShown, emptyAdvisoryText, emptyWeatherText, layerTags, LIVE_CONTEXT_PATH,
+  advisoriesFor, emptyAdvisoryText, hostedContextPath, emptyWeatherText, layerTags, LIVE_CONTEXT_PATH,
   loadContext, readContext, SAVED_CONTEXT_PATH, weatherFor,
 } from '../src/airport-context/client.js';
 
@@ -123,6 +123,8 @@ test('an empty weather list names its coverage, except on an illustrative sample
   const sample = emptyWeatherText('saved', 'Illustrative fixture; not real weather', true);
   assert.equal(sample, 'The saved weather list has no report for this airport.');
   assert.doesNotMatch(sample, /covers|fixture/i);
+  // The hosted Worker's list covers only the open tower's station.
+  assert.equal(emptyWeatherText('live', 'KCDW', false, 'KCDW'), 'The current weather list has no report for this airport.');
 });
 
 test('a layer shows one sample tag, or its age, never both', () => {
@@ -134,9 +136,16 @@ test('a layer shows one sample tag, or its age, never both', () => {
   assert.deepEqual(layerTags(layer('available', false), 'saved'), []);
 });
 
-test('a hosted build leaves notices and weather out unless it has a context service', () => {
-  assert.equal(contextShown({ hosted: false, live: false }), true);
-  assert.equal(contextShown({ hosted: false, live: true }), true);
-  assert.equal(contextShown({ hosted: true, live: false }), false);
-  assert.equal(contextShown({ hosted: true, live: true }), true);
+test('the hosted site asks its Worker for the open tower, and has no saved fallback', async () => {
+  assert.equal(hostedContextPath('KJFK'), 'api/context?station=KJFK');
+  assert.equal(hostedContextPath(null), 'api/context');
+  const up = fakeFetch({ '/api/context?station=KJFK': { body: copy() } });
+  const live = await loadContext({ live: true, saved: false, path: hostedContextPath('KJFK'), fetchImpl: up.impl });
+  assert.equal(live.origin, 'live');
+  assert.deepEqual(up.calls, ['/api/context?station=KJFK']);
+  const down = fakeFetch({ '/api/context?station=KJFK': { status: 502, body: {} } });
+  await assert.rejects(
+    loadContext({ live: true, saved: false, path: hostedContextPath('KJFK'), fetchImpl: down.impl }), /HTTP 502/,
+  );
+  assert.deepEqual(down.calls, ['/api/context?station=KJFK']);
 });
