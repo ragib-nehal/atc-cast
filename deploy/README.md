@@ -15,9 +15,9 @@ Visitor ─► atccast.app (Cloudflare: the website)
 The site is for the project team. Share the link only within the team; the site and the API
 ask search engines not to index them.
 
-The U.S. towers page works without this machine. Its tower panel leaves out FAA notices and
-weather on the hosted site: those sources' terms aren't cleared for sharing, so they run only
-in the local app (see [LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md)).
+The U.S. towers page works without this machine, FAA notices and weather included: the
+site's own Cloudflare Worker serves those (see
+[LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md)).
 
 The Pi makes no inbound connections and opens no ports. The tunnel dials out to Cloudflare.
 

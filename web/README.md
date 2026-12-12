@@ -93,10 +93,12 @@ The map shows the 583 civil airports with an FAA control tower, one focusable
 tower marker each, labelled by airport name. Airports without a tower are out
 of scope: they have no controllers, so there is no ATC audio to explain.
 
-### Notices and weather (local only)
+### Notices and weather
 
-Tower details show FAA notices (NAS Status, nationwide) and
-METAR/TAF for KJFK, KLGA, and KEWR. Every layer says where it came from, when
+Tower details show FAA notices (NAS Status, nationwide) and METAR/TAF weather.
+On the hosted site the Worker in `worker/` serves `/api/context?station=<ICAO>`, so
+every tower with an ICAO code gets its own weather. Locally the context service
+covers KJFK, KLGA, and KEWR. Every layer says where it came from, when
 it was fetched, and whether it is live, stale, or unavailable. With no live
 service the panel shows the saved `data/context.json` and labels each section as saved.
 
@@ -122,8 +124,13 @@ station.
 - `data/context.json` comes from `ATC_APP_DATA_DIR` when set, otherwise from
   the synthetic fixture in `data/samples/app/`, which the page labels
   illustrative.
-- The upstream terms (FAA, Aviation Weather Center) are not cleared for sharing. Keep
-  live use on your own machine. See
+- The hosted Worker (`worker/`) applies the same rules as the Python service:
+  the refresh floors (FAA 2 min, weather 5 min per station), Retry-After, last-good
+  data marked stale, and a generic User-Agent. Its parsers are a port of
+  `src/atc_context/providers.py`; `tests/worker.test.js` checks they give the same
+  items (regenerate the fixture with `PYTHONPATH=src python3 web/tools/provider_parity.py`).
+  Try it with the hosted build: `VITE_ATC_API_BASE=https://api.atccast.app npm run build`
+  then `npx wrangler@4 dev --local`. See
   [LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md).
 
 ## Components

@@ -264,7 +264,7 @@ chips.
   - The FAA and ICAO identifiers sit side by side, with the reference point across the
     full width.
   - Below them, one heading, "Notices and weather", carries a single origin chip,
-    **Saved snapshot** or **Live**. Aircraft are on Live only.
+    **Saved snapshot** or **Live** (always Live on the hosted site). Aircraft are on Live only.
   - Each layer is a block with a steel line icon (notice, cloud) and its title.
     Only chips that set that layer apart are shown: older snapshot, last good update or
     illustrative sample. Hairlines separate the blocks.

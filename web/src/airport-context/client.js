@@ -1,6 +1,6 @@
-// Reads the aviation context (FAA notices and weather) from the local
-// context service (src/atc_api), or from the saved data/context.json when the
-// service is off or failing. Contract: data/schemas/aviation_context.schema.json.
+// Reads the aviation context (FAA notices and weather): on the hosted site from its Worker
+// (web/worker); locally from the context service (src/atc_api), or from the saved
+// data/context.json when the service is off or failing. Contract: data/schemas/aviation_context.schema.json.
 // Ported from app-demo's frontend/src/data/client.ts; see docs/guides/LIVE_DATA_INTEGRATION.md.
 // Pure module (no DOM, no import.meta), so node --test can exercise it.
 
@@ -8,13 +8,11 @@ export const LIVE_CONTEXT_PATH = 'api/context?region=nyc';
 export const SAVED_CONTEXT_PATH = 'data/context.json';
 
 /**
- * Whether the tower panel shows notices and weather at all. A hosted build has no saved
- * context.json and no context service (the live sources' terms aren't cleared for sharing;
- * docs/guides/LIVE_DATA_INTEGRATION.md), so it leaves the section out rather than showing an
- * error on every tower, unless it was built with a context service address on purpose.
+ * The hosted site's Worker (web/worker) answers for one tower: FAA notices nationwide and the
+ * station's METAR and TAF. A tower with no ICAO code asks without a station.
  */
-export function contextShown({ hosted, live }) {
-  return !hosted || live;
+export function hostedContextPath(station) {
+  return station ? `api/context?station=${encodeURIComponent(station)}` : 'api/context';
 }
 export const LIVE_REFRESH_MS = 60_000;
 
@@ -100,14 +98,18 @@ async function getJson(fetchImpl, url) {
 
 /**
  * Live context when the service is configured and answers with a valid
- * document; otherwise the saved file, carrying the reason live failed.
+ * document; otherwise the saved file, carrying the reason live failed. The hosted
+ * site has no saved file (saved: false), so a live failure is the error itself.
  */
-export async function loadContext({ live, base = '/', fetchImpl = globalThis.fetch } = {}) {
+export async function loadContext({
+  live, saved = true, path = LIVE_CONTEXT_PATH, base = '/', fetchImpl = globalThis.fetch,
+} = {}) {
   let liveError = null;
   if (live) {
     try {
-      return { ...readContext(await getJson(fetchImpl, `${base}${LIVE_CONTEXT_PATH}`)), origin: 'live' };
+      return { ...readContext(await getJson(fetchImpl, `${base}${path}`)), origin: 'live' };
     } catch (error) {
+      if (!saved) throw error;
       liveError = error.message;
     }
   }
@@ -154,10 +156,11 @@ export function emptyAdvisoryText(origin) {
  * An illustrative sample says so in its tag, so its coverage label isn't repeated here; it stays
  * under "About this source".
  */
-export function emptyWeatherText(origin, coverage, illustrative = false) {
+export function emptyWeatherText(origin, coverage, illustrative = false, station = null) {
   const list = origin === 'live' ? 'current weather list' : 'saved weather list';
   const empty = `The ${list} has no report for this airport.`;
-  return illustrative || !coverage ? empty : `${empty} It only covers ${coverage}.`;
+  // The hosted Worker's list covers just the open tower's station; saying so adds nothing.
+  return illustrative || !coverage || coverage === station ? empty : `${empty} It only covers ${coverage}.`;
 }
 
 /**

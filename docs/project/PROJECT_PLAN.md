@@ -99,6 +99,9 @@ Guardrails:
 
 ### December 7 decision: live notices and weather in ATCCast, local only
 
+> Superseded for the hosted site by the
+> [December 12 decision](#december-12-decision-notices-and-weather-on-the-hosted-site).
+
 The live context service from the `app-demo` branch now backs ATCCast's
 **U.S. towers** view. The brief is [LIVE_DATA_INTEGRATION.md](../guides/LIVE_DATA_INTEGRATION.md),
 and its Option A was chosen: run the tested Python service and read its one endpoint.
@@ -130,6 +133,31 @@ and its Option A was chosen: run the tested Python service and read its one endp
   team's Shopify admin reference. Home became a full-bleed photo landing page
   after the Aerive reference. Serif type is used for Home and page titles. Flight
   strips stay. See [DESIGN.md](../product/DESIGN.md), "ATCCast redesign".
+
+### December 12 decision: notices and weather on the hosted site
+
+The project owner approved FAA NAS Status and the Aviation Weather Center data API for
+the hosted, team-only site at `https://atccast.app`. The site now has every feature
+except ChatGPT reading (local only): notices and weather from its own Worker, and Live
+and Recordings from the Pi.
+
+- **Terms reviewed 2026-12-12.** The [NWS disclaimer](https://www.weather.gov/disclaimer)
+  puts NWS information in the public domain for any lawful use, provided it isn't
+  claimed as one's own, doesn't imply NOAA/NWS endorsement, and isn't modified and then
+  presented as official. The [FAA disclaimer](https://www.faa.gov/web_policies/disclaimer)
+  is a system-use notice and states no reuse terms; the feed is a U.S. Government work.
+  The AWC asks for a custom User-Agent and at most 100 requests a minute.
+- **How it runs.** A Cloudflare Worker (`web/worker/`) answers
+  `/api/context?station=<ICAO>` on the site's own origin, so it works without the Pi.
+  It ports the Python parsers (checked item for item against them) and keeps the
+  service's rules: refresh floors (FAA 2 min, weather 5 min per station) per Cloudflare
+  data center, Retry-After, last-good data marked stale, unavailable with no items,
+  and a generic User-Agent. The browser never calls the upstream APIs.
+- **What changes for visitors.** Every tower with an ICAO code gets its own METAR and
+  TAF, not just the three New York airports. Each layer still names its source and
+  fetch time, and the decoded weather keeps the original report.
+- **Still local only.** ChatGPT reading, and the saved `data/context.json` snapshot
+  (the hosted page shows an error rather than an old snapshot when the Worker fails).
 
 ### December 7 decision: replay releases, and one aircraft source per view
 
