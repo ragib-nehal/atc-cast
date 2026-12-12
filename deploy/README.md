@@ -201,6 +201,42 @@ Saved transcripts and raw model output go in the `runs` volume, for the team's o
 runs are deleted after `ATC_RETAIN_DAYS`. Visitors can replay a Live transmission's audio only on
 feeds approved for audio delivery; transcripts on disk are never served.
 
+## Transcribe on a GPU
+
+The Pi is far too slow for Whisper large-v3-turbo on its own: a 3-second transmission took about
+200 seconds on its CPU, while a Pascal TITAN X takes about 0.9 seconds. A team GPU machine can do the
+transcription instead. It runs a worker that asks the API for clips over HTTPS
+(`https://api.atccast.app/api/asr/next`) and posts the transcripts back, so it needs only outbound
+HTTPS: no tunnel, VPN or open port. When no worker has asked for 45 seconds, or a clip waits 15
+seconds, the API transcribes on the Pi as before. Each record's `asr_backend` says which one ran.
+
+**On the Pi:** put a token in `deploy/.env` and restart the API.
+
+```sh
+echo "ATC_ASR_WORKER_TOKEN=$(openssl rand -hex 32)" >> .env
+docker compose up -d api      # the log says "Model … loaded (GPU worker first)"
+```
+
+**On the GPU machine** (Linux, NVIDIA driver for CUDA 12, Python 3.11 or newer):
+
+```sh
+uv venv -p 3.12 ~/atc-asr-venv
+uv pip install -p ~/atc-asr-venv/bin/python "faster-whisper==1.2.1" "ctranslate2==4.9.2" "av==18.1.1" \
+  nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+mkdir -p ~/atc-data/05_model_cache            # copy the model folders here, unchanged
+# put the same token in ~/atc-data/worker_token (chmod 600), and the repo's src/ in ~/atc-cast-src
+export LD_LIBRARY_PATH=$(~/atc-asr-venv/bin/python -c "import os,nvidia.cublas,nvidia.cudnn;print(os.path.dirname(nvidia.cublas.__path__[0])+'/cublas/lib:'+os.path.dirname(nvidia.cudnn.__path__[0])+'/cudnn/lib')")
+CUDA_DEVICE_ORDER=PCI_BUS_ID PYTHONPATH=~/atc-cast-src/src ~/atc-asr-venv/bin/python -m atc_input.remote_asr \
+  --api https://api.atccast.app --data-root ~/atc-data --token-file ~/atc-data/worker_token \
+  --model us-atc-v3-ct2-int8 --model uwb-ct2-int8 --device cuda --device-index 2 --compute-type float32
+```
+
+The worker checks every model file's checksum like the API does, and only gets clips for the
+models it loaded. Pick a card CTranslate2 supports (`--device-index`, in PCI order): Maxwell cards
+fail with "invalid device ordinal"; Pascal cards run only `float32`, newer cards also `int8`.
+Keep it running with cron (`*/2 * * * *` a script that starts it when `pgrep` finds none), since
+user services stop at logout.
+
 ## Measure before raising limits
 
 The Pi is slow for speech recognition, and each transmission costs a full pass of the model.
@@ -226,3 +262,7 @@ Write what you measured in the team's report before changing a limit.
 | The site says "off the air" | outside `ATC_ON_AIR_HOURS` (Recordings still work) |
 | Recordings says the server is busy | one recording is transcribed at a time; Live transmissions share the processor |
 | `curl` to the API times out | `docker compose logs cloudflared`; check the tunnel token and hostname |
+| The API exits with `Permission denied` on `/data/…` or `/runs/…` | the containers run as uid 10001 (api) and 10002 (capture): give them read access, e.g. `setfacl -m u:10001:rx /srv/atc-data/00_governance`, `setfacl -m u:10001:r` on the feeds list and record, `chmod -R a+rX` on the model and recording folders, and `setfacl -m u:10002:r deploy/private/pages.json deploy/private/relay_token` |
+| Every tower stays silent; the capture screen shows "Verify you are human" | LiveATC's Cloudflare check. A person must pass it in that browser (view the capture display over VNC); never automate it. It returns whenever a tower's browser starts fresh. Ask LiveATC for direct stream access to remove it |
+| The LiveATC page says "playing" but the tower is silent | the player stalled after the check: press Pause, then Play in that browser |
+| Transcripts arrive minutes late | the Pi is transcribing on its CPU: start the GPU worker (above), or stay at one tower |

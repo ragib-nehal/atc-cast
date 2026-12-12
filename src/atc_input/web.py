@@ -9,6 +9,7 @@ site's own origin; limits on live connections.
 """
 
 import html
+import hmac
 import json
 import queue
 import re
@@ -90,11 +91,13 @@ class DemoServer(ThreadingHTTPServer):
     def __init__(self, address, demo: RecordingDemo | None, aircraft: dict[str, OpenSkyFeed] | OpenSkyFeed | None = None,
                  standing: StandingData | None = None, feeds: list[LiveFeed] = (), plan: ChatGPTPlan | None = None,
                  positions_factory: Callable[[str, tuple], OpenSkyFeed] | None = None,
-                 towers: dict[str, dict] | None = None, public: PublicPolicy | None = None):
+                 towers: dict[str, dict] | None = None, public: PublicPolicy | None = None,
+                 asr_broker=None):
         if demo is None and public is None:
             raise ValueError("The loopback demo needs its recordings")
         self.demo = demo
         self.public = public
+        self.asr_broker = asr_broker  # remote_asr.JobBroker when a GPU worker may transcribe
         self.plan = plan or ChatGPTPlan()
         # The simulated channel replays recordings, which the public server never serves.
         self.live = LiveChannel(demo) if demo is not None and public is None else None
@@ -520,6 +523,41 @@ class DemoHandler(BaseHTTPRequestHandler):
         saved.chmod(0o600)
         self._json(200, {key: reading[key] for key in ("model", "seconds", "parts", "mishearings", "dropped")})
 
+    def _worker(self) -> bool:
+        """A request from the team's GPU worker: the hosted API with a worker token, sent with that token."""
+        broker = self.server.asr_broker
+        if broker is None or not self._trusted_host():
+            return False
+        return hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {broker.token}".encode())
+
+    def _worker_route(self, method: str, path: str) -> bool:
+        """Serve /api/asr/next (GET) and /api/asr/result/<id> (POST). False when the path is not one of them."""
+        result = re.fullmatch(r"/api/asr/result/([0-9a-f]{32})", path)
+        if not (path == "/api/asr/next" and method == "GET") and not (result and method == "POST"):
+            return False
+        if not self._worker():
+            self._json(404, {"error": "Not found."})
+            return True
+        broker = self.server.asr_broker
+        if result is None:
+            names = parse_qs(urlsplit(self.path).query).get("models", [""])[0]
+            job = broker.next(models=frozenset(filter(None, names.split(","))))
+            if job is None:
+                self._send(204, b"", "application/json")
+            else:
+                self._json(200, job)
+            return True
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 < length <= 1 << 20:
+                raise ValueError("bad length")
+            accepted = broker.complete(result[1], json.loads(self.rfile.read(length)))
+        except (ValueError, TypeError):
+            self._json(400, {"error": "Send the transcript as JSON."})
+            return True
+        self._json(200 if accepted else 410, {"accepted": accepted})
+        return True
+
     def do_GET(self) -> None:
         if not self._trusted_host():
             self._json(403, {"error": "Open the demo from its loopback address."})
@@ -527,6 +565,8 @@ class DemoHandler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         path, query = parts.path, parse_qs(parts.query)
         public = self.server.public
+        if self._worker_route("GET", path):
+            return
         if public and not PUBLIC_PATHS.fullmatch(path):
             self._json(404, {"error": "Not found."})
             return
@@ -670,6 +710,8 @@ class DemoHandler(BaseHTTPRequestHandler):
                 self.server.job_lock.release()
 
     def do_POST(self) -> None:
+        if self._worker_route("POST", urlsplit(self.path).path):
+            return
         if self.server.public:
             self._public_process()
             return
