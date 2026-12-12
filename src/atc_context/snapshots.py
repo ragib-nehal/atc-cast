@@ -8,7 +8,7 @@ from xml.etree.ElementTree import ParseError
 
 from atc_contracts import external_root, sha256_file
 
-from .providers import is_utc, parse_aircraft, parse_faa, parse_weather
+from .providers import is_utc, parse_faa, parse_weather
 
 META_FIELDS = {"source", "source_url", "retrieved_at", "data_as_of", "coverage", "is_illustrative", "input_sha256"}
 ADVISORY_FIELDS = {"event_id", "airport_id", "airport_code", "event_type", "reason", "starts_at", "ends_at",
@@ -17,7 +17,6 @@ ADVISORY_FIELDS = {"event_id", "airport_id", "airport_code", "event_type", "reas
 DEFAULT_SOURCES = {
     "advisories": ("FAA NAS Status", "https://nasstatus.faa.gov/"),
     "weather": ("Aviation Weather Center", "https://aviationweather.gov/data/api/"),
-    "aircraft": ("adsb.lol", "https://www.adsb.lol/"),
 }
 
 
@@ -71,8 +70,7 @@ def _parse_archive(text: str) -> tuple[list[dict], int]:
 
 
 def build_snapshot(airports_file: Path, output_file: Path, faa: Path | None = None,
-                   faa_archive: Path | None = None, weather: Path | None = None,
-                   aircraft: Path | None = None) -> dict:
+                   faa_archive: Path | None = None, weather: Path | None = None) -> dict:
     """Write context.json and return a report. Reads local files only."""
     if faa and faa_archive:
         raise ValueError("Pass --faa or --faa-archive, not both")
@@ -83,13 +81,12 @@ def build_snapshot(airports_file: Path, output_file: Path, faa: Path | None = No
         "advisories": (faa_archive, _parse_archive) if faa_archive else
                       (faa, lambda text: parse_faa(text, airports)),
         "weather": (weather, lambda text: parse_weather(json.loads(text), airports)),
-        "aircraft": (aircraft, lambda text: parse_aircraft(json.loads(text))),
     }
     # Check every meta file and hash before parsing or writing anything.
     metas = {name: _meta(path) for name, (path, _) in inputs.items() if path}
     output_file = external_root(output_file.parent) / output_file.name
 
-    context, report = {"schema_version": 1}, {}
+    context, report = {"schema_version": 2}, {}
     for name, (path, parse) in inputs.items():
         if not path:
             context[name], report[name] = _unavailable(name), "unavailable: no input"

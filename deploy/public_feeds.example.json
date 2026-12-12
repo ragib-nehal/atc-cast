@@ -1,0 +1,97 @@
+[
+  {
+    "id": "kjfk-twr",
+    "kind": "live",
+    "name": "JFK Tower",
+    "airport": "KJFK",
+    "airports": [
+      "KJFK"
+    ],
+    "frequencies": [],
+    "source": "http://capture:8790/feed/kjfk-twr.wav?token=<relay token>",
+    "listen_url": "https://www.liveatc.net/search/?icao=kjfk",
+    "region": "New York area",
+    "phraseology": "faa",
+    "model": "us-atc-v3-ct2-int8",
+    "rebroadcast": true,
+    "partials": false,
+    "permission": "00_governance/permissions/liveatc_team_pilot_2026-12-11.json",
+    "credit": "LiveATC.net"
+  },
+  {
+    "id": "katl-twr",
+    "kind": "live",
+    "name": "Atlanta Tower",
+    "airport": "KATL",
+    "airports": [
+      "KATL"
+    ],
+    "frequencies": [],
+    "source": "http://capture:8790/feed/katl-twr.wav?token=<relay token>",
+    "listen_url": "https://www.liveatc.net/search/?icao=katl",
+    "region": "Atlanta area",
+    "phraseology": "faa",
+    "model": "us-atc-v3-ct2-int8",
+    "rebroadcast": true,
+    "partials": false,
+    "permission": "00_governance/permissions/liveatc_team_pilot_2026-12-11.json",
+    "credit": "LiveATC.net"
+  },
+  {
+    "id": "kord-twr",
+    "kind": "live",
+    "name": "O'Hare Tower",
+    "airport": "KORD",
+    "airports": [
+      "KORD"
+    ],
+    "frequencies": [],
+    "source": "http://capture:8790/feed/kord-twr.wav?token=<relay token>",
+    "listen_url": "https://www.liveatc.net/search/?icao=kord",
+    "region": "Chicago area",
+    "phraseology": "faa",
+    "model": "us-atc-v3-ct2-int8",
+    "rebroadcast": true,
+    "partials": false,
+    "permission": "00_governance/permissions/liveatc_team_pilot_2026-12-11.json",
+    "credit": "LiveATC.net"
+  },
+  {
+    "id": "klax-twr",
+    "kind": "live",
+    "name": "LAX Tower",
+    "airport": "KLAX",
+    "airports": [
+      "KLAX"
+    ],
+    "frequencies": [],
+    "source": "http://capture:8790/feed/klax-twr.wav?token=<relay token>",
+    "listen_url": "https://www.liveatc.net/search/?icao=klax",
+    "region": "Los Angeles area",
+    "phraseology": "faa",
+    "model": "us-atc-v3-ct2-int8",
+    "rebroadcast": true,
+    "partials": false,
+    "permission": "00_governance/permissions/liveatc_team_pilot_2026-12-11.json",
+    "credit": "LiveATC.net"
+  },
+  {
+    "id": "ksfo-twr",
+    "kind": "live",
+    "name": "SFO Tower",
+    "airport": "KSFO",
+    "airports": [
+      "KSFO"
+    ],
+    "frequencies": [],
+    "source": "http://capture:8790/feed/ksfo-twr.wav?token=<relay token>",
+    "listen_url": "https://www.liveatc.net/search/?icao=ksfo",
+    "region": "San Francisco area",
+    "phraseology": "faa",
+    "model": "us-atc-v3-ct2-int8",
+    "rebroadcast": true,
+    "partials": false,
+    "permission": "00_governance/permissions/liveatc_team_pilot_2026-12-11.json",
+    "credit": "LiveATC.net"
+  }
+]

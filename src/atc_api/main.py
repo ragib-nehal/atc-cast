@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from atc_context.providers import parse_aircraft, parse_faa, parse_weather
+from atc_context.providers import parse_faa, parse_weather
 
 from .cache import LayerCache, UpstreamError
 
@@ -30,14 +30,12 @@ TIMEOUT_S = 10
 
 FAA_URL = "https://nasstatus.faa.gov/api/airport-status-information"
 AWC_URL = "https://aviationweather.gov/api/data/{kind}?ids={ids}&format=json"
-ADSB_URL = "https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}"
 
-# The only region served. Aircraft every five minutes is at most 288 requests a
-# day, under adsb.lol's stated 500 a day per IP without a key (checked Nov 27, 2026).
+# The only region served: weather for its stations; FAA notices cover every airport.
 REGIONS = {
-    "nyc": {"stations": ("KJFK", "KLGA", "KEWR"), "point": (40.7, -73.9, 25)},
+    "nyc": {"stations": ("KJFK", "KLGA", "KEWR")},
 }
-INTERVALS_S = {"advisories": 120, "weather": 300, "aircraft": 300}
+INTERVALS_S = {"advisories": 120, "weather": 300}
 
 
 def _retry_after(value: str | None, now: float) -> float | None:
@@ -77,19 +75,17 @@ def _latest(fields: tuple[str, ...]) -> Callable[[list[dict]], str | None]:
 
 
 class ContextService:
-    """The three layers for each allowed region, each with its own cache and interval."""
+    """The two layers for each allowed region, each with its own cache and interval."""
 
     def __init__(self, airports: dict, fetchers: dict[str, Callable[[str], str]] | None = None,
                  clock: Callable[[], float] = time.time):
         def default(url):
             return http_get(url, now=clock)
         fetchers = fetchers or {}
-        get = {name: fetchers.get(name, default) for name in ("advisories", "weather", "aircraft")}
+        get = {name: fetchers.get(name, default) for name in ("advisories", "weather")}
         self._regions = {}
         for region, config in REGIONS.items():
             ids = ",".join(config["stations"])
-            lat, lon, radius = config["point"]
-            aircraft_url = ADSB_URL.format(lat=lat, lon=lon, radius=radius)
             metar_url = AWC_URL.format(kind="metar", ids=ids)
             taf_url = AWC_URL.format(kind="taf", ids=ids)
 
@@ -107,12 +103,8 @@ class ContextService:
                     "weather", "Aviation Weather Center Data API", metar_url, f"NYC area: {', '.join(config['stations'])}",
                     weather, lambda text: parse_weather(json.loads(text), airports), INTERVALS_S["weather"], clock,
                     data_as_of=_latest(("observed_at", "issued_at"))),
-                "aircraft": LayerCache(
-                    "aircraft", "adsb.lol", aircraft_url, f"Within {radius} nautical miles of New York City",
-                    lambda url=aircraft_url: get["aircraft"](url), lambda text: parse_aircraft(json.loads(text)),
-                    INTERVALS_S["aircraft"], clock, data_as_of=_latest(("observed_at",))),
             }
-        self._pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="context")
+        self._pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="context")
 
     def context(self, region: str) -> dict:
         if region not in self._regions:
@@ -120,7 +112,7 @@ class ContextService:
         caches = self._regions[region]
         # Layers refresh in parallel, so one slow provider does not hold up the others.
         futures = {name: self._pool.submit(cache.layer) for name, cache in caches.items()}
-        return {"schema_version": 1, **{name: future.result() for name, future in futures.items()}}
+        return {"schema_version": 2, **{name: future.result() for name, future in futures.items()}}
 
 
 class ContextServer(ThreadingHTTPServer):

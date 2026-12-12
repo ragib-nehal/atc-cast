@@ -39,7 +39,7 @@ data/interim/
 data/processed/
 models/
 artifacts/
-reports/generated/
+docs/reports/generated/
 *.ckpt
 *.safetensors
 *.pt
@@ -72,3 +72,10 @@ Thumbs.db
 output/
 **/.impeccable/*
 !/.impeccable/config.json
+
+# Hosted deployment secrets and private feed maps (deploy/README.md)
+deploy/.env
+deploy/private/
+
+# Wrangler local state
+web/.wrangler/

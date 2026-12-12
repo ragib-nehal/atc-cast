@@ -9,4 +9,4 @@
 - Keep references/gold labels physically and logically separate from inference inputs.
 - Do not inspect or modify locked test content before the Phase 4 gate.
 - Only add fixtures to `samples/` when they are synthetic or explicitly redistributable and their provenance is documented.
-- Update `docs/RESOURCES.md` when a source's decision, terms, or known overlap changes.
+- Update `docs/project/RESOURCES.md` when a source's decision, terms, or known overlap changes.

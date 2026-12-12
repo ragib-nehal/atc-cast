@@ -1,7 +1,7 @@
 # Synthetic application fixtures
 
 These files are the application contract fixtures. Everything in them is
-invented: no recording, airport, advisory, weather report, or aircraft is
+invented: no recording, airport, advisory, or weather report is
 real.
 
 - **Creator:** the project team, generated for APP0 on November 27, 2026
@@ -19,7 +19,7 @@ real.
 | File | Contents and expected behavior |
 | --- | --- |
 | `airports.geojson` | Four invented airports (two in New York, one each in Alaska and Hawaii) with `[longitude, latitude]` points; swapping the pair fails validation. |
-| `context.json` | Advisories `available` with one ground stop, weather `stale` with one METAR and one TAF, and aircraft `available` with one position and `rejected_count: 1`. |
+| `context.json` | Schema version 2. Advisories `available` with one ground stop, and weather `stale` with one METAR and one TAF. |
 
 ## Provider payloads (`providers/`)
 
@@ -34,17 +34,15 @@ coverage, `is_illustrative: true`, and SHA-256.
 | `nas_status.xml` | FAA NAS Status XML: two ground stops (one without a reason), a ground delay program, three closures (one with a NOTAM range, one without, one whose NOTAM range disagrees with its published start and is rejected), a departure delay and an arrival delay in the general delay list plus one with an unknown direction that is rejected, and an unrecognized Deicing entry that is rejected. |
 | `nas_status.empty.xml` | A feed with no active events: an `available` layer with no items. |
 | `awc_weather.json` | A METAR, a TAF without `validTimeTo` (stays null), a SPECI without an observation time (rejected), and a station that is not in the catalog (unlinked). |
-| `adsb_point.json` | Four aircraft: one complete, one on the ground with no speed or callsign (nulls), one without `seen_pos` (rejected), and one with latitude 95 (rejected). |
 
 ## Checksums (SHA-256)
 
 ```text
 3f8652aa60d5ce9bd519a4cc2533b2311d18347cbf95627cea1dc78390ffde1b  airports.geojson
-f27bdec32980d0526eaddd2872b71aed43e1f36f8a9bd2ee7d779e7b7eadc2fe  context.json
+388ed7b19aa14344e649975fb39c389e16b9ea7dd5bc1fa0fa300ba7b4759ed8  context.json
 d1d485ee181d409d28f9df560f934de4e31fb1205f20cbd06e253bd33edb0c2c  providers/nas_status.xml
 0b3008b9ae69828889720b511f66b5952f37aac3fdf97ecc4f3f312982db538f  providers/nas_status.empty.xml
 e37e845f6aa84311ed701e6f100eb9fcfc0fd6c0957ee5ed4b4e1a6a623de1cc  providers/awc_weather.json
-820ee4ec271797d6144a0bd9174b5c7d7131b3a42d02494e07b6da8de0521a45  providers/adsb_point.json
 ```
 
 Update this table and the checksums whenever a fixture changes.

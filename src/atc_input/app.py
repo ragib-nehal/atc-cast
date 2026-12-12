@@ -35,7 +35,8 @@ class RecordingDemo:
     """Run the demo pipeline on manifest clips; independent of any web server."""
 
     def __init__(self, root: Path, manifest: str, recognize: Callable[[Path], dict],
-                 clip_ids: list[str] | None = None, alternates: dict[str, Callable[[Path], dict]] | None = None):
+                 clip_ids: list[str] | None = None, alternates: dict[str, Callable[[Path], dict]] | None = None,
+                 run_dir: Path | None = None, remember: bool = False):
         self.root = root.resolve(strict=True)
         path = resolve_file(self.root, manifest)
         records = load_manifest(path, self.root, allowed_splits={"development", "demo"})
@@ -50,9 +51,17 @@ class RecordingDemo:
         # Extra loaded recognizers the listener may compare against, keyed by registry name.
         self.alternates = dict(alternates or {})
         self.inference_lock = threading.Lock()
-        self.run_dir = self.root / "06_pipeline_runs" / "recording-demo"
-        if not self.run_dir.resolve().is_relative_to(self.root):
-            raise ValueError("Run output must stay inside the data root")
+        if run_dir is None:
+            self.run_dir = self.root / "06_pipeline_runs" / "recording-demo"
+            if not self.run_dir.resolve().is_relative_to(self.root):
+                raise ValueError("Run output must stay inside the data root")
+        else:
+            # The hosted server keeps its data root read-only and writes run records elsewhere.
+            self.run_dir = run_dir
+        # With remember=True (the hosted server), a clip already processed by a model is answered
+        # from memory instead of being transcribed again. The saved run record is the original.
+        self.remember = remember
+        self.remembered: dict[tuple[str, str | None], dict] = {}
 
     def warm_up(self) -> None:
         """Transcribe the first clip once without saving, so the first visible request is fast."""
@@ -110,6 +119,9 @@ class RecordingDemo:
         """Transcribe and explain one clip, save the run record and return the result."""
         row = self.clips[clip_id]
         recognize = self.recognizer(model)
+        key = (clip_id, getattr(recognize, "name", None))
+        if self.remember and key in self.remembered:
+            return {**self.remembered[key], "output_origin": "cached"}
         raw, asr_seconds = self._transcribe(row, recognize)
         started = perf_counter()
         analysis = explain(raw["text"], row["speaker_role"], raw.get("segments", []))
@@ -132,7 +144,26 @@ class RecordingDemo:
             **analysis,
         }
         self._save(result, raw)
+        if self.remember:
+            self.remembered[key] = result
         return result
+
+    def remembered_result(self, clip_id: str, model: str | None = None) -> bool:
+        """True when process(clip_id, model) would answer from memory."""
+        try:
+            recognize = self.recognizer(model)
+        except KeyError:
+            return False
+        return self.remember and (clip_id, getattr(recognize, "name", None)) in self.remembered
+
+    def prepare_all(self, log: Callable[[str], None] = print) -> None:
+        """Process every clip once with the default model, so visitors get answers without waiting."""
+        for clip_id in self.clips:
+            try:
+                self.process(clip_id)
+            except (OSError, RuntimeError, ValueError) as error:
+                log(f"Recording {clip_id} could not be prepared: {error}")
+        log(f"Prepared {len(self.clips)} recordings")
 
     def _transcribe(self, row: dict, recognize: Callable[[Path], dict]) -> tuple[dict, float]:
         with self.inference_lock:

@@ -1,6 +1,6 @@
 // Recordings come from the local recording service (/api/clips), or, when it isn't running,
 // from a saved replay export: data/clips.json plus audio/<clip_id>.wav, made by
-// python -m atc_release.replay (docs/REPLAY_RELEASE.md). Contract:
+// python -m atc_release.replay (docs/guides/REPLAY_RELEASE.md). Contract:
 // data/schemas/replay_catalog.schema.json. A saved result is an earlier run, shown as it was
 // saved; it is never re-transcribed or completed here.
 // Pure module (no DOM, no import.meta), so node --test can exercise it.

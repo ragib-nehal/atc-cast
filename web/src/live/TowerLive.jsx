@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+import { apiUrl, HOSTED } from '../api.js';
+import { feedFor } from './feeds.js';
 import { Exchange, isFragment } from './Exchange.jsx';
 import { playPcm } from './pcmPlayer.js';
 import { Icon } from '../shell/Icon.jsx';
 
 const STATES = { starting: 'Connecting…', on: 'Connected. Waiting for the next transmission.', reconnecting: 'The feed dropped. Reconnecting…',
-  error: 'The feed could not be opened.', stopped: 'Stopped.' };
+  error: 'The feed could not be opened.', stopped: 'Stopped.',
+  busy: 'The most towers we run at once are live now. Try again in a few minutes.', off_air: 'Live is off the air right now.' };
+
 
 /**
  * Live audio for one tower, inside the tower's details panel.
@@ -25,12 +29,10 @@ export function TowerLive({ icao }) {
 
   useEffect(() => {
     let alive = true;
-    fetch('/api/live/feeds').then((r) => (r.ok ? r.json() : [])).then((feeds) => {
+    fetch(apiUrl('/api/live/feeds')).then((r) => (r.ok ? r.json() : [])).then((feeds) => {
       if (!alive) return;
-      const live = feeds.filter((f) => f.kind === 'live');
-      const matching = live.filter((f) => f.capture !== 'device' && (f.airports || []).some((airport) => (airport.code ?? airport) === icao));
-      setFeed(matching.find((f) => f.relay) || matching[0] || null);
-      setDevice(live.find((f) => f.capture === 'device') || null);
+      setFeed(feedFor(feeds, icao));
+      setDevice(feeds.find((f) => f.kind === 'live' && f.capture === 'device') || null);
     }).catch(() => {});
     return () => { alive = false; stop(); };
   }, [icao]);
@@ -47,13 +49,24 @@ export function TowerLive({ icao }) {
   function listen() {
     setListening(true);
     setStatus(STATES.starting);
-    if (feed.capture !== 'device') {
-      pcm.current = playPcm(`/api/live/feeds/${encodeURIComponent(feed.id)}/pcm`,
+    const playAudio = () => {
+      pcm.current = playPcm(apiUrl(`/api/live/feeds/${encodeURIComponent(feed.id)}/pcm`),
         { onError: () => setStatus('Live audio could not be played. Press Stop, then Listen again.') });
-    }
-    const source = new EventSource(`/api/live/events?feed=${encodeURIComponent(feed.id)}`);
+    };
+    if (!HOSTED && feed.capture !== 'device') playAudio();
+    const source = new EventSource(apiUrl(`/api/live/events?feed=${encodeURIComponent(feed.id)}`));
     events.current = source;
-    source.addEventListener('status', (e) => setStatus(STATES[JSON.parse(e.data).state] || ''));
+    source.addEventListener('status', (e) => {
+      const data = JSON.parse(e.data);
+      if (data.state === 'busy' || data.state === 'off_air') {
+        stop();
+        setStatus(data.state === 'off_air' && data.detail ? data.detail : STATES[data.state]);
+        return;
+      }
+      // Hosted audio starts once the server has the feed running.
+      if (HOSTED && feed.rebroadcast && !pcm.current && ['starting', 'on'].includes(data.state)) playAudio();
+      setStatus(STATES[data.state] || '');
+    });
     source.addEventListener('start', () => setStatus('Someone is talking…'));
     source.addEventListener('partial', (e) => setPartial(JSON.parse(e.data).text.trim()));
     source.addEventListener('dropped', () => { setPartial(''); setStatus(STATES.on); });
@@ -66,6 +79,19 @@ export function TowerLive({ icao }) {
     source.onerror = () => { if (source.readyState === EventSource.CLOSED) { stop(); setStatus('The live service is not reachable.'); } };
   }
 
+  if (!feed && HOSTED) {
+    return (
+      <section className="tower-live" aria-labelledby="tower-live-title">
+        <h3 id="tower-live-title">Live from this tower</h3>
+        <p className="tower-live-note">
+          Not available live here yet.{' '}
+          <a href={`https://www.liveatc.net/search/?icao=${encodeURIComponent(icao)}`} target="_blank" rel="noopener noreferrer">
+            Find {icao} on LiveATC.net
+          </a>
+        </p>
+      </section>
+    );
+  }
   if (!feed && device) {
     return (
       <section className="tower-live" aria-labelledby="tower-live-title">
@@ -78,7 +104,7 @@ export function TowerLive({ icao }) {
     );
   }
   if (!feed) return null;
-  const clipUrl = (r) => `/api/live/clips/${encodeURIComponent(r.feed.id)}/${r.created_at.slice(0, 10)}/${r.run_id}.wav`;
+  const clipUrl = (r) => apiUrl(`/api/live/clips/${encodeURIComponent(r.feed.id)}/${r.created_at.slice(0, 10)}/${r.run_id}.wav`);
   return (
     <section className="tower-live" aria-labelledby="tower-live-title">
       <h3 id="tower-live-title">Live from this tower</h3>
@@ -86,14 +112,14 @@ export function TowerLive({ icao }) {
       <button type="button" className="tower-live-button" onClick={() => (listening ? stop() : listen())}>
         <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop' : 'Listen live'}
       </button>
-      {listening && <p className="tower-live-status" aria-live="polite">{status}</p>}
+      {(listening || status) && <p className="tower-live-status" aria-live="polite">{status}</p>}
       {partial && <p className="tower-live-partial">{partial}</p>}
       <audio ref={replay} preload="none" />
       {log.length > 0 && (
         <ul className="exchanges">
           {log.map((entry) => (
             <Exchange key={entry.result.run_id} entry={entry}
-              onReplay={() => { replay.current.src = clipUrl(entry.result); replay.current.play().catch(() => {}); }} />
+              onReplay={HOSTED && !feed.rebroadcast ? null : () => { replay.current.src = clipUrl(entry.result); replay.current.play().catch(() => {}); }} />
           ))}
         </ul>
       )}

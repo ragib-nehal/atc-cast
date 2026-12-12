@@ -1,4 +1,4 @@
-/* App shell: a navy sidebar beside a platinum canvas of cards (DESIGN.md "Layout"). */
+/* App shell: a navy sidebar beside a platinum canvas of cards (docs/product/DESIGN.md "Layout"). */
 .app-shell {
   --sidebar: 240px;
   min-height: 100dvh;

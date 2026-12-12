@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 import {
-  advisoriesFor, aircraftFor, emptyAdvisoryText, emptyWeatherText, formatUtc, weatherFor,
+  advisoriesFor, emptyAdvisoryText, emptyWeatherText, formatUtc, weatherFor,
 } from './client.js';
 import { EVENT_DEFINITIONS, eventLabel } from './definitions.js';
 import { Icon } from '../shell/Icon.jsx';
 import { LayerSource, LayerTags } from './LayerSource.jsx';
+import { ageText, decodeMetar, decodeTaf } from './weather.js';
 
 const WEATHER_LABELS = {
-  METAR: 'Observation (METAR)',
+  METAR: 'Latest observation (METAR)',
   TAF: 'Forecast (TAF)',
   PIREP: 'Pilot report (PIREP)',
   SIGMET: 'Advisory (SIGMET)',
@@ -31,73 +32,89 @@ function AdvisoryCard({ advisory }) {
   );
 }
 
+const WEATHER_CAPTIONS = {
+  METAR: 'What the weather was at the airport when it was observed. Most airports report once an hour.',
+  TAF: 'The official forecast for the airport, in periods. Each period lasts until the next one starts.',
+};
+
+function Facts({ facts }) {
+  return (
+    <dl className="context-facts">
+      {facts.map((fact) => (
+        <div key={fact.label}>
+          <dt>{fact.label}</dt>
+          <dd title={fact.code}>{fact.text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const NotDecoded = ({ tokens }) => (tokens.length
+  ? <p className="context-caveat">Not decoded: <span className="context-code">{tokens.join(' ')}</span></p>
+  : null);
+
+/** The plain-English reading of a coded report, or null when it isn't one the decoder reads. */
+function DecodedReport({ report }) {
+  if (report.kind === 'METAR') {
+    const metar = decodeMetar(report.summary);
+    if (!metar) return null;
+    return (
+      <>
+        {metar.special && <p className="context-caveat">A special report, issued because conditions changed.</p>}
+        <Facts facts={metar.facts} />
+        <NotDecoded tokens={metar.unknown} />
+      </>
+    );
+  }
+  if (report.kind === 'TAF') {
+    const taf = decodeTaf(report.summary, report.issued_at ?? report.valid_from);
+    if (!taf) return null;
+    return (
+      <ol className="context-periods">
+        {taf.periods.map((period, index) => (
+          <li key={index}>
+            <p className="context-period-when">{period.when}</p>
+            {period.facts.length > 0 && <Facts facts={period.facts} />}
+            <NotDecoded tokens={period.unknown} />
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return null;
+}
+
 function WeatherCard({ report }) {
-  const label = `${WEATHER_LABELS[report.kind]}, ${report.station_or_area}`;
+  const label = `${WEATHER_LABELS[report.kind] ?? report.kind}, ${report.station_or_area}`;
+  const age = report.observed_at && ageText(report.observed_at);
   const times = [
-    report.observed_at && `Observed ${formatUtc(report.observed_at)}`,
+    report.observed_at && `Observed ${formatUtc(report.observed_at)}${age ? ` (${age})` : ''}`,
     report.issued_at && `Issued ${formatUtc(report.issued_at)}`,
     report.valid_from && (report.valid_until
       ? `Valid ${formatUtc(report.valid_from)} to ${formatUtc(report.valid_until)}`
       : `Valid from ${formatUtc(report.valid_from)}`),
   ].filter(Boolean);
+  const decoded = DecodedReport({ report });
   return (
     <article className="context-card" aria-label={label}>
       <h4>{label}</h4>
-      <p className="context-report">{report.summary}</p>
+      {WEATHER_CAPTIONS[report.kind] && <p className="context-caveat">{WEATHER_CAPTIONS[report.kind]}</p>}
+      {decoded}
+      {decoded ? (
+        <details className="context-about context-original">
+          <summary>Original report</summary>
+          <p className="context-report">{report.summary}</p>
+          {/RMK/.test(report.summary) && <p className="context-caveat">Remarks after RMK aren’t decoded.</p>}
+        </details>
+      ) : <p className="context-report">{report.summary}</p>}
       <p className="context-time">{times.join('. ')}.</p>
       <a href={report.report_url}>Open the source report</a>
     </article>
   );
 }
 
-const aircraftName = (aircraft) => aircraft.callsign ?? `Transponder ${aircraft.aircraft_id}`;
-
-function AircraftRow({ aircraft }) {
-  const facts = [
-    aircraft.altitude_ft === null ? 'Altitude not reported' : `${aircraft.altitude_ft.toLocaleString('en-US')} ft`,
-    aircraft.ground_speed_kt === null ? null : `${Math.round(aircraft.ground_speed_kt)} knots`,
-  ].filter(Boolean);
-  return (
-    <li>
-      <span className="context-aircraft-name">{aircraftName(aircraft)}</span>
-      <span className="context-aircraft-distance">{aircraft.distance_nm.toFixed(1)} NM</span>
-      <span className="context-aircraft-facts">{facts.join(', ')}</span>
-    </li>
-  );
-}
-
-const AIRCRAFT_SHOWN = 12;
-
-/** Aircraft near this tower, nearest first; the first twelve, with the rest a press away. */
-function AircraftSection({ layer, origin, aircraft }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? aircraft : aircraft.slice(0, AIRCRAFT_SHOWN);
-  const hidden = aircraft.length - shown.length;
-  return (
-    <LayerSection
-      title="Aircraft nearby" icon="plane" layer={layer} origin={origin} noun="aircraft positions" items={shown} list
-      caption="Nearest first, with each aircraft’s distance from this airport."
-      emptyText={origin === 'live' ? 'The current list has no aircraft in this area.' : 'The saved list has no aircraft in this area.'}
-      render={(item) => <AircraftRow key={item.aircraft_id} aircraft={item} />}
-      note={(
-        <>
-          {hidden > 0 && (
-            <p className="context-caveat">
-              The nearest {shown.length} of {aircraft.length}.{' '}
-              <button type="button" className="context-more" onClick={() => setAll(true)}>Show all {aircraft.length}</button>
-            </p>
-          )}
-          <p className="context-caveat">
-            Positions are not linked to any recording or transmission, and they are not for navigation.
-            {layer.source === 'adsb.lol' && ' Aircraft data © adsb.lol contributors, ODbL 1.0.'}
-          </p>
-        </>
-      )}
-    />
-  );
-}
-
-function LayerSection({ title, icon, layer, origin, noun, items, emptyText, render, list = false, caption = null, note = null }) {
+function LayerSection({ title, icon, layer, origin, noun, items, emptyText, render }) {
   const kind = origin === 'live' ? 'Live' : 'Saved';
   let body;
   if (layer.state === 'invalid') {
@@ -116,9 +133,7 @@ function LayerSection({ title, icon, layer, origin, noun, items, emptyText, rend
     body = (
       <>
         {!items.length && <p className="context-empty">{emptyText}</p>}
-        {items.length > 0 && list && caption && <p className="context-caveat">{caption}</p>}
-        {items.length > 0 && (list ? <ul className="context-list">{items.map(render)}</ul> : items.map(render))}
-        {note}
+        {items.map(render)}
         <LayerSource layer={layer} origin={origin} />
       </>
     );
@@ -170,7 +185,6 @@ export function AirportContext({ place, context, onRetry }) {
     const { advisories, weather, origin } = context.data;
     const notices = advisoriesFor(advisories, place);
     const reports = weatherFor(weather, place);
-    const aircraft = aircraftFor(context.data.aircraft, place);
     const definitions = [...new Set(notices.map((a) => a.event_type))]
       .map((type) => EVENT_DEFINITIONS[type]).filter(Boolean);
     body = (
@@ -185,22 +199,19 @@ export function AirportContext({ place, context, onRetry }) {
         />
         <LayerSection
           title="Weather reports" icon="cloud" layer={weather} origin={origin} noun="weather reports" items={reports}
-          emptyText={emptyWeatherText(origin, weather.coverage ?? '')}
+          emptyText={emptyWeatherText(origin, weather.coverage ?? '', weather.is_illustrative)}
           render={(item) => <WeatherCard key={item.report_id} report={item} />}
         />
-        {aircraft && <AircraftSection layer={context.data.aircraft} origin={origin} aircraft={aircraft} />}
         <Definitions entries={definitions} />
       </>
     );
   }
   const ready = context.state === 'ready';
   const live = ready && context.data.origin === 'live';
-  // Aircraft only where the source was asked about (around New York).
-  const topic = aircraftFor(null, place) === null ? 'Notices and weather' : 'Notices, weather and aircraft';
   return (
     <section className="airport-context" aria-labelledby="airport-context-title">
       <div className="context-head">
-        <h3 id="airport-context-title">{topic}</h3>
+        <h3 id="airport-context-title">Notices and weather</h3>
         {ready && <span className={`context-origin${live ? ' is-live' : ''}`}>{live ? 'Live' : 'Saved snapshot'}</span>}
       </div>
       {body}

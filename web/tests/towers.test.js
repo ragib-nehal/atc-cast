@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { findTowers, towerChoices, towerCode } from '../src/data/towers.js';
+import { cycleStatus, findTowers, towerChoices, towerCode } from '../src/data/towers.js';
 import { regionBounds } from '../src/map/mapStyle.js';
 import { REGIONS } from '../src/map/regions.js';
 
@@ -63,4 +63,11 @@ test('an empty tower search offers major towers, the current one first', async (
   assert.equal(empty[0], 'KBOS');
   assert.ok(empty.includes('KATL') && empty.includes('KORD'));
   assert.deepEqual(towerChoices(towers, 'boston logan', 'KJFK').map(towerCode), ['KBOS']);
+});
+
+test('the FAA cycle reads as up to date until the next 28-day cycle starts', () => {
+  const at = (iso) => cycleStatus('2026-11-26', Date.parse(iso));
+  assert.deepEqual(at('2026-12-12T08:00:00Z'), { current: true, value: 'Up to date', note: 'Nov 26 cycle, next on Dec 24' });
+  assert.equal(at('2026-12-23T23:59:59Z').current, true);
+  assert.deepEqual(at('2026-12-24T00:00:00Z'), { current: false, value: 'Update due', note: 'Nov 26 cycle, replaced on Dec 24' });
 });

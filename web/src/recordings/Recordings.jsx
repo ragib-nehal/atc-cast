@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { requestJson } from '../api.js';
+import { HOSTED, requestJson } from '../api.js';
 import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
@@ -26,6 +26,7 @@ export default function Recordings() {
   const [results, setResults] = useState({});
   const [job, setJob] = useState(null);
   const [failedId, setFailedId] = useState(null);
+  const [failure, setFailure] = useState(null);
   const [models, setModels] = useState(null);
   const [comparisons, setComparisons] = useState({});
   const request = useRef(null);
@@ -92,6 +93,7 @@ export default function Recordings() {
     request.current = controller;
     setJob(model ? `${clipId}:${model}` : clipId);
     setFailedId(null);
+    setFailure(null);
     try {
       const query = model ? `?model=${encodeURIComponent(model)}` : '';
       const output = await requestJson(`/api/clips/${encodeURIComponent(clipId)}/process${query}`, {
@@ -102,8 +104,12 @@ export default function Recordings() {
         throw new Error('Invalid recording result');
       }
       if (!controller.signal.aborted) store((current) => ({ ...current, [clipId]: output }));
-    } catch {
-      if (!controller.signal.aborted) setFailedId(clipId);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setFailedId(clipId);
+        // The team's server says why, for example that it is busy with another visitor's recording.
+        setFailure(HOSTED && error?.message !== 'Invalid recording result' ? error.message : null);
+      }
     } finally {
       if (!controller.signal.aborted) setJob(null);
       request.current = null;
@@ -117,7 +123,9 @@ export default function Recordings() {
         {catalogError && (
           <div className="empty-card">
             <h2 id="recording-title">The recording service isn't running</h2>
-            <p role="alert">There are no saved recordings in this build either. Start the local demo with <code className="mono">{DEMO_COMMAND}</code>, then press Try again.</p>
+            {HOSTED
+              ? <p role="alert">The team's server isn't reachable right now. Try again in a few minutes.</p>
+              : <p role="alert">There are no saved recordings in this build either. Start the local demo with <code className="mono">{DEMO_COMMAND}</code>, then press Try again.</p>}
             <button type="button" className="button secondary" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
           </div>
         )}
@@ -158,8 +166,9 @@ export default function Recordings() {
             <p className="sr-only" aria-live="polite">
               {job === selected.clip_id ? 'Transcribing recording.' : result && !job ? `Result: ${result.status}.` : ''}
             </p>
+            {HOSTED && job === selected.clip_id && <p className="recording-feedback" role="status">Transcribing on the team's server. This can take a little while.</p>}
             {job && job !== selected.clip_id && <p className="recording-feedback" role="status">Another recording is being transcribed.</p>}
-            {failedId === selected.clip_id && <p className="recording-error" role="alert">Transcription failed. Try again or choose another recording.</p>}
+            {failedId === selected.clip_id && <p className="recording-error" role="alert">{failure || 'Transcription failed. Try again or choose another recording.'}</p>}
           </>
         )}
       </section>

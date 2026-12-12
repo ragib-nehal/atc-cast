@@ -1,0 +1,77 @@
+# ATCCast's server on the team's Raspberry Pi (64-bit Pi OS, 8 GB) or any Linux machine: the capture
+# tuner, the public API (Live and Recordings), and the Cloudflare tunnel. Every image has arm64 and amd64 builds.
+# Run from this folder: docker compose up -d --build   (see deploy/README.md)
+# Private files live in deploy/private/ (gitignored): pages.json, relay_token.
+name: atccast
+
+services:
+  capture:
+    build: { context: .., dockerfile: deploy/capture.Dockerfile }
+    restart: unless-stopped
+    environment:
+      MAX_ACTIVE: ${ATC_MAX_ACTIVE:-2}
+    volumes:
+      - ./private/pages.json:/config/pages.json:ro
+    secrets: [relay_token]
+    shm_size: 1gb
+    mem_limit: ${ATC_CAPTURE_MEMORY:-2g}
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/health?token=' + open('/run/secrets/relay_token').read().strip(), timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  api:
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    restart: unless-stopped
+    depends_on: [capture]
+    env_file: [.env]
+    command:
+      - --data-root=/data
+      - --feeds=/data/00_governance/public_feeds.json
+      - --run-root=/runs
+      - --host=0.0.0.0
+      - --port=8770
+      - --allow-host=${ATC_API_HOST:?Set ATC_API_HOST in deploy/.env}
+      - --allow-origin=${ATC_SITE_ORIGIN:?Set ATC_SITE_ORIGIN in deploy/.env}
+      - --max-active=${ATC_MAX_ACTIVE:-2}
+      - --hours=${ATC_ON_AIR_HOURS:-08:00-00:00}
+      - --tz=${ATC_ON_AIR_TZ:-America/New_York}
+      - --retain-days=${ATC_RETAIN_DAYS:-7}
+      - --audio-total=${ATC_AUDIO_LISTENERS:-20}
+      - --manifest=${ATC_RECORDINGS_MANIFEST:-app/development.jsonl}
+      - --recordings-model=${ATC_RECORDINGS_MODEL:-uwb-ct2-int8}
+      - --compare-model=${ATC_COMPARE_MODEL:-base-ct2-int8}
+      - --opensky
+    volumes:
+      - ${ATC_DATA_ROOT:?Set ATC_DATA_ROOT in deploy/.env}:/data:ro
+      - runs:/runs
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: ${ATC_API_MEMORY:-5g}
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import os, urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8770/api/health', headers={'Host': os.environ['ATC_API_HOST']}), timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    depends_on: [api]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in deploy/.env}
+    networks: [internal]
+
+networks:
+  internal: {}
+
+volumes:
+  runs: {}
+
+secrets:
+  relay_token:
+    file: ./private/relay_token

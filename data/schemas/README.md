@@ -11,7 +11,7 @@ The live context work adds two contracts:
   the OurAirports `id` at a pinned revision, with `[longitude, latitude]`
   points.
 - `aviation_context.schema.json` describes `data/context.json` and the
-  `/api/context` response: advisory, weather, and aircraft layers, each
+  `/api/context` response (version 2): advisory and weather layers, each
   `available`, `stale`, or `unavailable`, with a `rejected_count`.
 
 The replay release work (from the `app-demo` branch) adds three more:
@@ -29,7 +29,7 @@ The replay release work (from the `app-demo` branch) adds three more:
   beside a static release.
 
 Synthetic fixtures are in `../samples/app/`. The steps are in
-[REPLAY_RELEASE.md](../../docs/REPLAY_RELEASE.md).
+[REPLAY_RELEASE.md](../../docs/guides/REPLAY_RELEASE.md).
 
 The Python intake enforces the input contract without a JSON Schema dependency.
 

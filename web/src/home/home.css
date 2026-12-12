@@ -1,4 +1,4 @@
-/* Landing page (DESIGN.md "Landing page"): a full-bleed photo hero, Figtree display type,
+/* Landing page (docs/product/DESIGN.md "Landing page"): a full-bleed photo hero, Figtree display type,
    platinum page with sky bands and one navy panel. The hero is the one bold thing. */
 .home {
   --gutter: clamp(20px, 5vw, 80px);

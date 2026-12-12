@@ -1,19 +1,17 @@
 import React from 'react';
 
-import { formatUtc } from './client.js';
+import { formatUtc, layerTags } from './client.js';
 
 /**
- * The chips that set one layer apart from the rest of the panel: an older or last-good copy,
- * or an illustrative sample. Whether the panel is live or saved is said once, in its heading.
+ * The chips that set one layer apart from the rest of the panel (see layerTags). Whether the
+ * panel is live or saved is said once, in its heading.
  */
 export function LayerTags({ layer, origin }) {
-  const live = origin === 'live';
-  const stale = layer.state === 'stale';
-  if (!stale && !layer.is_illustrative) return null;
+  const tags = layerTags(layer, origin);
+  if (!tags.length) return null;
   return (
     <p className="context-tags">
-      {stale && <span className="context-tag is-stale">{live ? 'Last good update' : 'Older saved snapshot'}</span>}
-      {layer.is_illustrative && <span className="context-tag is-sample">Illustrative sample</span>}
+      {tags.map((tag) => <span key={tag.kind} className={`context-tag is-${tag.kind}`}>{tag.label}</span>)}
     </p>
   );
 }

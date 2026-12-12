@@ -1,0 +1,228 @@
+# Running ATCCast's server on the Pi
+
+This is the runbook for whoever runs the hosted service behind `https://atccast.app`. It assumes
+no knowledge of the rest of the project. The website itself is static files on Cloudflare
+(Workers static assets, deployed by GitHub Actions). This machine supplies everything else:
+Live (tower audio, transcripts, explanations, aircraft positions) and Recordings (the 30
+approved clips, transcribed on request). ChatGPT reading is not offered on the hosted site.
+
+```
+Visitor ─► atccast.app (Cloudflare: the website)
+        └► api.atccast.app ─► Cloudflare Tunnel ─► this Pi:
+              cloudflared ─► api (transcribes, serves events and recordings) ─► capture (plays LiveATC in a hidden browser)
+```
+
+The site is for the project team. Share the link only within the team; the site and the API
+ask search engines not to index them.
+
+The U.S. towers page works without this machine. Its tower panel leaves out FAA notices and
+weather on the hosted site: those sources' terms aren't cleared for sharing, so they run only
+in the local app (see [LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md)).
+
+The Pi makes no inbound connections and opens no ports. The tunnel dials out to Cloudflare.
+
+## What you need
+
+- A Raspberry Pi 5 with 8 GB of memory, running 64-bit Raspberry Pi OS (Bookworm), wired
+  Ethernet if possible, and at least 20 GB free. Any other 64-bit Linux machine works the same.
+- From the project owner, sent privately (never in chat, an issue, or Git):
+  - the **tunnel token** for the `atccast-pi` Cloudflare tunnel;
+  - the three converted model folders from the team drive's `pi-setup-models/` folder:
+    `whisper-large-v3-turbo-us-atc-v3-ct2-int8` (Live), `whisper-large-v3-turbo-uwb-v0.1-ct2-int8`
+    (Recordings) and `whisper-large-v3-turbo-ct2-int8` (the untuned model Recordings compares with);
+  - LiveATC's **written permission record** for the feeds you will run.
+- The API hostname is `api.atccast.app` and the site is `https://atccast.app`.
+- About 2.5 GB of disk for the models (about 0.8 GB each) and a few MB for the recordings.
+- Optionally, OpenSky API client credentials for aircraft positions.
+
+## 1. Install Docker
+
+```sh
+curl -fsSL https://get.docker.com -o get-docker.sh
+less get-docker.sh          # read it before running it
+sudo sh get-docker.sh
+sudo usermod -aG docker "$USER"   # then log out and back in
+docker compose version
+```
+
+## 2. Get the code
+
+```sh
+git clone https://github.com/ragib-nehal/atc-cast.git
+cd atc-cast
+git switch main                   # or the branch you were told to run
+```
+
+## 3. Lay out the data folder
+
+The API reads one folder, mounted read-only. Pick a path, for example `/srv/atc-data`:
+
+```
+/srv/atc-data/
+├── 00_governance/
+│   ├── permissions/liveatc_team_2026-12-11.json         # example path for LiveATC's written permission
+│   └── public_feeds.json                    # which feeds run (contains the relay token: keep private)
+├── 05_model_cache/
+│   ├── whisper-large-v3-turbo-us-atc-v3-ct2-int8/       # the three model folders, as received
+│   ├── whisper-large-v3-turbo-uwb-v0.1-ct2-int8/
+│   └── whisper-large-v3-turbo-ct2-int8/
+└── app/development.jsonl, …                 # the recordings, from the Hugging Face dataset
+```
+
+```sh
+sudo mkdir -p /srv/atc-data/00_governance/permissions /srv/atc-data/05_model_cache
+sudo chown -R "$USER" /srv/atc-data
+chmod 700 /srv/atc-data/00_governance
+```
+
+**The permission record.** A feed starts only if its record lists the feed's id and approves
+each use. The API refuses to start with a message naming the feed and what is missing. The
+record looks like this, and its contents must match what LiveATC granted in writing; never fill
+it in from memory:
+
+```json
+{
+  "source": "LiveATC.net",
+  "granted_by": "<name and role at LiveATC>",
+  "date": "YYYY-MM-DD",
+  "evidence": "<where the written grant is kept>",
+  "scope": "<the grant's wording, e.g. noncommercial use by project team members>",
+  "audience": "team",
+  "feeds": ["kjfk-twr", "katl-twr", "kord-twr", "klax-twr", "ksfo-twr"],
+  "server_transcription": "approved",
+  "transcript_delivery": "approved",
+  "audio_delivery": "approved"
+}
+```
+
+**The feeds list.** Project team members may use the Pi for noncommercial transcription of any
+available LiveATC feed serving one of the 583 airports in the [U.S. tower catalog](../web/src/data/towers.json). Find the
+actual LiveATC listen page for each feed you want to enable. Copy `deploy/public_feeds.example.json`
+to `/srv/atc-data/00_governance/public_feeds.json`. For each enabled feed, set `airport` to
+its ICAO code or, if the catalog has none, its FAA identifier. Set `permission` to the record's
+path relative to the data folder and replace `<relay token>` with the token from step 4.
+Every `id` here needs a matching listen page in `deploy/private/pages.json`.
+
+The examples set up the demo's five towers: JFK, Atlanta, O'Hare, LAX and SFO. **Choose each
+tower's feed** in `deploy/private/pages.json`: open the airport on LiveATC (the `listen_url` in
+the feeds list), pick the tower feed you want, open its listen link and copy its `mount=` value
+over the `<… tower mount>` placeholder. That stream is what Listen live plays for the airport;
+nothing is chosen at run time. If two feeds name the same airport, the site plays the first one
+listed. Five towers can be configured, but at most `ATC_MAX_ACTIVE` (default 2) play at once;
+a visitor asking for another is told Live is busy and shown the towers that are on.
+
+`audience` says who the grant covers (`team` or `public`); the API logs it for each feed at
+startup. `audio_delivery` is needed only for feeds with `"rebroadcast": true` (visitors hear the
+tower and can replay transmissions).
+
+**The models.** Copy the three folders from the team drive's `pi-setup-models/` into
+`05_model_cache/`, keeping their names and every file in them, `receipt.json` included. The API checks every file's
+checksum before loading it and refuses a folder that does not match.
+
+**The recordings.** These are the team's published dataset, pinned to the approved revision:
+
+```sh
+pip install --user "huggingface_hub[cli]"     # provides the hf command
+hf download ragib0/atccast-uwb-demo-recordings uwb-v0.1-recording-demo.zip \
+  --type dataset --revision 02dabdf1b36aee75680784405e631994a45fd584 --local-dir /srv/atc-data
+unzip /srv/atc-data/uwb-v0.1-recording-demo.zip -d /srv/atc-data
+```
+
+The API checks each clip against the manifest's checksum before serving or transcribing it.
+
+## 4. Private files and settings
+
+```sh
+cd deploy
+mkdir -p private && chmod 700 private
+openssl rand -hex 32 > private/relay_token        # the token the API uses to reach the capture service
+cp pages.example.json private/pages.json          # feed id → LiveATC listen page
+cp .env.example .env && chmod 600 .env
+```
+
+Edit `.env`:
+
+| Setting | Value |
+|---|---|
+| `ATC_DATA_ROOT` | the data folder, for example `/srv/atc-data` |
+| `ATC_API_HOST` | `api.atccast.app` (already set) |
+| `ATC_SITE_ORIGIN` | `https://atccast.app` (already set) |
+| `CLOUDFLARE_TUNNEL_TOKEN` | the tunnel token |
+| `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | recommended: an OpenSky API client (below) |
+
+**OpenSky account.** Without one, aircraft positions refresh every 30 seconds on 400 credits a
+day, which several towers' maps can use up. Create a free account at opensky-network.org, create an
+API client on your account page, and put its client ID and secret in `.env`. Once it works,
+`curl https://api.atccast.app/api/aircraft` shows `"authenticated": true` and positions refresh
+every 10 seconds.
+
+Leave the limits at their defaults for the first run. `deploy/.env` and `deploy/private/` are
+ignored by Git; never commit them or paste them anywhere.
+
+In the Cloudflare tunnel's public hostname, the service must be `http://api:8770`.
+Whoever created the tunnel set this in the Cloudflare dashboard (Tunnels → `atccast-pi` → Routes).
+
+## 5. Start it
+
+```sh
+docker compose up -d --build      # the first build takes a while on a Pi
+docker compose ps                 # all three should become "healthy" or "running"
+docker compose logs -f api        # Ctrl-C stops following, not the service
+```
+
+Check it from anywhere:
+
+```sh
+curl https://api.atccast.app/api/health
+```
+
+The reply lists the feeds, which are running now, whether Live is on the air, and how many
+recordings are loaded. At startup the API transcribes each recording once with the Recordings
+model, so the first visitors get answers straight away; this takes a while on a Pi and runs in
+the background. Then open the website and press Listen live on each of the five towers once (a tower stuck on
+"Connecting…" usually has a wrong mount in `pages.json`). The first transmission takes a little while: the
+browser on the Pi has to open the feed first.
+
+Send the project owner the `/api/health` reply and the first 50 lines of
+`docker compose logs api capture`. Check the logs for tokens before sending them.
+
+## Everyday commands
+
+| To | Run (in `deploy/`) |
+|---|---|
+| See status | `docker compose ps` |
+| Follow logs | `docker compose logs -f api capture` |
+| Stop Live, keep everything else | `docker compose stop capture` |
+| Stop everything | `docker compose down` |
+| Update to new code | `git pull && docker compose up -d --build` |
+| Change settings | edit `.env`, then `docker compose up -d` |
+
+Saved transcripts and raw model output go in the `runs` volume, for the team's own review. Live
+runs are deleted after `ATC_RETAIN_DAYS`. Visitors can replay a Live transmission's audio only on
+feeds approved for audio delivery; transcripts on disk are never served.
+
+## Measure before raising limits
+
+The Pi is slow for speech recognition, and each transmission costs a full pass of the model.
+Before raising `ATC_MAX_ACTIVE`, watch a busy hour with two towers on:
+
+- In `docker compose logs api`, the time from a transmission's end to its transcript should stay
+  well under the gap between transmissions. If transcripts fall further and further behind,
+  stay at one tower.
+- `docker stats` shows memory. If the API nears its limit, lower the tower count, not the limit.
+- Each listener of the relayed audio uses about 256 kbit/s of upload. Set
+  `ATC_AUDIO_LISTENERS` to what your upload carries, leaving room for everything else.
+
+Write what you measured in the team's report before changing a limit.
+
+## When something is wrong
+
+| You see | Likely cause |
+|---|---|
+| The API exits at startup, naming a feed and permission | the record doesn't list the feed or doesn't approve a use: fix the record, never the check |
+| The API exits with a checksum error | the model folder is incomplete or a different version: copy it again |
+| Health works but a tower stays on "Connecting…" | `docker compose logs capture`: the LiveATC page may have changed or the feed is down |
+| The site says "busy" | the tower limit is reached; that is working as intended |
+| The site says "off the air" | outside `ATC_ON_AIR_HOURS` (Recordings still work) |
+| Recordings says the server is busy | one recording is transcribed at a time; Live transmissions share the processor |
+| `curl` to the API times out | `docker compose logs cloudflared`; check the tunnel token and hostname |

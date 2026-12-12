@@ -11,7 +11,7 @@ data/
 └── local/            # Optional ignored local mount/symlink to ATC_DATA_ROOT
 ```
 
-Large audio, downloaded datasets, model weights, bulk derived files, and restricted records belong in the shared-drive structure defined by [docs/DATA_MANAGEMENT.md](../docs/DATA_MANAGEMENT.md). Do not copy them into Git and rely on `.gitignore` as the permission control; review the source first.
+Large audio, downloaded datasets, model weights, bulk derived files, and restricted records belong in the shared-drive structure defined by [docs/project/DATA_MANAGEMENT.md](../docs/project/DATA_MANAGEMENT.md). Do not copy them into Git and rely on `.gitignore` as the permission control; review the source first.
 
 Before using a new source:
 

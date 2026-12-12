@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { requestJson } from '../api.js';
+import { HOSTED, requestJson } from '../api.js';
+import { START_VIEW, VIEWS } from '../shell/nav.js';
 import snapshot from '../data/towers.json';
 import { DotGlobe } from '../map/DotGlobe.jsx';
 import { PLANE } from '../map/routePaint.js';
@@ -98,6 +99,7 @@ export default function Home() {
   );
   const clipList = Array.isArray(clips) && clips.length > 0 ? clips : null;
   const stats = landingStats({ towers: snapshot.towers, clips, feeds });
+  const hasRecordings = VIEWS.some((view) => view.id === 'recordings');
   // Example flights on the globe (not live flights): started once its map loads, stopped on leave.
   const stopFlights = useRef(null);
   const onGlobe = useCallback((map, maplibre) => {
@@ -110,11 +112,9 @@ export default function Home() {
       <header className="home-nav">
         <a className="home-brand" href="#home">ATCCast</a>
         <nav aria-label="Views">
-          <a href="#recordings">Recordings</a>
-          <a href="#live">Live</a>
-          <a href="#towers">U.S. towers</a>
+          {VIEWS.filter((view) => view.id !== 'home').map((view) => <a key={view.id} href={`#${view.id}`}>{view.label}</a>)}
         </nav>
-        <a className="home-cta small" href="#recordings">Open the app</a>
+        <a className="home-cta small" href={`#${START_VIEW}`}>Open the app</a>
       </header>
 
       <main>
@@ -126,13 +126,15 @@ export default function Home() {
           <div className="home-hero-copy">
             <h1 id="home-title" className="home-display">Air traffic control, in plain English.</h1>
             <p className="home-lede">
-              Listen to approved recordings, or to any U.S. tower live from LiveATC on your device.
+              {HOSTED
+                ? 'Listen to approved recordings, or live to U.S. towers from LiveATC.net.'
+                : 'Listen to approved recordings, or to any U.S. tower live from LiveATC on your device.'}
               Read the machine transcript and see what each instruction means. Anything uncertain is
               marked, never guessed.
             </p>
             <div className="home-actions">
-              <a className="home-cta primary" href="#recordings">Play a recording</a>
-              <a className="home-cta" href="#live">Listen live</a>
+              {hasRecordings && <a className="home-cta primary" href="#recordings">Play a recording</a>}
+              <a className={hasRecordings ? 'home-cta' : 'home-cta primary'} href="#live">Listen live</a>
             </div>
             <p className="home-hero-note">For learning and research. Not for flying or controlling aircraft.</p>
           </div>
@@ -154,7 +156,7 @@ export default function Home() {
               Recordings come from approved research corpora, each with its source and terms on record.
               Live mode follows the tower you choose and the aircraft near it, with every transmission kept as a strip.
             </p>
-            <a className="home-link" href="#recordings">Browse recordings</a>
+            {hasRecordings && <a className="home-link" href="#recordings">Browse recordings</a>}
           </div>
           <ClipStrips clips={clipList} />
         </section>
@@ -163,7 +165,7 @@ export default function Home() {
           <div className="home-band-copy">
             <h2 id="read-title" className="home-heading">Read every word, then check it.</h2>
             <p>
-              A speech model on your device writes down what it heard. Rules turn standard phrases into
+              {HOSTED ? 'A speech model writes down what it heard.' : 'A speech model on your device writes down what it heard.'} Rules turn standard phrases into
               plain English, and each part of the explanation points back to the exact words it came from.
             </p>
           </div>
@@ -212,12 +214,14 @@ export default function Home() {
         </section>
 
         <section className="home-section home-ways-band" aria-labelledby="ways-title">
-          <h2 id="ways-title" className="home-heading">Three ways in</h2>
+          <h2 id="ways-title" className="home-heading">{hasRecordings ? 'Three ways in' : 'Two ways in'}</h2>
           <div className="home-ways">
-            <a className="home-way" href="#recordings">
-              <h3>Recordings</h3>
-              <p>Transcribe and explain approved clips, and compare the tuned model with the original.</p>
-            </a>
+            {hasRecordings && (
+              <a className="home-way" href="#recordings">
+                <h3>Recordings</h3>
+                <p>Transcribe and explain approved clips, and compare the tuned model with the original.</p>
+              </a>
+            )}
             <a className="home-way" href="#live">
               <h3>Live</h3>
               <p>Pick any U.S. tower, hear its channel as it happens, follow nearby aircraft, and read each transmission as it arrives.</p>
@@ -240,7 +244,7 @@ export default function Home() {
 
         <section className="home-closing" aria-labelledby="closing-title">
           <h2 id="closing-title" className="home-display">Start with one transmission.</h2>
-          <a className="home-cta primary" href="#recordings">Open the app</a>
+          <a className="home-cta primary" href={`#${START_VIEW}`}>Open the app</a>
         </section>
       </main>
 

@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  advisoriesFor, AIRCRAFT_AREA, aircraftFor, distanceNm, emptyAdvisoryText, LIVE_CONTEXT_PATH, loadContext, readContext,
-  SAVED_CONTEXT_PATH, weatherFor,
+  advisoriesFor, contextShown, emptyAdvisoryText, emptyWeatherText, layerTags, LIVE_CONTEXT_PATH,
+  loadContext, readContext, SAVED_CONTEXT_PATH, weatherFor,
 } from '../src/airport-context/client.js';
 
 // The synthetic fixture shared with the Python schema tests.
@@ -25,11 +25,12 @@ function fakeFetch(routes) {
 
 test('a valid context document reads with every layer intact', () => {
   const context = readContext(copy());
-  for (const name of ['advisories', 'weather', 'aircraft']) {
+  for (const name of ['advisories', 'weather']) {
     assert.equal(context[name].state, saved[name].state);
     assert.equal(context[name].items.length, saved[name].items.length);
   }
   assert.equal(context.origin, 'saved');
+  assert.equal('aircraft' in context, false);
 });
 
 test('a contract violation in one layer marks only that layer invalid', () => {
@@ -39,23 +40,26 @@ test('a contract violation in one layer marks only that layer invalid', () => {
   assert.equal(context.weather.state, 'invalid');
   assert.match(context.weather.message, /report_url/);
   assert.equal(context.advisories.state, saved.advisories.state);
-  assert.equal(context.aircraft.state, saved.aircraft.state);
 });
 
 test('an unavailable layer that still lists items is rejected, and a wrong envelope fails the document', () => {
   const doc = copy();
   doc.advisories.state = 'unavailable';
   assert.equal(readContext(doc).advisories.state, 'invalid');
-  assert.throws(() => readContext({ ...copy(), schema_version: 2 }), /schema_version/);
+  assert.throws(() => readContext({ ...copy(), schema_version: 3 }), /schema_version/);
+  // A version 1 file, from before the aircraft layer was dropped, still reads.
+  const old = readContext({ ...copy(), schema_version: 1, aircraft: { anything: true } });
+  assert.equal(old.weather.state, copy().weather.state);
+  assert.equal('aircraft' in old, false);
 });
 
 test('local times and missing retrieval times are contract violations', () => {
   const doc = copy();
   doc.advisories.retrieved_at = '2026-11-27T09:00:00-05:00';
-  doc.aircraft.retrieved_at = null;
+  doc.weather.retrieved_at = null;
   const context = readContext(doc);
   assert.equal(context.advisories.state, 'invalid');
-  assert.equal(context.aircraft.state, 'invalid');
+  assert.equal(context.weather.state, 'invalid');
 });
 
 test('with live mode off the saved file is read and the service is never asked', async () => {
@@ -110,33 +114,29 @@ test('an empty notice list never reads as normal operations', () => {
   }
 });
 
-// JFK, LAX and Teterboro airport reference points.
-const JFK = { faaCode: 'JFK', icao: 'KJFK', latitude: 40.6399, longitude: -73.7787 };
-const LAX = { faaCode: 'LAX', icao: 'KLAX', latitude: 33.9425, longitude: -118.4081 };
-
-test('the aircraft area matches the point and radius the context service asks adsb.lol about', async () => {
-  const service = await readFile(new URL('../../src/atc_api/main.py', import.meta.url), 'utf8');
-  const [, lat, lon, radius] = service.match(/"nyc":\s*\{[^}]*"point":\s*\(([-\d.]+),\s*([-\d.]+),\s*(\d+)\)/);
-  assert.deepEqual(AIRCRAFT_AREA, { latitude: Number(lat), longitude: Number(lon), radiusNm: Number(radius) });
+test('an empty weather list names its coverage, except on an illustrative sample', () => {
+  const coverage = 'NYC area: KJFK, KLGA';
+  for (const origin of ['live', 'saved']) {
+    const text = emptyWeatherText(origin, coverage, false);
+    assert.match(text, /has no report for this airport\. It only covers NYC area: KJFK, KLGA\.$/);
+  }
+  const sample = emptyWeatherText('saved', 'Illustrative fixture; not real weather', true);
+  assert.equal(sample, 'The saved weather list has no report for this airport.');
+  assert.doesNotMatch(sample, /covers|fixture/i);
 });
 
-test('aircraft show only for towers inside the area the source covers, nearest first', () => {
-  const layer = readContext(copy()).aircraft;
-  // Outside the area the section is left out, never shown as "no aircraft".
-  assert.equal(aircraftFor(layer, LAX), null);
-  assert.equal(aircraftFor(layer, { faaCode: 'JFK' }), null);
-  const near = aircraftFor({ ...layer, items: [
-    { ...layer.items[0], aircraft_id: 'far', latitude: 40.9, longitude: -74.1 },
-    { ...layer.items[0], aircraft_id: 'near', latitude: 40.64, longitude: -73.78 },
-  ] }, JFK);
-  assert.deepEqual(near.map((a) => a.aircraft_id), ['near', 'far']);
-  assert.ok(near[0].distance_nm < 1);
-  // In the area, an unavailable or invalid layer lists nothing rather than guessing.
-  assert.deepEqual(aircraftFor({ state: 'unavailable', items: [] }, JFK), []);
-  assert.deepEqual(aircraftFor({ state: 'invalid', message: 'x' }, JFK), []);
+test('a layer shows one sample tag, or its age, never both', () => {
+  const layer = (state, isIllustrative) => ({ state, is_illustrative: isIllustrative });
+  assert.deepEqual(layerTags(layer('stale', true), 'saved'), [{ kind: 'sample', label: 'Illustrative sample' }]);
+  assert.deepEqual(layerTags(layer('available', true), 'live'), [{ kind: 'sample', label: 'Illustrative sample' }]);
+  assert.deepEqual(layerTags(layer('stale', false), 'live'), [{ kind: 'stale', label: 'Last good update' }]);
+  assert.deepEqual(layerTags(layer('stale', false), 'saved'), [{ kind: 'stale', label: 'Older saved snapshot' }]);
+  assert.deepEqual(layerTags(layer('available', false), 'saved'), []);
 });
 
-test('distances are great-circle nautical miles', () => {
-  // JFK to LAX is about 2,145 NM.
-  assert.ok(Math.abs(distanceNm(JFK, LAX) - 2145) < 10);
+test('a hosted build leaves notices and weather out unless it has a context service', () => {
+  assert.equal(contextShown({ hosted: false, live: false }), true);
+  assert.equal(contextShown({ hosted: false, live: true }), true);
+  assert.equal(contextShown({ hosted: true, live: false }), false);
+  assert.equal(contextShown({ hosted: true, live: true }), true);
 });

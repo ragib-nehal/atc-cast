@@ -1,0 +1,10 @@
+# Response headers for the hosted build (Cloudflare Workers static assets).
+# connect-src and media-src must name the API host the build points at (VITE_ATC_API_BASE);
+# the Site workflow replaces API_ORIGIN before deploying. The site is for the team only, so it
+# asks search engines not to index it (see also robots.txt).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' API_ORIGIN https://tiles.openfreemap.org; worker-src 'self' blob:; media-src 'self' blob: API_ORIGIN; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex, nofollow

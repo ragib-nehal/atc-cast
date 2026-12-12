@@ -1,26 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Saved aviation context (data/context.json)",
-  "description": "Three independent context layers. Each is educational context, never evidence about a clip. unavailable means no usable result and carries no items; available includes a successful empty list; stale is an older successful result. rejected_count counts source items dropped by validation. Timestamps are UTC.",
+  "description": "Two independent context layers: FAA notices and weather. Each is educational context, never evidence about a clip. unavailable means no usable result and carries no items; available includes a successful empty list; stale is an older successful result. rejected_count counts source items dropped by validation. Timestamps are UTC.",
   "type": "object",
   "required": [
     "schema_version",
     "advisories",
-    "weather",
-    "aircraft"
+    "weather"
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "advisories": {
       "$ref": "#/$defs/advisory_layer"
     },
     "weather": {
       "$ref": "#/$defs/weather_layer"
-    },
-    "aircraft": {
-      "$ref": "#/$defs/aircraft_layer"
     }
   },
   "additionalProperties": false,
@@ -151,82 +147,6 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/weather"
-          }
-        }
-      },
-      "additionalProperties": false,
-      "if": {
-        "properties": {
-          "state": {
-            "const": "unavailable"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "items": {
-            "maxItems": 0
-          }
-        }
-      },
-      "else": {
-        "properties": {
-          "retrieved_at": {
-            "type": "string"
-          }
-        }
-      }
-    },
-    "aircraft_layer": {
-      "type": "object",
-      "required": [
-        "source",
-        "source_url",
-        "retrieved_at",
-        "data_as_of",
-        "coverage",
-        "is_illustrative",
-        "state",
-        "rejected_count",
-        "items"
-      ],
-      "properties": {
-        "source": {
-          "type": "string",
-          "minLength": 1
-        },
-        "source_url": {
-          "type": "string",
-          "format": "uri"
-        },
-        "retrieved_at": {
-          "$ref": "#/$defs/utc_or_null"
-        },
-        "data_as_of": {
-          "$ref": "#/$defs/utc_or_null"
-        },
-        "coverage": {
-          "type": "string",
-          "minLength": 1
-        },
-        "is_illustrative": {
-          "type": "boolean"
-        },
-        "state": {
-          "enum": [
-            "available",
-            "stale",
-            "unavailable"
-          ]
-        },
-        "rejected_count": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/aircraft"
           }
         }
       },
@@ -387,57 +307,6 @@
           }
         }
       }
-    },
-    "aircraft": {
-      "type": "object",
-      "required": [
-        "aircraft_id",
-        "callsign",
-        "latitude",
-        "longitude",
-        "altitude_ft",
-        "ground_speed_kt",
-        "observed_at"
-      ],
-      "properties": {
-        "aircraft_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "callsign": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "latitude": {
-          "type": "number",
-          "minimum": -90,
-          "maximum": 90
-        },
-        "longitude": {
-          "type": "number",
-          "minimum": -180,
-          "maximum": 180
-        },
-        "altitude_ft": {
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "ground_speed_kt": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "observed_at": {
-          "$ref": "#/$defs/utc"
-        }
-      },
-      "additionalProperties": false
     },
     "airport_id": {
       "type": [

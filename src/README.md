@@ -15,13 +15,13 @@
   (`local_asr.py`) and the explanation rules (`explain.py`). The demo has
   three layers: `app.py` transcribes, explains and saves a clip with no web
   dependency, `web.py` serves the local HTTP API that ATCCast (`web/`) calls
-  ([routes](../docs/API.md)), and `demo.py` is the `atc-demo` command. It never
+  ([routes](../docs/reference/API.md)), and `demo.py` is the `atc-demo` command. It never
   imports data preparation or accepts gold fields. The manifest reader lives
   in `atc_contracts`.
 - `atc_release/`: `airports.py` builds the airport catalog
   (`airports.geojson`) from a pinned OurAirports CSV, checking its SHA-256.
 - `atc_context/`: aviation context parsers. `providers.py` turns FAA NAS
-  Status XML, Aviation Weather Center JSON and adsb.lol JSON into contract
+  Status XML and Aviation Weather Center JSON into contract
   items; `python -m atc_context snapshot` builds a saved `context.json` from
   local files and their `.meta.json` records. It never calls a provider.
 - `atc_api/`: the local live context service for ATCCast's U.S. towers view.
@@ -29,7 +29,7 @@
   Retry-After, last-good data); `main.py` serves `GET /api/context?region=nyc`
   on loopback with the standard library. Run it with
   `python -m atc_api --airports FILE`; see
-  [LIVE_DATA_INTEGRATION.md](../docs/LIVE_DATA_INTEGRATION.md).
+  [LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md).
 - `atc_train/`: preflight for the frozen training release and Whisper LoRA
   fitting (`data.py`, `fit.py`, `profiles.py`).
 
@@ -37,8 +37,8 @@
 depend on `atc_contracts`, and none of them depend on each other. `atc_api`
 also uses `atc_context`'s parsers.
 
-See [the data guide](../docs/DATA_PIPELINE.md) and the
-[training guide](../docs/TRAINING.md) for commands. Preserve these
+See [the data guide](../docs/guides/DATA_PIPELINE.md) and the
+[training guide](../docs/guides/TRAINING.md) for commands. Preserve these
 responsibility boundaries as the rest of the pipeline is added:
 
 ```text

@@ -32,11 +32,11 @@
     },
     "context": {
       "type": "object",
-      "required": ["advisories", "weather", "aircraft"],
+      "required": ["advisories", "weather"],
       "properties": {
         "advisories": {"$ref": "#/$defs/layer"},
         "weather": {"$ref": "#/$defs/layer"},
-        "aircraft": {"$ref": "#/$defs/layer"}
+        "aircraft": {"$ref": "#/$defs/layer", "description": "Only in receipts written before the aircraft layer was removed."}
       },
       "additionalProperties": false
     },

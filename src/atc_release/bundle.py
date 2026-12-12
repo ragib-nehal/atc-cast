@@ -125,7 +125,7 @@ def _check_bundle(root: Path, review: dict) -> dict:
 def _receipt(data: dict, review: dict, review_sha256: str, files: dict[str, str]) -> dict:
     airports, context, clips = data["airports.geojson"], data["context.json"], data["clips.json"]["clips"]
     attribution = [{"name": "OurAirports", "url": "https://ourairports.com/"}]
-    for layer in ("advisories", "weather", "aircraft"):
+    for layer in ("advisories", "weather"):
         attribution.append({"name": context[layer]["source"], "url": context[layer]["source_url"]})
     for clip in clips:
         attribution.append({"name": clip["attribution"], "url": clip["license_url"]})
@@ -144,7 +144,7 @@ def _receipt(data: dict, review: dict, review_sha256: str, files: dict[str, str]
             layer: {"source": context[layer]["source"], "source_url": context[layer]["source_url"],
                     "state": context[layer]["state"], "retrieved_at": context[layer]["retrieved_at"],
                     "is_illustrative": context[layer]["is_illustrative"], "item_count": len(context[layer]["items"])}
-            for layer in ("advisories", "weather", "aircraft")
+            for layer in ("advisories", "weather")
         },
         "clips": [{key: clip[key] for key in ("clip_id", "run_id", "status", "source_id", "source_version",
                                                "audio_sha256")} for clip in clips],

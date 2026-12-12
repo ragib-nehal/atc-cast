@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "advisories": {
     "source": "Synthetic advisory fixture",
     "source_url": "https://example.org/synthetic-fixture",
@@ -56,27 +56,6 @@
         "valid_until": "2026-11-28T12:00:00Z",
         "summary": "Synthetic forecast: wind 280 at 12 knots.",
         "report_url": "https://example.org/synthetic-fixture"
-      }
-    ]
-  },
-  "aircraft": {
-    "source": "Synthetic aircraft fixture",
-    "source_url": "https://example.org/synthetic-fixture",
-    "retrieved_at": "2026-11-27T14:00:00Z",
-    "data_as_of": "2026-11-27T13:59:50Z",
-    "coverage": "Illustrative fixture; synthetic NYC-area positions",
-    "is_illustrative": true,
-    "state": "available",
-    "rejected_count": 1,
-    "items": [
-      {
-        "aircraft_id": "synthetic-ac-1",
-        "callsign": "ZZZ123",
-        "latitude": 40.7,
-        "longitude": -73.9,
-        "altitude_ft": 3000,
-        "ground_speed_kt": 180,
-        "observed_at": "2026-11-27T13:59:50Z"
       }
     ]
   }
