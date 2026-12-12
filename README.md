@@ -12,9 +12,10 @@ recognition uses Apple's MLX, and live listening uses a macOS audio helper.
 
 ## Run it
 
-You need an Apple Silicon Mac running macOS, Python 3.11+, FFmpeg, and
+You need an Apple Silicon Mac running macOS 26 or later for the pinned MLX
+packages, Python 3.11+, FFmpeg, and
 Node 20.19+ or 22.12+. With [Homebrew](https://brew.sh/):
-`brew install python@3.11 ffmpeg node`.
+`brew install python@3.11 ffmpeg node hf`.
 
 **1. Set up once**
 
@@ -26,12 +27,13 @@ cp .env.example .env
 ```
 
 In `.env`, set:
-- `ATC_DATA_ROOT`: the team data folder, outside this checkout;
+- `ATC_DATA_ROOT`: an absolute path to a folder outside this checkout, such as `/Users/your-name/atc-data`;
 - `ATC_DEMO_PYTHON=.venv/bin/python`;
 - `VITE_ATC_CONTEXT_API=http://127.0.0.1:8766`, for live notices and weather.
 
-The demo recordings and models live under `ATC_DATA_ROOT`, never in Git. The
-[demo guide](docs/DEMO.md#models) shows how to download the default model.
+Before running the checks below, use the demo guide to download the
+[recordings](docs/DEMO.md#recordings) and [models](docs/DEMO.md#models) into
+`ATC_DATA_ROOT`.
 
 **2. Check it**
 
@@ -115,22 +117,17 @@ export instead ([replay release](docs/REPLAY_RELEASE.md)).
 
 | Model | Use | In this repo? |
 | --- | --- | --- |
-| `base-4bit`: untuned Whisper large-v3-turbo | The default | Downloaded into the local model cache |
+| `base-4bit`: untuned Whisper large-v3-turbo | Side-by-side comparison in Recordings | Downloaded into the local model cache |
 | `us-atc-v3-fp16`: Whisper large-v3-turbo with a US ATC LoRA | Live U.S. towers | Merged locally from the published adapter |
-| `uwb-lora-fp16` / `-q8` / `-q4`: **our fine-tune on Czech UWB-ATCC audio** | Recordings, model comparison | No. The merged `fp16` weights are in the team Drive's `05_model_cache` |
+| `uwb-lora-fp16` / `-q8` / `-q4`: **our fine-tune on English speech from Czech airspace** | Default recognizer in Recordings (`fp16`) | The merged `fp16` checkpoint is on [Hugging Face](https://huggingface.co/ragib0/atccast-whisper-large-v3-turbo-uwb-mlx-fp16) |
 
 The Czech model's registry entry is in `src/atc_input/local_asr.py`. Its
 results, with adapter SHA-256 `91a112fe…`, are in
 [the report](reports/whisper-turbo-uwb-v0.1.md).
 
-Its weights are not in the repository, by policy: UWB-ATCC is CC BY-NC-SA, so
-they stay in team storage. To use it, copy the merged
-`whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16` folder from the team Drive into
-`$ATC_DATA_ROOT/05_model_cache` as it is, then set
-`ATC_DEMO_MODEL=uwb-lora-fp16` and `ATC_DEMO_COMPARE_MODEL=base-4bit`, and leave
-`ATC_DEMO_MODEL_DIR` empty. Don't merge the adapter again yourself: a fresh MLX
-merge gives different bytes, and the checksum check refuses to load it. The
-[demo guide](docs/DEMO.md#the-czech-fine-tune) has the full steps.
+The [demo guide](docs/DEMO.md#the-czech-fine-tune) pins the Hugging Face
+revision and shows where to download the checkpoint. Use
+`ATC_DEMO_MODEL=uwb-lora-fp16` with `ATC_DEMO_MODEL_DIR` empty.
 
 ## Repository map
 

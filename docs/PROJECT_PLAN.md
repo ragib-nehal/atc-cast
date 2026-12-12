@@ -193,15 +193,32 @@ existing release review:
 - Display transcripts from the covered feeds publicly.
 - Rebroadcast audio from the covered feeds to the approved audience.
 
-The coverage target is all 583 airports in ATCCast's U.S. tower catalog
-(FAA NASR cycle 2026-11-26). Map each airport's ICAO code to the LiveATC
-feed IDs available for that airport. An airport may have multiple feeds or
-none. Apply the authorization to the feed IDs it covers and show availability
-in the tower catalog accordingly.
+The coverage target for broader deployment is all 583 airports in ATCCast's
+U.S. tower catalog (FAA NASR cycle 2026-11-26). Record the written grant, feed
+IDs, audience, and any conditions in `00_governance/permissions/` before
+enabling each broader use.
 
-Record the revised grant, feed list, audience, and any conditions in
-`00_governance/permissions/` before enabling a covered use. Pending that
-record, the December 8 on-device deployment remains the approved scope.
+**December 11 Pi staging decision.** The project owner approves deployment
+testing with ATCCast-generated synthetic audio. A staging feed can exercise
+server transcription, transcript delivery, and audio playback using its own
+feed-specific project permission record. Use a local or access-restricted
+test service. The LiveATC production permission gate still applies to
+LiveATC feeds.
+
+**LiveATC on the Pi for project team members (scope confirmed December 12).**
+
+- [x] **ATCCast project approval granted.** The project owner approves
+  noncommercial use by signed-in project team members. The Pi plays and
+  transcribes covered LiveATC feeds and delivers approved audio and transcripts
+  to team members through an access-controlled tunnel.
+- [x] **LiveATC feed scope confirmed.** Project team members may use the Pi
+  to transcribe any available LiveATC feed serving one of the 583 airports in
+  ATCCast's U.S. tower catalog. An airport may have multiple feeds or none.
+- For each feed enabled on the Pi, map the airport's catalog code (ICAO or FAA
+  identifier) to the actual LiveATC feed ID. Record the grant and the uses it
+  covers in `00_governance/permissions/`. Audio and transcript delivery to the team
+  require the corresponding permissions in the record. Public transcript
+  display and rebroadcast require written permission for those uses.
 
 ### December 10 decision on the Czech model release
 
@@ -221,6 +238,18 @@ record, the December 8 on-device deployment remains the approved scope.
 - **Keep the release scoped to this checkpoint.** The standalone adapter,
   other model variants, and recordings have separate release decisions. Pin
   the Hub commit for any setup instructions that download this release.
+
+### December 11 decision on the recording dataset release
+
+- **Approved for public, noncommercial distribution on Hugging Face.** The
+  release contains the 30 controller clips from the UWB-ATCC development
+  export and the app manifest. Each WAV matches the pinned corpus bytes.
+  The dataset card credits UWB-ATCC and its contributors and records the
+  CC BY-NC-SA 4.0 license.
+- The clip-level review is in
+  `00_governance/releases/hf-recordings-v0.1-review.json`. This decision
+  covers the recording dataset ZIP and its manifest. The saved replay and
+  reference transcripts have separate release scopes.
 
 ### November 27 proposal: live-mode prototype (pending team review)
 

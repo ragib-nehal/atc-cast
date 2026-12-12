@@ -5,15 +5,27 @@ explains what was said. It can also listen to a live U.S. tower that you play
 yourself. The quick start is in the [README](../README.md#run-it). This guide
 covers the parts behind it: models, live feeds, demo day, and scope.
 
-Transcription uses MLX, so the backend needs an Apple Silicon Mac with Python
-3.11 or later and FFmpeg on the path. The web app runs in any current browser.
+Transcription uses MLX, so the backend needs an Apple Silicon Mac with macOS
+26 or later for the pinned packages, Python 3.11 or later, and FFmpeg on the
+path. The web app runs in any current browser.
 
 ## Recordings
 
-Extract `uwb-v0.1-recording-demo.zip` from the restricted team dataset folder
-into a directory outside the Git checkout and point `ATC_DATA_ROOT` at it. The
-backend reads the audio manifest and WAV files. Reference transcripts are used
-for review outside the app and never reach it.
+Download the [30-clip Hugging Face dataset](https://huggingface.co/datasets/ragib0/atccast-uwb-demo-recordings).
+In your shell, set `ATC_DATA_ROOT` to the same absolute path you put in `.env`.
+The commands below pin the dataset revision and extract it into that folder.
+
+```sh
+mkdir -p "$ATC_DATA_ROOT"
+hf download ragib0/atccast-uwb-demo-recordings uwb-v0.1-recording-demo.zip \
+  --type dataset --revision 02dabdf1b36aee75680784405e631994a45fd584 \
+  --local-dir "$ATC_DATA_ROOT"
+unzip "$ATC_DATA_ROOT/uwb-v0.1-recording-demo.zip" -d "$ATC_DATA_ROOT"
+```
+
+Use `ATC_DEMO_MANIFEST=app/development.jsonl` with this download. The backend
+reads the manifest and WAV files. Reference transcripts stay separate for
+review outside the app.
 
 `ATC_DEMO_MANIFEST` picks the manifest, relative to `ATC_DATA_ROOT`. The full
 local import also works with `04_splits/uwb-v0.1/development.jsonl`. List clip
@@ -47,20 +59,20 @@ own `"model"`.
 | --- | --- | --- |
 | `base-4bit` | Untuned Whisper large-v3-turbo, 4-bit | Download (below) |
 | `us-atc-v3-fp16` | Whisper large-v3-turbo with the US ATC LoRA v3 (Thomas Eibner, MIT) merged in. Used for U.S. towers | `scripts/merge_lora_mlx.py` on the published adapter |
-| `uwb-lora-fp16`, `-q8`, `-q4` | Our fine-tune on Czech UWB-ATCC audio ([report](../reports/whisper-turbo-uwb-v0.1.md)) | Copy the merged `fp16` folder from the team Drive ([below](#the-czech-fine-tune)). `q8`/`q4` are registered but not on Drive yet: make them from `fp16` with `scripts/quantize_mlx_whisper.py` |
+| `uwb-lora-fp16`, `-q8`, `-q4` | Our fine-tune on English speech from Czech airspace ([report](../reports/whisper-turbo-uwb-v0.1.md)) | Download the merged `fp16` model [below](#the-czech-fine-tune). Use `scripts/quantize_mlx_whisper.py` to build `q8` or `q4` locally. |
 
 Download the untuned model once:
 
 ```sh
-model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-4bit"
+model_revision=0f058d38170d183f9fdee07908f5b515d91793a8
+model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-4bit/$model_revision"
 hf download mlx-community/whisper-large-v3-turbo-4bit config.json model.safetensors \
-  --revision 0f058d38170d183f9fdee07908f5b515d91793a8 --local-dir "$model_dir"
+  --revision "$model_revision" --local-dir "$model_dir"
 mv "$model_dir/model.safetensors" "$model_dir/weights.safetensors"
 ```
 
-Set `ATC_DEMO_MODEL_DIR` when the files sit directly in a folder instead of
-under `<cache>/<revision>/`. Measurements are in
-[the app model comparison](../reports/app-model-comparison-2026-12-03.md).
+Use `ATC_DEMO_COMPARE_MODEL=base-4bit` to load it alongside the fine-tune.
+Measurements are in [the app model comparison](../reports/app-model-comparison-2026-12-03.md).
 
 The Czech model is the project's own fine-tune. On U.S. audio it invented
 words, because it only ever heard Czech airspace. U.S. feeds therefore use the
@@ -82,12 +94,14 @@ the folder as it is. Don't merge the adapter again with
 `scripts/merge_lora_mlx.py`: a fresh MLX merge gives different bytes, and the
 checksum check refuses to load it.
 
-1. Download the merged folder, unzip it, and put it in the cache under the
-   same name, with the three files directly inside:
+1. Download the published checkpoint and conversion receipt into the app's
+   model cache. The command pins the release revision.
 
    ```sh
-   mkdir -p "$ATC_DATA_ROOT/05_model_cache"
-   mv ~/Downloads/whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16 "$ATC_DATA_ROOT/05_model_cache/"
+   model_dir="$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16"
+   hf download ragib0/atccast-whisper-large-v3-turbo-uwb-mlx-fp16 \
+     config.json weights.safetensors receipt.json \
+     --revision 87ad72841043dee3920af2e9dc12287d0fb8c10e --local-dir "$model_dir"
    ```
 
 2. Check the download:
@@ -112,11 +126,11 @@ checksum check refuses to load it.
    `Model uwb-lora-fp16 (selected): files verified`. Until `q8` and `q4` are
    made, it also warns that their files are missing.
 
-The merged FP16 checkpoint is approved for a public Hugging Face release
-under CC BY-NC-SA 4.0 for the ATCCast fine-tune, with OpenAI's MIT notice
-included for the base model. The [release decision](PROJECT_PLAN.md#december-10-decision-on-the-czech-model-release)
-lists the approved files. Use the team-storage copy for the steps above. Keep
-weights out of Git.
+The [published model card](https://huggingface.co/ragib0/atccast-whisper-large-v3-turbo-uwb-mlx-fp16)
+documents the ATCCast fine-tune's CC BY-NC-SA 4.0 license and includes
+OpenAI's MIT notice for the base model. The
+[release decision](PROJECT_PLAN.md#december-10-decision-on-the-czech-model-release)
+lists the approved files.
 
 ## Aircraft and routes
 
