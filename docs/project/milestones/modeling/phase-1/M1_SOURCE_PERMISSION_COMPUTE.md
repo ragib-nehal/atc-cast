@@ -12,7 +12,7 @@ without creating an unreviewed data liability.
 ## Prerequisites
 
 - Read the PRD data-acquisition and nonfunctional-requirement sections.
-- Read `docs/RESOURCES.md` and `docs/DATA_MANAGEMENT.md`.
+- Read `docs/project/RESOURCES.md` and `docs/project/DATA_MANAGEMENT.md`.
 - Confirm the four team members, lane assignments, availability, and reviewer
   pairings.
 - Create a milestone issue or board entry using the tracking fields in this
@@ -28,7 +28,7 @@ without creating an unreviewed data liability.
 - [ ] Retain a dated copy of the governing terms or written permission.
 - [ ] Record known or unresolved overlap with each ASR candidate's training data.
 - [ ] Propose one primary source and one fallback for team approval.
-- [ ] Update `docs/RESOURCES.md` and `data/manifests/source_registry.csv`
+- [ ] Update `docs/project/RESOURCES.md` and `data/manifests/source_registry.csv`
       together when the decision changes.
 
 ### 2. Verify storage and access

@@ -193,7 +193,7 @@ decide whether a clip contains altitude/heading commands.
 The reference directory is created with owner-only local permissions. Google
 Drive and other shared systems need their own ACLs; local modes do not enforce
 cloud access. The data owner must restrict source catalogs, source transcripts,
-and locked test references as described in [DATA_MANAGEMENT.md](DATA_MANAGEMENT.md).
+and locked test references as described in [DATA_MANAGEMENT.md](../project/DATA_MANAGEMENT.md).
 
 ## Use inputs in ASR
 

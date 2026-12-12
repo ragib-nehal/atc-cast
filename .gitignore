@@ -39,7 +39,7 @@ data/interim/
 data/processed/
 models/
 artifacts/
-reports/generated/
+docs/reports/generated/
 *.ckpt
 *.safetensors
 *.pt

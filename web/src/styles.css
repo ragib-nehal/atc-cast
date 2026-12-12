@@ -1,4 +1,4 @@
-/* ATCCast. Roles follow DESIGN.md: platinum page, navy ink and navigation, sky bands, steel
+/* ATCCast. Roles follow docs/product/DESIGN.md: platinum page, navy ink and navigation, sky bands, steel
    blue for selection, live and evidence, instrument cyan only for keyboard focus. Atkinson
    Hyperlegible reads; Figtree (600) sets the landing headings, page titles and the wordmark. */
 
@@ -23,7 +23,7 @@
 }
 
 :root {
-  /* Palette (DESIGN.md "Blue palette"): the Coolors set e7ecef platinum, 1d3354 navy (deepened from the set's 274c77), 6096ba steel,
+  /* Palette (docs/product/DESIGN.md "Blue palette"): the Coolors set e7ecef platinum, 1d3354 navy (deepened from the set's 274c77), 6096ba steel,
      a3cef1 sky and 8b8c89 gray. Text uses deepened steel and gray where the originals miss AA;
      instrument cyan stays for focus, glass-cockpit green and taxiway-sign amber for results. */
   --page: #e7ecef;
@@ -72,7 +72,7 @@
   --sans: "Atkinson Hyperlegible Next", "Avenir Next", system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --display: "Figtree", "Avenir Next", system-ui, sans-serif;
-  /* Motion (DESIGN.md "Motion"): one ease-out for answers to an action, one for sheets. */
+  /* Motion (docs/product/DESIGN.md "Motion"): one ease-out for answers to an action, one for sheets. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -241,7 +241,7 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
   outline-offset: -3px;
 }
 
-/* ---- Motion: only where something arrives, opens or answers a press (DESIGN.md "Motion") ---- */
+/* ---- Motion: only where something arrives, opens or answers a press (docs/product/DESIGN.md "Motion") ---- */
 /* Press feedback on the buttons people press most; quick enough for tens of presses a day. */
 .button, .listen-button, .recording-action, .home-cta { transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out); }
 .button:active:not(:disabled), .listen-button:active:not(:disabled), .recording-action:active:not(:disabled), .home-cta:active { transform: scale(.97); }

@@ -15,14 +15,14 @@ fallback, navigation, the landing stats, and palette contrast.
 ## Home
 
 ATCCast opens on **Home** (`#home`), a full-bleed landing page outside the app
-shell: a photo hero (`public/img/`, Unsplash, see `docs/RESOURCES.md`), a stats
+shell: a photo hero (`public/img/`, Unsplash, see `docs/project/RESOURCES.md`), a stats
 band, bands on listening, reading and the three result states, the tower globe,
 and links into the three views. `home/stats.js` decides which figures show: the
 tower count always, clip and live-feed counts only when their API answers. The
 globe (`map/DotGlobe.jsx`) is MapLibre's globe projection over
 `src/data/landDots.json`, Natural Earth land sampled by
 `tools/build_land_dots.py`, so it needs no tiles. See
-[DESIGN.md](../DESIGN.md#atccast-redesign-december-7-design-pass).
+[DESIGN.md](../docs/product/DESIGN.md#atccast-redesign-december-7-design-pass).
 
 ## App shell
 
@@ -34,7 +34,7 @@ screens, a top bar with a menu sheet below 1000 px), `shell/PageHeader.jsx`
 
 ## Recordings
 
-Start the [local Python recording demo](../docs/DEMO.md) with
+Start the [local Python recording demo](../docs/guides/DEMO.md) with
 `./scripts/dev demo --port 8770` from the repository root, then start Vite.
 `ATC_RECORDING_PORT` can select a different Python server port. Vite forwards
 the recorded clip list, WAV requests, and transcription requests on loopback.
@@ -43,18 +43,18 @@ It uses the Python demo's approved manifest and pinned local recognizer.
 Vite also reads the `ATC_` keys and `VITE_ATC_CONTEXT_API` from the repository's
 gitignored `.env` (see `.env.example`); a variable set in the shell wins. With
 `ATC_APP_REPLAY_DIR` set to a replay export, Recordings and Home play that saved
-replay when the Python demo is off ([replay runbook](../docs/REPLAY_RELEASE.md)).
+replay when the Python demo is off ([replay runbook](../docs/guides/REPLAY_RELEASE.md)).
 
 On **Recordings**, playback and results lead, with the world map
 and recording list alongside on desktop and below on phones. This carries
-forward the [listening-first comparison](../DESIGN.md) from the first, Python-served UI.
+forward the [listening-first comparison](../docs/product/DESIGN.md) from the first, Python-served UI.
 The world map uses the demo's bundled Natural Earth asset and shows only regions
 recognized from the returned clip contexts. The **U.S. towers** view remains
 available in the top navigation.
 
 For handoff review, use the three approved clips listed in the local demo guide.
 Append `?layout=map-first` to the Vite dev URL to compare the same clips in
-map-first order. The [design comparison](../DESIGN.md#atccast-recordings) records
+map-first order. The [design comparison](../docs/product/DESIGN.md#atccast-recordings) records
 the choice and review measurements.
 In the explained result, select the callsign and instruction value to check their
 highlighted transcript spans. The uncertain and unsupported results should
@@ -77,7 +77,7 @@ transmission is linked to an aircraft only when it came from a real live feed an
 its explained callsign exactly matches the aircraft's broadcast callsign.
 
 The Live tab needs the Python demo running with `ATC_OPENSKY=1` (see the
-[demo guide](../docs/DEMO.md)). Vite forwards `/api/model`,
+[demo guide](../docs/guides/DEMO.md)). Vite forwards `/api/model`,
 `/api/aircraft`, `/api/flight/*`, and `/api/live/*`.
 
 ## U.S. towers
@@ -124,7 +124,7 @@ station.
   illustrative.
 - The upstream terms (FAA, NWS, adsb.lol) are not cleared for sharing. Keep
   live use on your own machine. See
-  [LIVE_DATA_INTEGRATION.md](../docs/LIVE_DATA_INTEGRATION.md).
+  [LIVE_DATA_INTEGRATION.md](../docs/guides/LIVE_DATA_INTEGRATION.md).
 
 ## Components
 

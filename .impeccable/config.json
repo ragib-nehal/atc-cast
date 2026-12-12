@@ -17,7 +17,7 @@
           "web/src/live/exchange.css"
         ],
         "createdAt": "2026-12-07T07:59:49.686Z",
-        "reason": "User confirmed: flight strips kept as the signature element; the coloured edge is documented in DESIGN.md"
+        "reason": "User confirmed: flight strips kept as the signature element; the coloured edge is documented in docs/product/DESIGN.md"
       }
     ]
   }

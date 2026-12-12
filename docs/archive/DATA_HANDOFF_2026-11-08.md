@@ -13,7 +13,7 @@ match to individual planes. The current product scope also uses recorded clips.
 - A UWB-ATCC local-export adapter and development-only pilot selection.
 - The Google Drive data folders are created in Mohamed's account. They are private for now; team access and local sync still need to be checked.
 
-Run instructions and limits are in [DATA_PIPELINE.md](../DATA_PIPELINE.md).
+Run instructions and limits are in [DATA_PIPELINE.md](../guides/DATA_PIPELINE.md).
 Tests use generated tones and invented text. They do not establish ASR quality.
 
 ## Next work

@@ -11,7 +11,7 @@ The CTP team is building a web experience for aviation enthusiasts who want to u
 - Make the experience recognizable through its map, audio playback, and transcript evidence. Give motion a job in that sequence.
 - Ground visual and copy choices in the project research below. Compare layouts with the same content so a palette change cannot stand in for a better design.
 
-Start by reading [repository guidance](../../AGENTS.md), [product context](../../PRODUCT.md), [the PRD](../ATC_Plain_English_PRD.md), and [the local demo guide](../DEMO.md). The existing product scope is approved recorded audio for education and research. The team chat emphasized faithful plain-English explanations, exact critical fields, and uncertainty when the model cannot support an interpretation.
+Start by reading [repository guidance](../../AGENTS.md), [product context](../product/PRODUCT.md), [the PRD](../product/ATC_Plain_English_PRD.md), and [the local demo guide](../guides/DEMO.md). The existing product scope is approved recorded audio for education and research. The team chat emphasized faithful plain-English explanations, exact critical fields, and uncertainty when the model cannot support an interpretation.
 
 ## The design problem
 
@@ -52,7 +52,7 @@ Read [the result schema](../../data/schemas/demo_result.schema.json) before rend
 
 The demo guide lists three real clips that cover an explained descent, an unclear heading, and an unsupported direct-to. The explained heading used in the earlier preview was illustrative. Label placeholders and synthetic cases and use the three existing recordings to verify the real flow locally. Use synthetic examples for screenshots or inputs sent to external design services. Keep private data and generated outputs local, keep the locked test closed, and keep the Python loader's data and provenance boundaries.
 
-For local review, the existing ignored `.env` configures the demo. From the checkout, run `./scripts/dev demo --port 8770` and open `http://127.0.0.1:8770/`. Use `./scripts/dev test` for the repository tests. Pick another free loopback port if needed. See the [demo guide](../DEMO.md) for setup on a fresh checkout.
+For local review, the existing ignored `.env` configures the demo. From the checkout, run `./scripts/dev demo --port 8770` and open `http://127.0.0.1:8770/`. Use `./scripts/dev test` for the repository tests. Pick another free loopback port if needed. See the [demo guide](../guides/DEMO.md) for setup on a fresh checkout.
 
 ## How to work with Claude Code
 

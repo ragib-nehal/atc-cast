@@ -6,7 +6,7 @@ allowlist of these paths (`vite.config.js`), so the browser sees one origin.
 
 ## Recording and live service (`./scripts/dev demo`, port 8770)
 
-Source: [`src/atc_input/web.py`](../src/atc_input/web.py). `/` only points to the app. POST requests must
+Source: [`src/atc_input/web.py`](../../src/atc_input/web.py). `/` only points to the app. POST requests must
 come from the same origin. Errors are JSON `{"error": "<message for the listener>"}`.
 
 ### Recordings
@@ -15,7 +15,7 @@ come from the same origin. Errors are JSON `{"error": "<message for the listener
 | --- | --- | --- |
 | GET | `/api/clips` | The manifest's clips, in display order |
 | GET | `/api/model` | The loaded recognizer(s) and their provenance labels |
-| POST | `/api/clips/<clip_id>/process[?model=<name>]` | Transcribes and explains one clip, and saves a run record ([result contract](../data/schemas/demo_result.schema.json)) |
+| POST | `/api/clips/<clip_id>/process[?model=<name>]` | Transcribes and explains one clip, and saves a run record ([result contract](../../data/schemas/demo_result.schema.json)) |
 | GET | `/audio/<clip_id>` | The clip's WAV, checksum-verified against the manifest (supports `Range`) |
 
 ### Live
@@ -49,9 +49,9 @@ reply is saved beside the run as `<run_id>.chatgpt.json`.
 
 ## Hosted mode (the team's Pi, `python -m atc_input.public`)
 
-Source: [`src/atc_input/public.py`](../src/atc_input/public.py) and `PublicPolicy` in
-[`src/atc_input/web.py`](../src/atc_input/web.py). The same server, reached at
-`https://api.atccast.app` through a Cloudflare Tunnel; setup is in [`deploy/README.md`](../deploy/README.md).
+Source: [`src/atc_input/public.py`](../../src/atc_input/public.py) and `PublicPolicy` in
+[`src/atc_input/web.py`](../../src/atc_input/web.py). The same server, reached at
+`https://api.atccast.app` through a Cloudflare Tunnel; setup is in [`deploy/README.md`](../../deploy/README.md).
 It answers only its configured `Host`, sends CORS only to `https://atccast.app`, and marks every
 reply `X-Robots-Tag: noindex`.
 
@@ -68,11 +68,11 @@ lists `live_now`) and `off_air` (outside the on-air window, 08:00 to midnight by
 
 ## Notices and weather (`python -m atc_api`, port 8766, optional)
 
-Source: [`src/atc_api/main.py`](../src/atc_api/main.py).
+Source: [`src/atc_api/main.py`](../../src/atc_api/main.py).
 
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/api/context?region=<id>` | FAA notices, weather, and airport layers for one region, cached locally |
 
 Vite proxies `/api/context` only when `VITE_ATC_CONTEXT_API` is set. Otherwise
-the app shows the saved snapshot. See [LIVE_DATA_INTEGRATION.md](LIVE_DATA_INTEGRATION.md).
+the app shows the saved snapshot. See [LIVE_DATA_INTEGRATION.md](../guides/LIVE_DATA_INTEGRATION.md).

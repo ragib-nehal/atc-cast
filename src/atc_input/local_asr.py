@@ -52,7 +52,7 @@ RECOGNIZERS = {
     "uwb-lora-fp16": {
         "label": "Whisper large-v3-turbo + UWB-ATCC LoRA, fp16",
         "model": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16",
-        # Adapter SHA-256 from reports/whisper-turbo-uwb-v0.1.md, merged into the pinned base.
+        # Adapter SHA-256 from docs/reports/whisper-turbo-uwb-v0.1.md, merged into the pinned base.
         "revision": "adapter-91a112fe9250c7af",
         "dir": "whisper-large-v3-turbo-uwb-v0.1-lora-mlx-fp16",
         "files": {

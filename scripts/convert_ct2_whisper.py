@@ -9,7 +9,7 @@
 Presets:
   us-atc  the public US ATC LoRA (Live), downloaded at its pinned revision;
   uwb     the team's Czech UWB-ATCC LoRA (Recordings), read from private project storage and
-          checked against the sha256 recorded in reports/whisper-turbo-uwb-v0.1.md;
+          checked against the sha256 recorded in docs/reports/whisper-turbo-uwb-v0.1.md;
   base    the untuned model (Recordings' comparison), no adapter.
 
 Needs the [train] and [server] extras (torch, transformers, peft, huggingface-hub, ctranslate2).
@@ -37,7 +37,7 @@ BASE = "openai/whisper-large-v3-turbo"
 BASE_REVISION = "41f01f3fe87f28c78e2fbf8b568835947dd65ed9"
 US_ATC = "thomaseibner/whisper-large-v3-turbo-us-atc-v3"
 US_ATC_REVISION = "d1ec48290647ea6daf0602c48ef77c7d288d5983"
-# The team's adapter (reports/whisper-turbo-uwb-v0.1.md). It is private; only its checksum is public.
+# The team's adapter (docs/reports/whisper-turbo-uwb-v0.1.md). It is private; only its checksum is public.
 UWB_ADAPTER_SHA256 = "91a112fe9250c7afe689f24e2d9d402238077935adbe01f5a26ff9370190dc78"
 PRESETS = ("us-atc", "uwb", "base")
 # faster-whisper reads these next to model.bin: the tokenizer and the 128-bin mel settings.
@@ -89,7 +89,7 @@ def main() -> int:
     elif args.preset == "uwb":
         adapter_dir = args.adapter
         adapter = {"name": "uwb-v0.1-lora", "source": "private project storage",
-                   "report": "reports/whisper-turbo-uwb-v0.1.md"}
+                   "report": "docs/reports/whisper-turbo-uwb-v0.1.md"}
     if adapter:
         inputs |= {f"adapter/{p.name}": sha256(p) for p in sorted(adapter_dir.iterdir()) if p.is_file()}
 

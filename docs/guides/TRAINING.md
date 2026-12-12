@@ -14,7 +14,7 @@ and stays separate from training.
   test data remain outside the training workflow.
 
 The release's pair counts, export hashes and reserved clip IDs live in
-[`data/manifests/releases/uwb-v0.1.json`](../data/manifests/releases/uwb-v0.1.json).
+[`data/manifests/releases/uwb-v0.1.json`](../../data/manifests/releases/uwb-v0.1.json).
 The trainer pins that file's checksum, so changing the release means
 publishing a new version. The preflight checks the frozen export hashes, recording-group boundaries,
 file checksums, WAV headers and durations. Either the local export or the

@@ -4,7 +4,7 @@
 **Updated:** November 26, 2026  
 **Horizon:** Six weeks  
 **Team:** Four members, assigned below as A–D until names are added  
-**Product authority:** [ATC_Plain_English_PRD.md](ATC_Plain_English_PRD.md)
+**Product authority:** [ATC_Plain_English_PRD.md](../product/ATC_Plain_English_PRD.md)
 
 ## 1. Outcome and operating rule
 
@@ -16,7 +16,7 @@ Each phase has a minimum exit gate. The team may move to the next phase only whe
 
 Mohamed's data-intake work now covers local audio checks, source-review records,
 grouped splits, and separate inference/reference files. See
-[the handoff](archive/DATA_HANDOFF_2026-11-08.md). Real-data import, the 30-clip pilot,
+[the handoff](../archive/DATA_HANDOFF_2026-11-08.md). Real-data import, the 30-clip pilot,
 the ten-clip ASR trial, and the full one-clip slice remain open. No phase gate
 has closed on the strength of synthetic software tests.
 
@@ -24,7 +24,7 @@ has closed on the strength of synthetic software tests.
 
 The team added LoRA fine-tuning of a pinned, pretrained Whisper checkpoint
 as an ASR candidate experiment (issue #13). The workflow is in
-[TRAINING.md](TRAINING.md) and [GPU_TRAINING.md](GPU_TRAINING.md). Mohamed
+[TRAINING.md](../guides/TRAINING.md) and [GPU_TRAINING.md](../guides/GPU_TRAINING.md). Mohamed
 runs the Whisper large-v3-turbo experiment on the team's CUDA GPU. The
 tiny.en profile is a local pipeline check.
 
@@ -100,7 +100,7 @@ Guardrails:
 ### December 7 decision: live notices and weather in ATCCast, local only
 
 The live context service from the `app-demo` branch now backs ATCCast's
-**U.S. towers** view. The brief is [LIVE_DATA_INTEGRATION.md](LIVE_DATA_INTEGRATION.md),
+**U.S. towers** view. The brief is [LIVE_DATA_INTEGRATION.md](../guides/LIVE_DATA_INTEGRATION.md),
 and its Option A was chosen: run the tested Python service and read its one endpoint.
 
 - **What it shows.** Tower details show FAA NAS Status notices
@@ -131,7 +131,7 @@ and its Option A was chosen: run the tested Python service and read its one endp
   sidebar shell, and card layouts on Recordings, Live and U.S. towers, after the
   team's Shopify admin reference. Home became a full-bleed photo landing page
   after the Aerive reference. Serif type is used for Home and page titles. Flight
-  strips stay. See DESIGN.md, "ATCCast redesign".
+  strips stay. See [DESIGN.md](../product/DESIGN.md), "ATCCast redesign".
 
 ### December 7 decision: replay releases, and one aircraft source per view
 
@@ -141,7 +141,7 @@ and its Option A was chosen: run the tested Python service and read its one endp
   altitude or heading command is accepted only when its reading is complete,
   and a run saved before the reading existed is refused. The catalog also
   carries the manifest's public `context` and `manifest_version`, which the
-  Recordings page shows. Steps: [REPLAY_RELEASE.md](REPLAY_RELEASE.md).
+  Recordings page shows. Steps: [REPLAY_RELEASE.md](../guides/REPLAY_RELEASE.md).
   `app-demo`'s APP0–APP6 milestone pages were not ported; this section and the
   runbook replace them.
 - **Saved recordings.** When the recording service isn't running, Recordings
@@ -183,7 +183,7 @@ and its Option A was chosen: run the tested Python service and read its one endp
   permission.
 
 Track the source decision in [RESOURCES.md](RESOURCES.md#live-atc-audio) and
-the [source registry](../data/manifests/source_registry.csv).
+the [source registry](../../data/manifests/source_registry.csv).
 
 **December 11 update.** ATCCast approves the following uses for the hosted
 deployment, subject to written permission from LiveATC for each use and the
@@ -226,7 +226,7 @@ LiveATC feeds.
   approval covers the merged UWB v0.1 MLX FP16 checkpoint used by Recordings
   (`uwb-lora-fp16`). The release includes the verified `config.json`,
   `weights.safetensors`, and `receipt.json`, with the model card and license
-  notices. See the [demo guide](DEMO.md#the-czech-fine-tune) for the checksums.
+  notices. See the [demo guide](../guides/DEMO.md#the-czech-fine-tune) for the checksums.
 - **License the ATCCast fine-tune under CC BY-NC-SA 4.0.** Use
   `cc-by-nc-sa-4.0` in the model card and credit the [UWB-ATCC corpus and its
   maintainers](https://huggingface.co/datasets/Jzuluaga/uwb_atcc#citation-information).
@@ -256,7 +256,7 @@ LiveATC feeds.
 Mohamed asked for a live, map-led experience: aircraft on a clickable map,
 live ATC audio with on-device transcription, and per-aircraft history. The
 `mohamed/frontend-listening-map` branch adds a **prototype** that stays inside
-current permissions. The MVP scope in PRODUCT.md is unchanged until the team
+current permissions. The MVP scope in [PRODUCT.md](../product/PRODUCT.md) is unchanged until the team
 approves this proposal.
 
 - **The default channel simulates live audio.** It replays approved `uwb-v0.1` app

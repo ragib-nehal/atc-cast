@@ -1,7 +1,7 @@
 // Reads the aviation context (FAA notices, weather, aircraft) from the local
 // context service (src/atc_api), or from the saved data/context.json when the
 // service is off or failing. Contract: data/schemas/aviation_context.schema.json.
-// Ported from app-demo's frontend/src/data/client.ts; see docs/LIVE_DATA_INTEGRATION.md.
+// Ported from app-demo's frontend/src/data/client.ts; see docs/guides/LIVE_DATA_INTEGRATION.md.
 // Pure module (no DOM, no import.meta), so node --test can exercise it.
 
 export const LIVE_CONTEXT_PATH = 'api/context?region=nyc';

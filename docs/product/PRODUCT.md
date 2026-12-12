@@ -52,7 +52,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 
 - Use curated, permissioned recordings with known clip boundaries; no arbitrary public uploads.
 - Use live audio only from feeds with permission on record. LiveATC.net feeds for JFK, LGA, and EWR are approved for noncommercial on-device testing under the operator's recorded conditions. Play, capture, and transcribe the audio on the same device, credit LiveATC.net, and avoid excessive connections. The permission excludes rebroadcast and public redistribution of the audio.
-- Project team members may use the Pi for noncommercial transcription of any available LiveATC feed serving one of the 583 airports in the U.S. tower catalog. The permission record for each enabled feed governs audio and transcript delivery. See the [deployment decision](docs/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
+- Project team members may use the Pi for noncommercial transcription of any available LiveATC feed serving one of the 583 airports in the U.S. tower catalog. The permission record for each enabled feed governs audio and transcript delivery. See the [deployment decision](../project/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 - A live transmission is linked to an aircraft only when its explained callsign exactly matches a broadcast callsign. Recordings and stand-in or simulated feeds are never linked to aircraft flying now.
 - FAA notices and weather run through a local-only context service. Each layer states its source, fetch time, and whether it is live, stale, or unavailable; an empty list is never presented as normal operations.
 - Support English transmissions in one selected recording or phraseology context before making broader claims.
@@ -66,7 +66,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 - Use pretrained ASR rather than training a new speech recognizer within the six-week minimum. LoRA fine-tuning of a pinned pretrained model is an optional experiment, adopted only on validation evidence.
 - Treat public availability, dataset licensing, media redistribution, and third-party processing permission as separate checks.
 - No paid infrastructure, public deployment, or live inference on every interaction is required for the minimum demo.
-- The team approves hosting ATCCast with LiveATC capture and transcription on the listener's device. Release timing follows the existing gates for audience and content. See the [deployment decision](docs/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
+- The team approves hosting ATCCast with LiveATC capture and transcription on the listener's device. Release timing follows the existing gates for audience and content. See the [deployment decision](../project/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 
 ## Brand Commitments
 
@@ -78,10 +78,10 @@ The visual system is recorded in `DESIGN.md`.
 
 ## Evidence on Hand
 
-- `docs/ATC_Plain_English_PRD.md` contains the detailed product specification, proposed metrics, record contract, research basis, and intended-use boundary.
-- `docs/PROJECT_PLAN.md` defines four delivery phases, eight milestones, four-person participation, phase gates, reduced-scope paths, and stretch work.
-- `docs/RESOURCES.md` catalogs candidate datasets, models, research references, compute, APIs, and hosting options.
-- `docs/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, manifests, split controls, and release review.
+- `docs/product/ATC_Plain_English_PRD.md` contains the detailed product specification, proposed metrics, record contract, research basis, and intended-use boundary.
+- `docs/project/PROJECT_PLAN.md` defines four delivery phases, eight milestones, four-person participation, phase gates, reduced-scope paths, and stretch work.
+- `docs/project/RESOURCES.md` catalogs candidate datasets, models, research references, compute, APIs, and hosting options.
+- `docs/project/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, manifests, split controls, and release review.
 - `data/manifests/source_registry.csv` records the initial candidate and blocked-source decisions.
 - `web/src/data/towers.json` is the bundled FAA NASR snapshot of towered airports, with its cycle date and checksum.
 

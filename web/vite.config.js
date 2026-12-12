@@ -15,13 +15,13 @@ const env = (name) => process.env[name] ?? localEnv[name];
 // (e.g. data/local/app); never commit it.
 const samplesDir = resolve(here, '../data/samples/app');
 const dataDirs = [env('ATC_APP_DATA_DIR') && resolve(env('ATC_APP_DATA_DIR')), samplesDir].filter(Boolean);
-// A replay export (python -m atc_release.replay; docs/REPLAY_RELEASE.md): its data/clips.json
+// A replay export (python -m atc_release.replay; docs/guides/REPLAY_RELEASE.md): its data/clips.json
 // and audio/<clip_id>.wav let Recordings play saved results without the Python server. The
 // synthetic clips.json fixture is never served: it would show invented clips as recordings.
 const replayDir = env('ATC_APP_REPLAY_DIR') && resolve(env('ATC_APP_REPLAY_DIR'));
 // The local context service (python -m atc_api). When set, /api/context is proxied to
 // it and the page asks it before the saved context.json. Local only; see
-// docs/LIVE_DATA_INTEGRATION.md.
+// docs/guides/LIVE_DATA_INTEGRATION.md.
 const contextApi = env('VITE_ATC_CONTEXT_API');
 
 const port = Number(env('ATC_RECORDING_PORT') || 8770);

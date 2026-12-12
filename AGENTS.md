@@ -2,11 +2,12 @@
 
 ## Read first
 
-- `PRODUCT.md` is the durable product context for users, purpose, positioning, constraints, and principles.
-- `docs/ATC_Plain_English_PRD.md` is the detailed product specification.
-- `docs/PROJECT_PLAN.md` defines phase gates, current scope, and sequencing.
-- `docs/RESOURCES.md` records approved, candidate, and blocked resources.
-- `docs/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, and data lifecycle.
+- `docs/product/PRODUCT.md` is the durable product context for users, purpose, positioning, constraints, and principles.
+- `docs/product/DESIGN.md` is the design system for the web app (design tooling should read it from there).
+- `docs/product/ATC_Plain_English_PRD.md` is the detailed product specification.
+- `docs/project/PROJECT_PLAN.md` defines phase gates, current scope, and sequencing.
+- `docs/project/RESOURCES.md` records approved, candidate, and blocked resources.
+- `docs/project/DATA_MANAGEMENT.md` defines the shared-drive boundary, access model, and data lifecycle.
 - The nearest nested `AGENTS.md` adds path-specific rules.
 
 ## Product guardrails

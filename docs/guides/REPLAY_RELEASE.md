@@ -9,7 +9,7 @@ The exporter and bundler come from the `app-demo` branch (its APP1 and APP5
 milestones). They were adapted to this branch's result record: a run carries the
 clause-by-clause `understanding`, and an `explained` run may have no altitude or
 heading command when every clause is understood (the December 3 scope decision
-in [PROJECT_PLAN.md](PROJECT_PLAN.md)).
+in [PROJECT_PLAN.md](../project/PROJECT_PLAN.md)).
 
 Nothing in this runbook goes into Git. Runs, reviews, audio, exports, releases
 and receipts stay in the protected data root (`ATC_DATA_ROOT`, for example

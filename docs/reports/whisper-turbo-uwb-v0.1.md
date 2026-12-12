@@ -20,7 +20,7 @@ the same 1,835 validation recordings.
 
 The locked project holdout and the upstream test remained closed during
 selection. The same normalizer and decoding settings were used for the base
-and adapter runs. The recipe is documented in [GPU training](../docs/GPU_TRAINING.md).
+and adapter runs. The recipe is documented in [GPU training](../guides/GPU_TRAINING.md).
 
 ## Word error rate
 

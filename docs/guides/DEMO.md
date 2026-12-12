@@ -2,7 +2,7 @@
 
 ATCCast plays approved recordings, transcribes them on this computer, and
 explains what was said. It can also listen to a live U.S. tower that you play
-yourself. The quick start is in the [README](../README.md#run-it). This guide
+yourself. The quick start is in the [README](../../README.md#run-it). This guide
 covers the parts behind it: models, live feeds, demo day, and scope.
 
 Transcription uses MLX, so the backend needs an Apple Silicon Mac with macOS
@@ -42,7 +42,7 @@ cannot measure accuracy.
 Each transcription saves a private JSON run record under
 `06_pipeline_runs/recording-demo/`. The record holds the raw model output, clip
 and manifest hashes, evidence spans, and status. The browser receives the
-[result contract](../data/schemas/demo_result.schema.json) without the raw
+[result contract](../../data/schemas/demo_result.schema.json) without the raw
 recognizer diagnostics. To play saved results without the backend, see
 [REPLAY_RELEASE.md](REPLAY_RELEASE.md).
 
@@ -50,7 +50,7 @@ recognizer diagnostics. To play saved results without the backend, see
 
 Models live in `$ATC_DATA_ROOT/05_model_cache/<dir>`, and the backend checks
 each file's SHA-256 before loading it. The registry is `RECOGNIZERS` in
-[`src/atc_input/local_asr.py`](../src/atc_input/local_asr.py).
+[`src/atc_input/local_asr.py`](../../src/atc_input/local_asr.py).
 `ATC_DEMO_MODEL` picks the default. `ATC_DEMO_COMPARE_MODEL` keeps a second
 model loaded, so a listener can run the same clip on both. A feed may set its
 own `"model"`.
@@ -129,7 +129,7 @@ checksum check refuses to load it.
 The [published model card](https://huggingface.co/ragib0/atccast-whisper-large-v3-turbo-uwb-mlx-fp16)
 documents the ATCCast fine-tune's CC BY-NC-SA 4.0 license and includes
 OpenAI's MIT notice for the base model. The
-[release decision](PROJECT_PLAN.md#december-10-decision-on-the-czech-model-release)
+[release decision](../project/PROJECT_PLAN.md#december-10-decision-on-the-czech-model-release)
 lists the approved files.
 
 ## Aircraft and routes
@@ -163,7 +163,7 @@ callsign is never replaced. Replayed recordings are never linked.
 
 Feeds are listed in a private file, `$ATC_DATA_ROOT/00_governance/live_feeds.json`
 (or `--live-feeds`), which is never committed.
-[`data/samples/live_feeds.example.json`](../data/samples/live_feeds.example.json)
+[`data/samples/live_feeds.example.json`](../../data/samples/live_feeds.example.json)
 shows the format. Each feed must name its permission evidence, and a feed
 without it is refused.
 
@@ -212,7 +212,7 @@ Some notes on audio:
   Mac this is in Audio MIDI Setup.
 
 On a Mac, device feeds are captured by a small native helper,
-[`tools/macos_capture/capture.swift`](../tools/macos_capture/capture.swift),
+[`tools/macos_capture/capture.swift`](../../tools/macos_capture/capture.swift),
 built once with `swiftc` into `~/.cache/atc-cast/`. ffmpeg's own avfoundation
 input lost 16% of the audio in small chunks, and the helper lost none. Without
 `swiftc` the app falls back to ffmpeg, and `./scripts/dev doctor` warns.
@@ -229,7 +229,7 @@ Pi: Chromium plays stand-in audio -> PipeWire virtual speaker "atc_feed" -> atc_
 Computer: ATCCast feed "nyc-pi" (an ordinary stream feed) -> transcribe, explain, map
 ```
 
-[`tools/pi_relay/`](../tools/pi_relay/) holds three files:
+[`tools/pi_relay/`](../../tools/pi_relay/) holds three files:
 - `atc-feed.conf`: the virtual speaker, set as the Pi's default output;
 - `atc_relay.py`: one recording shared by all listeners. The first listener starts it, and it stops 60 s after the last one leaves;
 - `atc-relay.service`: a systemd user service that restarts itself.
@@ -287,7 +287,7 @@ ChatGPT account. Audio is never sent. Remove the two keys to turn it off.
 - the demo clips and the feed list;
 - ffmpeg, route data, the port, and Node.
 
-Start the three terminals from the [README](../README.md#run-it), with
+Start the three terminals from the [README](../../README.md#run-it), with
 `ATC_OPENSKY=1` for aircraft, then open http://127.0.0.1:5173/.
 
 Close every other copy of the app, because each open Live tab polls OpenSky.

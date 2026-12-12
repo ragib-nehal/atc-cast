@@ -1,7 +1,7 @@
 # Milestone Execution Guides
 
 These files reorganize the eight milestones from
-[`docs/PROJECT_PLAN.md`](../../PROJECT_PLAN.md) into smaller, actionable guides.
+[`docs/project/PROJECT_PLAN.md`](../../PROJECT_PLAN.md) into smaller, actionable guides.
 They do not replace or modify the original plan. If a guide conflicts with the
 PRD or project plan, the PRD controls product requirements and the project plan
 controls scheduling and phase gates.

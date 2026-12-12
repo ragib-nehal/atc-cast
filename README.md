@@ -32,7 +32,7 @@ In `.env`, set:
 - `VITE_ATC_CONTEXT_API=http://127.0.0.1:8766`, for live notices and weather.
 
 Before running the checks below, use the demo guide to download the
-[recordings](docs/DEMO.md#recordings) and [models](docs/DEMO.md#models) into
+[recordings](docs/guides/DEMO.md#recordings) and [models](docs/guides/DEMO.md#models) into
 `ATC_DATA_ROOT`.
 
 **2. Check it**
@@ -65,7 +65,7 @@ show live aircraft (read [OpenSky's terms](https://opensky-network.org/about/ter
 3. In **Live**, set **Tower playing** to that tower and press **Listen live**. Or
    press **Listen live** on the tower's page in **U.S. towers**.
 
-The feed list is private. The [demo guide](docs/DEMO.md#live-feeds) covers it.
+The feed list is private. The [demo guide](docs/guides/DEMO.md#live-feeds) covers it.
 
 **5. Optional settings** in `.env`
 
@@ -108,10 +108,10 @@ The sidebar has four views.
 
 **Continue with ChatGPT** asks for an optional second reading through your own
 ChatGPT account. It sends transcript text only, never audio. See the
-[demo guide](docs/DEMO.md#chatgpt-reading-internal-testing).
+[demo guide](docs/guides/DEMO.md#chatgpt-reading-internal-testing).
 
 Without the recording service, Recordings shows saved results from a replay
-export instead ([replay release](docs/REPLAY_RELEASE.md)).
+export instead ([replay release](docs/guides/REPLAY_RELEASE.md)).
 
 ### Models
 
@@ -123,9 +123,9 @@ export instead ([replay release](docs/REPLAY_RELEASE.md)).
 
 The Czech model's registry entry is in `src/atc_input/local_asr.py`. Its
 results, with adapter SHA-256 `91a112fe…`, are in
-[the report](reports/whisper-turbo-uwb-v0.1.md).
+[the report](docs/reports/whisper-turbo-uwb-v0.1.md).
 
-The [demo guide](docs/DEMO.md#the-czech-fine-tune) pins the Hugging Face
+The [demo guide](docs/guides/DEMO.md#the-czech-fine-tune) pins the Hugging Face
 revision and shows where to download the checkpoint. Use
 `ATC_DEMO_MODEL=uwb-lora-fp16` with `ATC_DEMO_MODEL_DIR` empty.
 
@@ -138,19 +138,19 @@ revision and shows where to download the checkpoint. Use
 | `src/atc_api/`, `src/atc_context/` | The optional notices and weather service and its sources |
 | `src/atc_contracts/`, `atc_data/`, `atc_train/`, `atc_release/` | Manifests, data preparation, training, and replay releases |
 | `scripts/` | `dev` (check, test, demo, doctor, train) and model and data tools |
-| `tools/` | Native audio capture for macOS, and the optional Raspberry Pi relay |
+| `tools/` | Audio capture: the macOS helper, the Raspberry Pi relay, and the hosted Pi's tower player |
+| `deploy/` | The Docker setup for the team's Pi behind atccast.app ([runbook](deploy/README.md)) |
 | `data/` | Tracked manifests, schemas, and tiny approved samples. Large data stays outside Git |
-| `docs/` | Product specification, plans, and how-to guides ([index](docs/README.md), [system design](docs/architecture/README.md)) |
+| `docs/` | Product, project plans, how-to guides, reference, and reports ([index](docs/README.md), [system design](docs/reference/architecture/README.md)) |
 | `tests/` | Python tests. The frontend's tests are in its own `tests/` |
-| `reports/` | Versioned findings tied to a manifest and run |
 
 ## Before you contribute
 
-1. Read the [product context](PRODUCT.md), the [design system](DESIGN.md), and the
-   [product requirements](docs/ATC_Plain_English_PRD.md).
-2. Use the [delivery plan](docs/PROJECT_PLAN.md) for phase gates, and the
-   [resource catalog](docs/RESOURCES.md) before adding a dataset, model, or API.
-3. Follow the [data plan](docs/DATA_MANAGEMENT.md) before downloading or labelling
+1. Read the [product context](docs/product/PRODUCT.md), the [design system](docs/product/DESIGN.md), and the
+   [product requirements](docs/product/ATC_Plain_English_PRD.md).
+2. Use the [delivery plan](docs/project/PROJECT_PLAN.md) for phase gates, and the
+   [resource catalog](docs/project/RESOURCES.md) before adding a dataset, model, or API.
+3. Follow the [data plan](docs/project/DATA_MANAGEMENT.md) before downloading or labelling
    audio.
 4. Read [AGENTS.md](AGENTS.md) before using an AI coding agent.
 

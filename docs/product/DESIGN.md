@@ -1,6 +1,6 @@
 # ATCCast design
 
-ATCCast is the app, in [`web/`](web/README.md). Product rules come from
+ATCCast is the app, in [`web/`](../../web/README.md). Product rules come from
 [PRODUCT.md](PRODUCT.md), and this file records how the interface applies them.
 
 The sections from here to "ATCCast Recordings" describe the first,
@@ -94,10 +94,10 @@ Every movement answers a user action or shows real data:
 
 ## ATCCast Recordings
 
-The [React prototype](web/README.md) keeps the player
-and result first. The [recording player](web/src/recordings/RecordingPlayer.jsx)
+The [React prototype](../../web/README.md) keeps the player
+and result first. The [recording player](../../web/src/recordings/RecordingPlayer.jsx)
 uses **Play recording** as the filled action and drives its seek control from the
-audio element. The [result](web/src/recordings/RecordingResult.jsx)
+audio element. The [result](../../web/src/recordings/RecordingResult.jsx)
 keeps the backend reason visible. **Read transcript** and **Run details** each
 open in one action. Selecting a callsign or value opens the transcript and
 highlights its source span. The world map and accessible clip list sit alongside
@@ -301,7 +301,7 @@ chips.
   the map's own marker classes and the shared line paint, so they cannot drift. Open
   by default on desktop, closed on phones.
 - **Wording.** UI text says "your device", never a specific computer. Platform setup
-  tips belong in `docs/DEMO.md`.
+  tips belong in `docs/guides/DEMO.md`.
 
 ### App type
 
@@ -350,7 +350,7 @@ sheet only fade (120 ms) and presses do not scale.
 ### Home: the landing page
 
 - **Hero.** A full-bleed photo, a wing over a cloud deck (Unsplash, recorded in
-  `docs/RESOURCES.md`, credited in the footer), lightened at the top for the nav
+  `docs/project/RESOURCES.md`, credited in the footer), lightened at the top for the nav
   and faded to the platinum page at the bottom. The Figtree headline ("Air traffic control,
   in plain English.") sits low over the clouds, with **Play a recording**
   (navy pill) and **Listen live** (outlined pill).

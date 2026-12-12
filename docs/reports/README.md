@@ -1,6 +1,6 @@
 # Reports
 
-Track concise report sources here. Generated bulk outputs belong in `reports/generated/` and are ignored unless a small final artifact is intentionally reviewed and added.
+Track concise report sources here. Generated bulk outputs belong in `docs/reports/generated/` and are ignored unless a small final artifact is intentionally reviewed and added.
 
 The final evaluation report must separate:
 

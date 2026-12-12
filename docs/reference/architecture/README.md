@@ -52,7 +52,7 @@ Everything except the external providers runs inside one boundary, your Mac.
 - The Mac receives LiveATC feed audio, OpenFreeMap tiles, and OpenSky aircraft positions. Captured LiveATC audio stays on the listening device, where the app transcribes it.
 - With `atc_api` running: FAA NAS Status notices, Aviation Weather Center weather and adsb.lol aircraft.
 - ChatGPT requests: text only, never audio, and only for approved sources or feeds that opt in.
-- The approved hosted ATCCast app can link to LiveATC for browser playback. The listener's device handles capture and transcription, and the host serves ATCCast and cleared release assets. See the [deployment decision](../PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
+- The approved hosted ATCCast app can link to LiveATC for browser playback. The listener's device handles capture and transcription, and the host serves ATCCast and cleared release assets. See the [deployment decision](../../project/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 
 ## Key
 
