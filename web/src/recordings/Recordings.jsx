@@ -4,7 +4,7 @@ import { HOSTED, requestJson } from '../api.js';
 import { RecordingMap, recordingRegion } from './RecordingMap.jsx';
 import { RecordingPlayer } from './RecordingPlayer.jsx';
 import { RecordingResult } from './RecordingResult.jsx';
-import { loadRecordings } from './replayCatalog.js';
+import { loadRecordings, shownResult } from './replayCatalog.js';
 import { stripLabel, stripState } from './reading.js';
 import { DEMO_COMMAND } from '../shell/demoCommand.js';
 import { PageHeader } from '../shell/PageHeader.jsx';
@@ -31,6 +31,8 @@ export default function Recordings() {
   const [comparisons, setComparisons] = useState({});
   // Saved mode: the replay carries each clip's untuned reading; this shows it on request.
   const [shownComparisons, setShownComparisons] = useState({});
+  // Saved mode: each clip's saved result appears when Transcribe and explain is pressed.
+  const [revealed, setRevealed] = useState({});
   const request = useRef(null);
   const playerSection = useRef(null);
   const browseSection = useRef(null);
@@ -38,7 +40,7 @@ export default function Recordings() {
   const selectedRegion = selected ? recordingRegion(selected) : null;
   const sourceContext = selected?.context.split(';').slice(1).join(';').trim();
   const selectedNumber = selected ? clips.indexOf(selected) + 1 : null;
-  const result = selected && results[selected.clip_id];
+  const result = selected && shownResult({ origin, results, revealed }, selected.clip_id);
   const savedComparison = origin === 'saved' && selected ? comparisons[selected.clip_id] : null;
   const comparison = selected && (origin === 'saved' ? shownComparisons[selected.clip_id] && savedComparison
     : comparisons[selected.clip_id]);
@@ -155,11 +157,17 @@ export default function Recordings() {
                   {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
                 </button>
               )}
-              {/* The hosted site always shows saved results; Run details says so (Output: Saved transcription). */}
+              {/* Saved mode shows the earlier run on request; Run details says so (Output: Saved transcription). */}
+              {origin === 'saved' && !result && results[selected.clip_id] && (
+                <button className="button primary" type="button"
+                  onClick={() => setRevealed((current) => ({ ...current, [selected.clip_id]: true }))}>
+                  Transcribe and explain
+                </button>
+              )}
               {origin === 'saved' && !HOSTED && (
                 <p className="recording-saved">Saved result. The recording service isn't running, so this shows an earlier run as it was saved.</p>
               )}
-              {savedComparison && !comparison && (
+              {savedComparison && result && !comparison && (
                 <button className="button secondary" type="button"
                   onClick={() => setShownComparisons((current) => ({ ...current, [selected.clip_id]: true }))}>
                   Compare with untuned model

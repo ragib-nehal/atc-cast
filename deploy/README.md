@@ -187,6 +187,50 @@ Saved transcripts and raw model output go in the `runs` volume, for the team's o
 runs are deleted after `ATC_RETAIN_DAYS`. Visitors can replay a Live transmission's audio only on
 feeds approved for audio delivery; transcripts on disk are never served.
 
+## See the capture browser (VNC)
+
+Each tower plays in its own Chromium window on the capture container's hidden screen (Xvfb `:99`).
+When LiveATC shows its "Verify you are human" check there, a person has to pass it by hand. Never
+automate it. The Pi's own desktop (WayVNC on port 5900, signed in with your Pi account password) is
+a different screen and does not show these windows. To see them, start a temporary VNC server on
+that screen, reach it through SSH, and remove it when you are done. No port is opened on the Pi.
+
+1. On the Pi (`ssh <you>@<pi>` over Tailscale), build a throwaway image from the capture image:
+
+   ```sh
+   printf 'FROM atccast-capture:latest\nUSER root\nRUN apt-get update && apt-get install -y --no-install-recommends x11vnc && rm -rf /var/lib/apt/lists/*\nUSER atc\nENTRYPOINT []\n' \
+     | docker build -q -t atc-vnc:temp -
+   ```
+
+2. Start it on the capture container's network with a fresh password. `-noshm` is required: the
+   temporary container does not share the capture container's memory. Note the password; never
+   reuse or commit it.
+
+   ```sh
+   PW=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8); echo "VNC password: $PW"
+   docker run -d --rm --name atc-vnc --network container:atccast-capture-1 -e DISPLAY=:99 -e PW="$PW" \
+     --memory 256m atc-vnc:temp sh -c 'x11vnc -storepasswd "$PW" /tmp/p >/dev/null 2>&1 &&
+       exec x11vnc -display :99 -rfbauth /tmp/p -rfbport 5901 -forever -shared -noxdamage -noshm -quiet'
+   docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' atccast-capture-1
+   ```
+
+3. On your computer, open a tunnel to that address (the last command printed it, for example
+   `172.18.0.2`), and leave it running:
+
+   ```sh
+   ssh -N -L 127.0.0.1:5911:<capture IP>:5901 <you>@<pi>
+   ```
+
+4. Open `vnc://localhost:5911` in a VNC viewer (on a Mac, Screen Sharing: `open vnc://localhost:5911`).
+   Enter the password from step 2 and leave any username blank. Pass the check in the tower's
+   window; if the page then says "playing" but stays silent, press Pause, then Play.
+
+5. Clean up: close the viewer, stop the tunnel (Ctrl-C), then on the Pi:
+
+   ```sh
+   docker rm -f atc-vnc && docker rmi atc-vnc:temp
+   ```
+
 ## Transcribe on a GPU
 
 The Pi is far too slow for Whisper large-v3-turbo on its own: a 3-second transmission took about
@@ -248,6 +292,6 @@ Write what you measured in the team's report before changing a limit.
 | The site says "off the air" | outside `ATC_ON_AIR_HOURS` (Recordings still work; they don't use this machine) |
 | `curl` to the API times out | `docker compose logs cloudflared`; check the tunnel token and hostname |
 | The API exits with `Permission denied` on `/data/…` or `/runs/…` | the containers run as uid 10001 (api) and 10002 (capture): give them read access, e.g. `setfacl -m u:10001:rx /srv/atc-data/00_governance`, `setfacl -m u:10001:r` on the feeds list and record, `chmod -R a+rX` on the model and recording folders, and `setfacl -m u:10002:r deploy/private/pages.json deploy/private/relay_token` |
-| Every tower stays silent; the capture screen shows "Verify you are human" | LiveATC's Cloudflare check. A person must pass it in that browser (view the capture display over VNC); never automate it. It returns whenever a tower's browser starts fresh. Ask LiveATC for direct stream access to remove it |
+| Every tower stays silent; the capture screen shows "Verify you are human" | LiveATC's Cloudflare check. A person must pass it in that browser (see [See the capture browser (VNC)](#see-the-capture-browser-vnc)); never automate it. It returns whenever a tower's browser starts fresh. Ask LiveATC for direct stream access to remove it |
 | The LiveATC page says "playing" but the tower is silent | the player stalled after the check: press Pause, then Play in that browser |
 | Transcripts arrive minutes late | the Pi is transcribing on its CPU: start the GPU worker (above), or stay at one tower |
