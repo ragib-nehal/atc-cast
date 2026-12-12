@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { apiUrl, HOSTED } from '../api.js';
 import snapshot from '../data/towers.json';
 import { towerCode } from '../data/towers.js';
 import { towerFromHash } from '../shell/nav.js';
@@ -40,6 +41,11 @@ function StatCards({ feed, air, positions, log }) {
       <Metric label="Channel" figure={false} tone={`word on-air ${air}`} value={AIR[air]} note={feed ? undefined : 'No feed listed'}>
         {feed?.model?.model && <p className="metric-note" title={feed.model.label || undefined}>Transcribed by: <span className="nowrap">{modelName(feed.model)}</span></p>}
         {feed?.capture === 'device' && <p className="metric-note">You hear the stream while listening. Use your device's volume to adjust it.</p>}
+        {HOSTED && feed?.listen_url && (
+          <p className="metric-note">
+            <a href={feed.listen_url} target="_blank" rel="noopener noreferrer">This feed on LiveATC.net</a>
+          </p>
+        )}
         {feed?.capture === 'device' && feed.airport && (
           <p className="metric-note">
             <a href={`https://www.liveatc.net/search/?icao=${encodeURIComponent(feed.airport)}`} target="_blank" rel="noopener noreferrer">
@@ -180,7 +186,9 @@ export default function Live() {
   const feed = feeds?.find((item) => item.id === feedId);
   // The feed list answered with nothing (or did not answer): the button cannot work, so say how to start it.
   const offline = Array.isArray(feeds) && feeds.length === 0;
-  const startLine = offline ? `No live feed is available. Start the local demo with ${DEMO_COMMAND}, then reload this page.` : 'Press Listen live to start.';
+  const startLine = !offline ? 'Press Listen live to start.'
+    : HOSTED ? 'Live is not reachable right now. Try again in a few minutes.'
+      : `No live feed is available. Start the local demo with ${DEMO_COMMAND}, then reload this page.`;
   const kept = useRef(new Map());
   const flightsRef = useRef(flights);
   flightsRef.current = flights;
@@ -191,10 +199,13 @@ export default function Live() {
     // U.S. towers' Listen live opens '#live?tower=KDEN': pick the device feed and tune it, but don't start listening.
     const wanted = towerFromHash(location.hash);
     if (wanted) history.replaceState(null, '', '#live');
-    fetch('/api/live/feeds').then((r) => r.json()).then((list) => {
+    fetch(apiUrl('/api/live/feeds')).then((r) => r.json()).then((list) => {
       setFeeds(list);
-      const device = wanted && list.find((f) => f.kind === 'live' && f.capture === 'device');
-      setFeedId((device || list.find((f) => f.kind === 'live') || list.find((f) => f.kind === 'standin') || list[0]).id);
+      if (!list.length) return;
+      // Hosted: each approved tower is its own feed, so the tower's feed is picked rather than tuned.
+      const own = HOSTED && wanted && list.find((f) => f.kind === 'live' && f.airport === wanted);
+      const device = !own && wanted && list.find((f) => f.kind === 'live' && f.capture === 'device');
+      setFeedId((own || device || list.find((f) => f.kind === 'live') || list.find((f) => f.kind === 'standin') || list[0]).id);
       const tower = device && snapshot.towers.find((t) => towerCode(t) === wanted);
       if (tower && device.airport !== wanted) {
         tuneTower(tower, device).catch((problem) => setTuneNotice(`${problem.message} Still on ${device.airport || 'the previous tower'}.`));
@@ -210,7 +221,7 @@ export default function Live() {
     const region = feed.region ? `?region=${encodeURIComponent(feed.region)}` : '';
     const poll = async () => {
       try {
-        const data = await (await fetch(`/api/aircraft${region}`)).json();
+        const data = await (await fetch(apiUrl(`/api/aircraft${region}`))).json();
         if (!stopped) setPositions(data);
         if (!stopped && data.status !== 'disabled') timer = setTimeout(poll, Math.max(10, data.poll_s || 30) * 1000);
       } catch {
@@ -248,7 +259,7 @@ export default function Live() {
     loading.current.add(icao);
     try {
       const region = feed.region ? `?region=${encodeURIComponent(feed.region)}` : '';
-      const response = await fetch(`/api/flight/${icao}${region}`);
+      const response = await fetch(apiUrl(`/api/flight/${icao}${region}`));
       const data = await response.json();
       if (response.ok) setFlights((all) => ({ ...all, [icao]: { at: Date.now(), data } }));
     } catch {
@@ -313,18 +324,32 @@ export default function Live() {
     const player = audio.current;
     // A device feed captures audio already playing on this Mac (the LiveATC tab via BlackHole);
     // playing it again here would echo back into the capture.
-    if (feed.kind !== 'simulated' && feed.capture !== 'device') {
-      // Raw PCM through Web Audio: about 0.25 s behind the radio, so the audio comes before the text.
-      pcm.current = playPcm(`/api/live/feeds/${encodeURIComponent(feed.id)}/pcm`,
+    // Raw PCM through Web Audio: about 0.25 s behind the radio, so the audio comes before the text.
+    const playAudio = () => {
+      pcm.current = playPcm(apiUrl(`/api/live/feeds/${encodeURIComponent(feed.id)}/pcm`),
         { onError: () => setNow({ label: 'Live audio could not be played. Press Stop listening, then Listen live.' }) });
-    }
-    const events = new EventSource(`/api/live/events?feed=${encodeURIComponent(feed.id)}`);
+    };
+    if (!HOSTED && feed.kind !== 'simulated' && feed.capture !== 'device') playAudio();
+    const events = new EventSource(apiUrl(`/api/live/events?feed=${encodeURIComponent(feed.id)}`));
     source.current = events;
     events.addEventListener('status', (e) => {
       const data = JSON.parse(e.data);
+      // Hosted: the server runs only a few towers at once, and only during on-air hours.
+      if (data.state === 'busy') {
+        const names = (data.live_now || []).map((id) => feeds.find((f) => f.id === id)?.name || id);
+        stopListening(`${names.length} ${names.length === 1 ? 'tower is' : 'towers are'} live right now${names.length ? `: ${names.join(', ')}` : ''}. Pick one of them, or try again in a few minutes.`);
+        return;
+      }
+      if (data.state === 'off_air') {
+        stopListening(data.detail || 'Live is off the air right now.');
+        return;
+      }
+      // Hosted audio starts once the server has the feed running (it refuses audio before that).
+      if (HOSTED && feed.rebroadcast && !pcm.current && ['starting', 'on'].includes(data.state)) playAudio();
       if (current.current) return;
       const map = { starting: ['connecting', 'Connecting to the feed…'], on: ['quiet', 'Connected. Waiting for the next transmission.'],
-        reconnecting: ['connecting', 'The feed dropped. Reconnecting…'], error: ['off', 'The feed could not be opened. Run ./scripts/dev doctor.'] };
+        reconnecting: ['connecting', 'The feed dropped. Reconnecting…'],
+        error: ['off', HOSTED ? 'The feed could not be opened. Try again in a few minutes.' : 'The feed could not be opened. Run ./scripts/dev doctor.'] };
       const [state, label] = map[data.state] || ['quiet', 'Waiting for the next transmission.'];
       setAir(state);
       setNow({ label });
@@ -335,7 +360,7 @@ export default function Live() {
       setAir('on');
       setNow({ label: 'Listening…' });
       if (feed.kind === 'simulated') {
-        player.src = `/audio/${encodeURIComponent(data.clip_id)}`;
+        player.src = apiUrl(`/audio/${encodeURIComponent(data.clip_id)}`);
         player.onloadedmetadata = () => {
           const offset = Date.now() / 1000 - data.started_at;
           if (offset < player.duration) {
@@ -380,7 +405,10 @@ export default function Live() {
       }
     });
     events.onerror = () => {
-      if (events.readyState === EventSource.CLOSED) stopListening('The channel could not be reached. Check that the demo server is running, then press Listen live.');
+      if (events.readyState === EventSource.CLOSED) {
+        stopListening(HOSTED ? 'The channel could not be reached. Try again in a few minutes.'
+          : 'The channel could not be reached. Check that the demo server is running, then press Listen live.');
+      }
     };
   }
 
@@ -395,12 +423,13 @@ export default function Live() {
 
   function clipUrl(entry) {
     const result = entry.result;
-    if (!['live', 'standin'].includes(entry.origin) || !result.feed) return null;
-    return `/api/live/clips/${encodeURIComponent(result.feed.id)}/${result.created_at.slice(0, 10)}/${result.run_id}.wav`;
+    // The hosted service plays a saved clip back only for a feed approved for audio delivery.
+    if ((HOSTED && !feed?.rebroadcast) || !['live', 'standin'].includes(entry.origin) || !result.feed) return null;
+    return apiUrl(`/api/live/clips/${encodeURIComponent(result.feed.id)}/${result.created_at.slice(0, 10)}/${result.run_id}.wav`);
   }
 
   const status = {
-    disabled: 'Aircraft positions are off. Start the demo with ATC_OPENSKY=1.',
+    disabled: HOSTED ? 'Aircraft positions are off for this feed.' : 'Aircraft positions are off. Start the demo with ATC_OPENSKY=1.',
     waiting: 'Loading aircraft positions…',
     unavailable: 'OpenSky did not respond. Showing the last positions received.',
     rate_limited: `OpenSky's request limit was reached. Positions resume in about ${Math.ceil((positions.retry_in_s || 60) / 60)} min.`,
@@ -435,7 +464,7 @@ export default function Live() {
         <PageHeader title="Live" id="live-title"
           subtitle={feed ? `${feed.region || feed.name}. ${feedNote(feed)}` : 'Hear a channel as it happens and read each transmission.'}>
           {feedPicker}
-          {feed?.capture === 'device' && <TowerTuner towers={snapshot.towers} current={feed.airport} onTune={(tower) => tuneTower(tower)} notice={tuneNotice} />}
+          {!HOSTED && feed?.capture === 'device' && <TowerTuner towers={snapshot.towers} current={feed.airport} onTune={(tower) => tuneTower(tower)} notice={tuneNotice} />}
           <button type="button" className="listen-button" onClick={() => (listening ? stopListening() : startListening())} disabled={!feed}
             aria-describedby={offline ? 'live-offline' : undefined}>
             <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop listening' : 'Listen live'}
@@ -483,7 +512,7 @@ export default function Live() {
                       };
                       return <Exchange key={entry.result.run_id} entry={entry} locate={locate}
                         onReplay={url ? () => { replay.current.src = url; replay.current.play().catch(() => {}); } : null}
-                        chatgpt={entry.origin === 'live' && feed?.chatgpt} />;
+                        chatgpt={!HOSTED && entry.origin === 'live' && feed?.chatgpt} />;
                     })}
                   </ul>
                   {fragments > 0 && (

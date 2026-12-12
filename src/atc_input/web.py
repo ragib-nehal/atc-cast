@@ -1,11 +1,22 @@
-"""Serve a RecordingDemo over HTTP on the loopback interface."""
+"""Serve a RecordingDemo over HTTP on the loopback interface, or live feeds in public mode.
+
+Loopback mode (the default) is the local demo: every route, loopback Host only.
+Public mode (`PublicPolicy`, used by `atc_input.public`) serves a subset for the hosted site:
+live feeds and, when the server has them, the approved recordings. Its only POST processes one
+recording, from the site's own origin, one job at a time. No ChatGPT, interpretation, uploads or
+tuning; no live audio unless a feed's permission record approves audio delivery; CORS for the
+site's own origin; limits on live connections.
+"""
 
 import html
 import json
 import queue
 import re
 import threading
+import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, time as clock_time, timezone, tzinfo
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +38,42 @@ ROOT_PAGE = ("<!doctype html><meta charset=utf-8><title>ATCCast service</title>"
 TOWERS_PATH = Path(__file__).resolve().parents[2] / "web" / "src" / "data" / "towers.json"
 # Areas made for tuned towers, besides the ones the demo started with. Each is polled only while a page asks.
 MAX_TUNED_AREAS = 4
+# Feed states that hold an upstream connection (and transcription work).
+ACTIVE_STATES = {"starting", "on", "reconnecting"}
+# The GET routes the public server answers. Everything else is 404 there.
+PUBLIC_PATHS = re.compile(r"/api/(?:health|model|clips|live/feeds|live/events|aircraft|flight/[0-9a-f]{6}"
+                          r"|live/feeds/[a-z0-9_-]+/pcm|live/clips/[a-z0-9_-]+/\d{4}-\d{2}-\d{2}/[0-9a-f]{32}\.wav)"
+                          r"|/audio/[A-Za-z0-9_-]+")
+# The public server's only POST: process one approved recording.
+PROCESS_PATH = re.compile(r"/api/clips/([A-Za-z0-9_-]+)/process")
+# Recording runs one visitor may start per minute on the public server.
+PROCESS_PER_MINUTE = 6
+
+
+@dataclass
+class PublicPolicy:
+    """Limits for the hosted server. Times are wall-clock in `tz`; `hours` None means always on air."""
+
+    hosts: frozenset[str]
+    origins: frozenset[str] = frozenset()
+    max_active: int = 2
+    sse_total: int = 200
+    sse_per_ip: int = 4
+    audio_total: int = 20  # listeners of rebroadcast audio, about 256 kbit/s each from the server
+    hours: tuple[clock_time, clock_time] | None = None
+    tz: tzinfo = timezone.utc
+    now: Callable[[], datetime] = field(default=lambda: datetime.now(timezone.utc))
+
+    def on_air(self) -> bool:
+        if self.hours is None:
+            return True
+        start, end = self.hours
+        local = self.now().astimezone(self.tz).time()
+        return start <= local < end if start < end else (local >= start or local < end)
+
+    def hours_text(self) -> str:
+        start, end = self.hours
+        return f"Live runs {start:%H:%M} to {end:%H:%M} {getattr(self.tz, 'key', self.tz)}."
 
 
 def load_towers(path: Path = TOWERS_PATH) -> dict[str, dict]:
@@ -40,13 +87,22 @@ def load_towers(path: Path = TOWERS_PATH) -> dict[str, dict]:
 class DemoServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, demo: RecordingDemo, aircraft: dict[str, OpenSkyFeed] | OpenSkyFeed | None = None,
+    def __init__(self, address, demo: RecordingDemo | None, aircraft: dict[str, OpenSkyFeed] | OpenSkyFeed | None = None,
                  standing: StandingData | None = None, feeds: list[LiveFeed] = (), plan: ChatGPTPlan | None = None,
                  positions_factory: Callable[[str, tuple], OpenSkyFeed] | None = None,
-                 towers: dict[str, dict] | None = None):
+                 towers: dict[str, dict] | None = None, public: PublicPolicy | None = None):
+        if demo is None and public is None:
+            raise ValueError("The loopback demo needs its recordings")
         self.demo = demo
+        self.public = public
         self.plan = plan or ChatGPTPlan()
-        self.live = LiveChannel(demo)
+        # The simulated channel replays recordings, which the public server never serves.
+        self.live = LiveChannel(demo) if demo is not None and public is None else None
+        self.admit_lock = threading.Lock()
+        self.streams: dict[str, int] = {}  # open event and audio streams by client address
+        self.audio_streams = 0
+        self.job_lock = threading.Lock()  # one recording job at a time on the public server
+        self.process_times: dict[str, list[float]] = {}
         if isinstance(aircraft, OpenSkyFeed):
             aircraft = {aircraft.region: aircraft}
         self.aircraft = aircraft or {}
@@ -106,6 +162,61 @@ class DemoServer(ThreadingHTTPServer):
     def channel(self, feed_id: str):
         return self.live if feed_id == "simulated" else self.feeds.get(feed_id)
 
+    def live_now(self) -> list[str]:
+        return [feed.id for feed in self.feeds.values() if feed.state in ACTIVE_STATES]
+
+    def open_stream(self, client: str) -> bool:
+        """Count one event stream for this client, or refuse it over the public limits."""
+        with self.admit_lock:
+            if sum(self.streams.values()) >= self.public.sse_total or self.streams.get(client, 0) >= self.public.sse_per_ip:
+                return False
+            self.streams[client] = self.streams.get(client, 0) + 1
+            return True
+
+    def open_audio(self) -> bool:
+        with self.admit_lock:
+            if self.audio_streams >= self.public.audio_total:
+                return False
+            self.audio_streams += 1
+            return True
+
+    def allow_process(self, client: str, now: float) -> bool:
+        """Count one recording run for this client, or refuse it over the per-minute limit."""
+        with self.admit_lock:
+            recent = [at for at in self.process_times.get(client, []) if now - at < 60]
+            if len(recent) >= PROCESS_PER_MINUTE:
+                self.process_times[client] = recent
+                return False
+            self.process_times[client] = [*recent, now]
+            if len(self.process_times) > 1000:  # forget idle visitors
+                self.process_times = {key: value for key, value in self.process_times.items()
+                                      if value and now - value[-1] < 60}
+            return True
+
+    def close_audio(self) -> None:
+        with self.admit_lock:
+            self.audio_streams = max(0, self.audio_streams - 1)
+
+    def close_stream(self, client: str) -> None:
+        with self.admit_lock:
+            left = self.streams.get(client, 0) - 1
+            if left > 0:
+                self.streams[client] = left
+            else:
+                self.streams.pop(client, None)
+
+    def model_info(self) -> dict:
+        if self.demo is not None:
+            return self.demo.model_info()
+        models = {}
+        for feed in self.feeds.values():
+            recognize = feed.recognize
+            models.setdefault(getattr(recognize, "name", None), {
+                "name": getattr(recognize, "name", None), "model": getattr(recognize, "model", None),
+                "revision": getattr(recognize, "revision", None), "label": getattr(recognize, "label", None)})
+        first, *rest = list(models.values()) or [{"name": None, "model": None, "revision": None, "label": None}]
+        return {**first, "alternates": rest}
+
     def positions(self, region: str | None) -> OpenSkyFeed | None:
         if region is None:
             return next(iter(self.aircraft.values()), None)
@@ -122,8 +233,21 @@ class DemoHandler(BaseHTTPRequestHandler):
         self.log_message('"%s" %s %s', line, str(getattr(code, "value", code)), str(size))
 
     def _trusted_host(self) -> bool:
+        if self.server.public:
+            return self.headers.get("Host") in self.server.public.hosts
         port = self.server.server_port
         return self.headers.get("Host") in {f"localhost:{port}", f"127.0.0.1:{port}"}
+
+    def _cors(self) -> list[tuple[str, str]]:
+        """CORS for the hosted site's own origin only; the loopback demo never sends it."""
+        public, origin = self.server.public, self.headers.get("Origin")
+        if public and origin and origin in public.origins:
+            return [("Access-Control-Allow-Origin", origin), ("Vary", "Origin")]
+        return [("Vary", "Origin")] if public else []
+
+    def _client(self) -> str:
+        # The public server's only ingress is the Cloudflare tunnel, which sets the visitor's address.
+        return self.headers.get("CF-Connecting-IP") or self.client_address[0]
 
     def _send(self, status: int, payload: bytes, content_type: str, headers=()) -> None:
         self.send_response(status)
@@ -132,7 +256,9 @@ class DemoHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'")
-        for name, value in headers:
+        if self.server.public:
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
+        for name, value in (*self._cors(), *headers):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(payload)
@@ -163,20 +289,72 @@ class DemoHandler(BaseHTTPRequestHandler):
         headers.append(("Content-Range", f"bytes {start}-{end}/{size}"))
         self._send(206, audio[start:end + 1], "audio/wav", headers)
 
-    def _events(self, channel) -> None:
-        """Stream one channel's events as server-sent events until the browser leaves."""
+    def _start_events(self) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        if self.server.public:
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
+        for name, value in self._cors():
+            self.send_header(name, value)
         self.end_headers()
-        inbox = channel.subscribe()
+
+    def _events(self, channel) -> None:
+        """Stream one channel's events as server-sent events until the browser leaves."""
+        public = self.server.public
+        if public is None:
+            self._start_events()
+            self._stream(channel, channel.subscribe())
+            return
+        client = self._client()
+        if not self.server.open_stream(client):
+            self._json(429, {"error": "Too many live connections right now. Try again in a minute."})
+            return
+        try:
+            self._public_events(channel, public)
+        finally:
+            self.server.close_stream(client)
+
+    def _public_events(self, channel, public: PublicPolicy) -> None:
+        """Off air or over the feed cap, say so in one event and close; otherwise stream."""
+        self._start_events()
+        if not public.on_air():
+            self._final_event({"type": "status", "feed": channel.id, "state": "off_air", "detail": public.hours_text()})
+            return
+        with self.server.admit_lock:
+            running = self.server.live_now()
+            if channel.state not in ACTIVE_STATES and len(running) >= public.max_active:
+                inbox = None
+            else:
+                inbox = channel.subscribe()  # Starts the feed under the lock, so the cap holds.
+        if inbox is None:
+            self._final_event({"type": "status", "feed": channel.id, "state": "busy", "live_now": running,
+                               "detail": "The most towers we run at once are live now."})
+            return
+        self._stream(channel, inbox, public.on_air)
+
+    def _final_event(self, event: dict) -> None:
+        try:
+            self.wfile.write(event_bytes(event))
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _stream(self, channel, inbox, on_air: Callable[[], bool] | None = None) -> None:
         try:
             while True:
                 try:
                     payload = event_bytes(inbox.get(timeout=15))
                 except queue.Empty:
                     payload = b": keep-alive\n\n"
+                if on_air and not on_air():
+                    # Hours are over: close, and the feed stops after its idle minute.
+                    payload = event_bytes({"type": "status", "feed": channel.id, "state": "off_air",
+                                           "detail": self.server.public.hours_text()})
+                    self.wfile.write(payload)
+                    self.wfile.flush()
+                    return
                 self.wfile.write(payload)
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, OSError):
@@ -187,12 +365,36 @@ class DemoHandler(BaseHTTPRequestHandler):
     def _relay(self, feed: LiveFeed) -> None:
         """The feed's audio for the operator's own browser, as raw 16 kHz mono 16-bit PCM for Web Audio.
 
-        Loopback only; never public.
+        Public only for a feed approved for rebroadcast, and only while the feed is already running
+        for someone watching it, so audio never starts a feed past the cap.
         """
+        public = self.server.public
+        client = self._client()
+        if public:
+            if feed.state not in ACTIVE_STATES or not public.on_air():
+                self._json(409, {"error": "Start the feed's live transcript first."})
+                return
+            if not self.server.open_audio():
+                self._json(429, {"error": "Too many people are listening right now. The transcript keeps working."})
+                return
+            if not self.server.open_stream(client):
+                self.server.close_audio()
+                self._json(429, {"error": "Too many live connections right now. Try again in a minute."})
+                return
+        try:
+            self._send_pcm(feed)
+        finally:
+            if public:
+                self.server.close_stream(client)
+                self.server.close_audio()
+
+    def _send_pcm(self, feed: LiveFeed) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        for name, value in self._cors():
+            self.send_header(name, value)
         self.end_headers()
         inbox = feed.listen_pcm()
         try:
@@ -315,7 +517,15 @@ class DemoHandler(BaseHTTPRequestHandler):
             return
         parts = urlsplit(self.path)
         path, query = parts.path, parse_qs(parts.query)
-        if path == "/":
+        public = self.server.public
+        if public and not PUBLIC_PATHS.fullmatch(path):
+            self._json(404, {"error": "Not found."})
+            return
+        if path == "/api/health":
+            self._json(200, {"app": "atccast", "public": bool(public), "feeds": len(self.server.feeds),
+                             "live_now": self.server.live_now(), "on_air": public.on_air() if public else True,
+                             "recordings": len(self.server.demo.clips) if self.server.demo else 0})
+        elif path == "/":
             self._send(200, ROOT_PAGE, "text/html; charset=utf-8")
         elif path == "/auth/chatgpt/start":
             # OpenAI requires the exact loopback address; never substitute localhost.
@@ -339,16 +549,21 @@ class DemoHandler(BaseHTTPRequestHandler):
             except (HTTPError, URLError, OSError, ValueError):
                 self._json(502, {"error": "ChatGPT models could not be listed."})
         elif path == "/api/model":
-            self._json(200, self.server.demo.model_info())
+            self._json(200, self.server.model_info())
         elif path == "/api/clips":
-            self._json(200, self.server.demo.list_clips())
+            if self.server.demo is None:
+                self._json(404, {"error": "This service has no recordings."})
+            else:
+                self._json(200, self.server.demo.list_clips())
         elif path == "/api/live/feeds":
-            regions = {row["context"].split(";")[0].strip() for row in self.server.demo.clips.values()}
-            simulated = {"id": "simulated", "kind": "simulated", "name": "Simulated: approved recordings",
-                         "airport": None, "airports": [], "region": regions.pop() if len(regions) == 1 else None,
-                         "phraseology": "icao", "credit": "UWB-ATCC", "state": "ready"}
+            channels = []
+            if self.server.live is not None:
+                regions = {row["context"].split(";")[0].strip() for row in self.server.demo.clips.values()}
+                channels.append({"id": "simulated", "kind": "simulated", "name": "Simulated: approved recordings",
+                                 "airport": None, "airports": [], "region": regions.pop() if len(regions) == 1 else None,
+                                 "phraseology": "icao", "credit": "UWB-ATCC", "state": "ready"})
             listing = []
-            for feed in [simulated, *(feed.describe() for feed in self.server.feeds.values())]:
+            for feed in [*channels, *(feed.describe() for feed in self.server.feeds.values())]:
                 standing = self.server.standing
                 airports = [standing.airport(code) for code in feed.get("airports") or []] if standing else []
                 listing.append({**feed, "airports": [a for a in airports if a],
@@ -362,12 +577,16 @@ class DemoHandler(BaseHTTPRequestHandler):
                 self._events(channel)
         elif match := re.fullmatch(r"/api/live/feeds/([a-z0-9_-]+)/pcm", path):
             feed = self.server.feeds.get(match[1])
-            if feed is None:
+            # Public audio only for a feed whose permission record approves rebroadcast (load_feeds checked it).
+            if feed is None or (public and not feed.config.get("rebroadcast")):
                 self._json(404, {"error": "Feed unavailable."})
             else:
                 self._relay(feed)
         elif match := re.fullmatch(r"/api/live/clips/([a-z0-9_-]+)/(\d{4}-\d{2}-\d{2})/([0-9a-f]{32})\.wav", path):
             feed = self.server.feeds.get(match[1])
+            # Public replay only for a feed whose permission record approves audio delivery.
+            if feed is not None and public and not feed.config.get("rebroadcast"):
+                feed = None
             clip = feed.clip(match[2], match[3]) if feed else None
             if clip is None:
                 self._json(404, {"error": "Clip unavailable."})
@@ -379,6 +598,9 @@ class DemoHandler(BaseHTTPRequestHandler):
         elif match := re.fullmatch(r"/api/flight/([0-9a-f]{6})", path):
             self._flight(match[1], query.get("region", [None])[0])
         elif match := re.fullmatch(r"/audio/([A-Za-z0-9_-]+)", path):
+            if self.server.demo is None:
+                self._json(404, {"error": "Clip unavailable."})
+                return
             try:
                 self._audio(match[1])
             except KeyError:
@@ -388,7 +610,60 @@ class DemoHandler(BaseHTTPRequestHandler):
         else:
             self._json(404, {"error": "Not found."})
 
+    def do_OPTIONS(self) -> None:
+        """CORS preflight, for the public server's one POST from the hosted site."""
+        public, origin = self.server.public, self.headers.get("Origin")
+        path = urlsplit(self.path).path
+        if not public or not self._trusted_host() or origin not in public.origins:
+            self._send(403, b"", "text/plain; charset=utf-8")
+            return
+        methods = "POST" if PROCESS_PATH.fullmatch(path) else "GET"
+        self._send(204, b"", "text/plain; charset=utf-8", [
+            ("Access-Control-Allow-Methods", methods), ("Access-Control-Allow-Headers", "Content-Type"),
+            ("Access-Control-Max-Age", "600")])
+
+    def _public_process(self) -> None:
+        """Process one recording for the hosted site: allowed origin, loaded models, one job at a time."""
+        parts = urlsplit(self.path)
+        match = PROCESS_PATH.fullmatch(parts.path)
+        if not match or self.server.demo is None:
+            self._send(405, json.dumps({"error": "This service is read-only."}).encode(), "application/json",
+                       [("Allow", "GET")])
+            return
+        if not self._trusted_host() or self.headers.get("Origin") not in self.server.public.origins:
+            self._json(403, {"error": "Use ATCCast from its own site."})
+            return
+        demo = self.server.demo
+        model = parse_qs(parts.query).get("model", [None])[0]
+        if match[1] not in demo.clips:
+            self._json(404, {"error": "Clip unavailable."})
+            return
+        try:
+            demo.recognizer(model)
+        except KeyError:
+            self._json(404, {"error": "That model is not loaded on this server."})
+            return
+        if not self.server.allow_process(self._client(), time.monotonic()):
+            self._json(429, {"error": "That's a lot of recordings in a minute. Try again shortly."})
+            return
+        remembered = demo.remembered_result(match[1], model)
+        if not remembered and not self.server.job_lock.acquire(blocking=False):
+            self._json(429, {"error": "Busy transcribing another recording, try again in a moment."})
+            return
+        try:
+            result = demo.process(match[1], model)
+        except (OSError, RuntimeError, ValueError):
+            self._json(500, {"error": "Could not process this recording right now."})
+        else:
+            self._json(200, result)
+        finally:
+            if not remembered:
+                self.server.job_lock.release()
+
     def do_POST(self) -> None:
+        if self.server.public:
+            self._public_process()
+            return
         origin = self.headers.get("Origin")
         if not self._trusted_host() or (origin and origin != f"http://{self.headers.get('Host')}"):
             self._json(403, {"error": "Run transcription from the local demo."})

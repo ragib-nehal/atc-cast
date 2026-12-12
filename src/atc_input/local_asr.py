@@ -33,6 +33,16 @@ MLX_THREAD = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mlx")
 
 # Named app recognizers. Directories are relative to 05_model_cache in the data root.
 # Each entry pins the files the app loads; checksums are verified before loading.
+# "backend" is "mlx" (Apple Silicon, the default) or "ctranslate2" (faster-whisper, Linux/Windows,
+# the hosted server). A CTranslate2 entry is added only after scripts/convert_ct2_whisper.py has
+# produced the files and their receipt: never with placeholder checksums.
+# Files every CTranslate2 conversion of whisper-large-v3-turbo shares (same config and tokenizer).
+CT2_SHARED_FILES = {
+    "config.json": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e",
+    "preprocessor_config.json": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+    "tokenizer.json": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd",
+    "vocabulary.json": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+}
 RECOGNIZERS = {
     "base-4bit": {
         "label": "Whisper large-v3-turbo, 4-bit (untuned)",
@@ -84,6 +94,36 @@ RECOGNIZERS = {
             "weights.safetensors": "f5146559cfec487a41d491a5891ec3d0c0fd29cc2ab29a2287925e1a56f7a650",
         },
     },
+    # CTranslate2 int8 conversions for the team's server, made by scripts/convert_ct2_whisper.py from
+    # openai/whisper-large-v3-turbo@41f01f3f (receipt.json in each folder). Conversion and int8 change
+    # the numbers: these are not the MLX models above, and need their own evaluation.
+    "us-atc-v3-ct2-int8": {
+        "label": "Whisper large-v3-turbo + US ATC LoRA v3 (Eibner, MIT), int8",
+        "model": "whisper-large-v3-turbo-us-atc-v3-ct2-int8",
+        "revision": "adapter-d1ec48290647-base-41f01f3f-int8",
+        "dir": "whisper-large-v3-turbo-us-atc-v3-ct2-int8",
+        "backend": "ctranslate2", "compute_type": "int8",
+        "files": {**CT2_SHARED_FILES,
+                  "model.bin": "bc1511aa3222970bb26af95775e6c079d0b62dfc366a0a90112ae5c3d4125555"},
+    },
+    "uwb-ct2-int8": {
+        "label": "Whisper large-v3-turbo + UWB-ATCC LoRA, int8",
+        "model": "whisper-large-v3-turbo-uwb-v0.1-ct2-int8",
+        "revision": "adapter-91a112fe9250c7af-base-41f01f3f-int8",
+        "dir": "whisper-large-v3-turbo-uwb-v0.1-ct2-int8",
+        "backend": "ctranslate2", "compute_type": "int8",
+        "files": {**CT2_SHARED_FILES,
+                  "model.bin": "fb066cc9802fad9ca5d970630c9e1f118646bca5496c70ea04fcd821f6035f7f"},
+    },
+    "base-ct2-int8": {
+        "label": "Whisper large-v3-turbo, int8 (untuned)",
+        "model": "whisper-large-v3-turbo-ct2-int8",
+        "revision": "base-41f01f3f-int8",
+        "dir": "whisper-large-v3-turbo-ct2-int8",
+        "backend": "ctranslate2", "compute_type": "int8",
+        "files": {**CT2_SHARED_FILES,
+                  "model.bin": "7482f978f9493b93b3d0bf68a148a1a62ca02547e8ee981358ff8ef2de8a9418"},
+    },
 }
 DECODING = {
     "language": "en", "task": "transcribe", "temperature": 0.0,
@@ -118,16 +158,80 @@ def load_named_recognizer(data_root: Path, name: str, model_dir: Path | None = N
     if name not in RECOGNIZERS:
         raise ValueError(f"Unknown recognizer {name!r}; choose one of {', '.join(RECOGNIZERS)}")
     entry = RECOGNIZERS[name]
+    if not entry.get("files"):
+        raise ValueError(f"Recognizer {name!r} has no pinned files yet")
     directory = model_dir or data_root / "05_model_cache" / entry["dir"]
-    transcribe = load_local_recognizer(directory, entry["files"])
+    backend = entry.get("backend", "mlx")
+    if backend == "mlx":
+        transcribe = load_local_recognizer(directory, entry["files"])
+    elif backend == "ctranslate2":
+        transcribe = load_ct2_recognizer(directory, entry["files"], entry.get("compute_type", "int8"))
+    else:
+        raise ValueError(f"Recognizer {name!r} has an unknown backend {backend!r}")
     return Recognizer(name, entry["model"], entry["revision"], transcribe, entry["label"])
 
 
-def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callable[[Path], dict]:
+def verify_model_files(model_dir: Path, checksums: dict[str, str]) -> Path:
     model_dir = model_dir.resolve(strict=True)
     for name, checksum in checksums.items():
         if sha256_file(model_dir / name) != checksum:
             raise ValueError(f"Local model checksum changed: {name}")
+    return model_dir
+
+
+# mlx-whisper option names → faster-whisper's. "fp16" has no equivalent (compute_type is fixed at load).
+CT2_KEYS = {"language": "language", "task": "task", "temperature": "temperature",
+            "condition_on_previous_text": "condition_on_previous_text",
+            "compression_ratio_threshold": "compression_ratio_threshold", "logprob_threshold": "log_prob_threshold",
+            "no_speech_threshold": "no_speech_threshold", "sample_len": "max_new_tokens"}
+
+
+def ct2_options(decoding: dict, prompt: str | None) -> dict:
+    """faster-whisper arguments that decode like mlx-whisper does with the same options.
+
+    mlx-whisper decodes greedily (one candidate, also when it falls back to a higher temperature),
+    with timestamps and without VAD; faster-whisper's own defaults differ (beam 5, best of 5), so
+    they are set explicitly.
+    """
+    unknown = set(decoding) - set(CT2_KEYS) - {"fp16"}
+    if unknown:
+        raise ValueError(f"No faster-whisper equivalent for {sorted(unknown)}")
+    options = {CT2_KEYS[key]: value for key, value in decoding.items() if key in CT2_KEYS}
+    if isinstance(options.get("temperature"), tuple):
+        options["temperature"] = list(options["temperature"])
+    return {**options, "initial_prompt": prompt, "beam_size": 1, "best_of": 1, "vad_filter": False,
+            "without_timestamps": False, "word_timestamps": False}
+
+
+def ct2_result(segments, info) -> dict:
+    """The mlx-whisper result shape the pipeline reads (explain uses avg_logprob and no_speech_prob)."""
+    rows = [{"id": s.id, "start": s.start, "end": s.end, "text": s.text, "avg_logprob": s.avg_logprob,
+             "no_speech_prob": s.no_speech_prob, "compression_ratio": s.compression_ratio,
+             "temperature": s.temperature, "tokens": list(s.tokens)} for s in segments]
+    return {"text": "".join(row["text"] for row in rows), "segments": rows, "language": info.language}
+
+
+def load_ct2_recognizer(model_dir: Path, checksums: dict[str, str], compute_type: str = "int8",
+                        factory: Callable | None = None) -> Callable[[Path], dict]:
+    """A CTranslate2 Whisper model run by faster-whisper on the CPU, after checking every file."""
+    model_dir = verify_model_files(model_dir, checksums)
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    if factory is None:
+        try:
+            from faster_whisper import WhisperModel as factory
+        except ImportError as error:
+            raise ValueError("Install the [server] extra for CTranslate2 models") from error
+    model = factory(str(model_dir), device="cpu", compute_type=compute_type)
+
+    def recognize(audio: Path, prompt: str | None = None, decoding: dict | None = None) -> dict:
+        segments, info = model.transcribe(str(audio), **ct2_options(decoding or DECODING, prompt))
+        return ct2_result(list(segments), info)
+
+    return recognize
+
+
+def load_local_recognizer(model_dir: Path, checksums: dict[str, str]) -> Callable[[Path], dict]:
+    model_dir = verify_model_files(model_dir, checksums)
     os.environ["HF_HUB_OFFLINE"] = "1"
     try:
         import mlx_whisper

@@ -52,6 +52,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 
 - Use curated, permissioned recordings with known clip boundaries; no arbitrary public uploads.
 - Use live audio only from feeds with permission on record. LiveATC.net feeds for JFK, LGA, and EWR are approved for noncommercial on-device testing under the operator's recorded conditions. Play, capture, and transcribe the audio on the same device, credit LiveATC.net, and avoid excessive connections. The permission excludes rebroadcast and public redistribution of the audio.
+- Project team members may use the Pi for noncommercial transcription of any available LiveATC feed serving one of the 583 airports in the U.S. tower catalog. The permission record for each enabled feed governs audio and transcript delivery. See the [deployment decision](docs/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 - A live transmission is linked to an aircraft only when its explained callsign exactly matches a broadcast callsign. Recordings and stand-in or simulated feeds are never linked to aircraft flying now.
 - FAA notices and weather run through a local-only context service. Each layer states its source, fetch time, and whether it is live, stale, or unavailable; an empty list is never presented as normal operations.
 - Support English transmissions in one selected recording or phraseology context before making broader claims.

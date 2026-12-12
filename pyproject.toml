@@ -12,6 +12,9 @@ dependencies = []
 [project.optional-dependencies]
 uwb = ["pyarrow==26.0.1"]
 local-asr = ["mlx==0.32.4", "mlx-whisper==0.4.3"]
+# The hosted Live server (python -m atc_input.public): CTranslate2 Whisper on the CPU.
+# av is pinned: faster-whisper 1.2.1 passes metadata_errors, which PyAV 19 removed.
+server = ["faster-whisper==1.2.1", "ctranslate2==4.9.2", "av==18.1.1", "tzdata==2026.6"]
 train = [
     "accelerate==1.12.0",
     "huggingface-hub==0.36.2",

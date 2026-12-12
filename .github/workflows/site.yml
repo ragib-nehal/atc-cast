@@ -1,0 +1,54 @@
+name: Site
+
+# Builds the hosted site and deploys it as Cloudflare Workers static assets (web/wrangler.jsonc).
+# Repository settings it needs (see deploy/README.md):
+#   variable:  VITE_ATC_API_BASE (https://api.atccast.app)
+#   secrets:   CLOUDFLARE_API_TOKEN (Workers Scripts: Edit; Workers Routes: Edit on the zone),
+#              CLOUDFLARE_ACCOUNT_ID
+# The job does nothing until VITE_ATC_API_BASE is set, so forks and early pushes stay quiet.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.VITE_ATC_API_BASE != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    env:
+      VITE_ATC_API_BASE: ${{ vars.VITE_ATC_API_BASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Point the CSP at the API host
+        run: |
+          origin=$(node -e 'console.log(new URL(process.env.VITE_ATC_API_BASE).origin)')
+          sed -i "s#API_ORIGIN#${origin}#g" dist/_headers
+          ! grep -q API_ORIGIN dist/_headers
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: web
+          command: deploy

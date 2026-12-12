@@ -45,8 +45,43 @@ USER_AGENT = "ATC-Plain-English/0.1 (non-commercial student research; LiveATC pe
 FEED_ID = re.compile(r"[a-z0-9][a-z0-9_-]{1,40}")
 
 
-def load_feeds(root: Path, config: Path) -> list[dict]:
-    """Read the private feed list. Each feed must point to retained permission evidence."""
+LISTEN_URL = re.compile(r"https://www\.liveatc\.net/[A-Za-z0-9_./?=&%-]{1,200}")
+
+
+AUDIENCES = ("team", "public")
+
+
+def public_approval(root: Path, feed: dict) -> dict:
+    """Check that a feed's permission record approves the hosted deployment's uses for this feed id.
+
+    The record is JSON in the data root. It must list the feed id under "feeds", name the
+    "audience" the grant covers ("team" or "public"), and set "server_transcription" and
+    "transcript_delivery" to "approved". A feed that asks for "rebroadcast" also needs
+    "audio_delivery": "approved". Anything else fails closed.
+    """
+    path = resolve_file(root, feed["permission"])
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"Feed {feed['id']!r}: its permission record is not JSON") from error
+    if not isinstance(record, dict) or feed["id"] not in (record.get("feeds") or []):
+        raise ValueError(f"Feed {feed['id']!r}: its permission record does not list this feed")
+    if record.get("audience") not in AUDIENCES:
+        raise ValueError(f"Feed {feed['id']!r}: its permission record must name an audience (team or public)")
+    for use in ("server_transcription", "transcript_delivery"):
+        if record.get(use) != "approved":
+            raise ValueError(f"Feed {feed['id']!r}: {use} is not approved in its permission record")
+    if feed.get("rebroadcast") and record.get("audio_delivery") != "approved":
+        raise ValueError(f"Feed {feed['id']!r}: rebroadcast needs audio_delivery approved in its permission record")
+    return record
+
+
+def load_feeds(root: Path, config: Path, public: bool = False) -> list[dict]:
+    """Read the private feed list. Each feed must point to retained permission evidence.
+
+    With public=True (the hosted server), every feed must also be approved for server-side
+    transcription and transcript delivery by feed id, and must come from a stream, not a device.
+    """
     feeds = json.loads(config.read_text(encoding="utf-8"))
     checked = []
     for feed in feeds:
@@ -56,6 +91,15 @@ def load_feeds(root: Path, config: Path) -> list[dict]:
         if not FEED_ID.fullmatch(feed["id"]) or feed["phraseology"] not in {"icao", "faa"}:
             raise ValueError(f"Feed {feed['id']!r} has an invalid id or phraseology")
         resolve_file(root, feed["permission"])  # Fails closed when the evidence is absent.
+        if feed.get("listen_url") and not LISTEN_URL.fullmatch(feed["listen_url"]):
+            raise ValueError(f"Feed {feed['id']!r}: listen_url must be a LiveATC.net page")
+        if public:
+            if feed["source"].startswith("device:"):
+                raise ValueError(f"Feed {feed['id']!r}: the public server takes stream feeds only")
+            record = public_approval(root, feed)
+            feed = {**feed, "rebroadcast": bool(feed.get("rebroadcast")), "audience": record["audience"]}
+        else:
+            feed = {k: v for k, v in feed.items() if k != "rebroadcast"}
         if feed.get("external_processing"):
             if feed["external_processing"] != "chatgpt_transcript_text" or not feed.get("external_processing_basis"):
                 raise ValueError(f"Feed {feed['id']!r}: external processing needs a known kind and a recorded basis")
@@ -329,14 +373,15 @@ class LiveFeed:
         self.current: dict | None = None
 
     def describe(self) -> dict:
-        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies", "relay")
+        keys = ("id", "name", "airport", "airports", "region", "phraseology", "credit", "frequencies", "relay",
+                "listen_url")
         capture = "device" if self.config["source"].startswith("device:") else "stream"
         helper = "native" if getattr(self, "capture", None) else "ffmpeg"
         player = getattr(self, "player", None)
         monitor = player.device if player else None
         return {**{k: self.config.get(k) for k in keys}, "kind": self.config["kind"], "state": self.state,
                 "capture": capture, "capture_with": helper if capture == "device" else None, "plays_on": monitor[1] if monitor else None,
-                "chatgpt": self.chatgpt_allowed(),
+                "chatgpt": self.chatgpt_allowed(), "rebroadcast": bool(self.config.get("rebroadcast")),
                 "model": {"name": getattr(self.recognize, "name", None), "label": getattr(self.recognize, "label", None),
                           "model": getattr(self.recognize, "model", None)}}
 
@@ -550,6 +595,10 @@ class LiveFeed:
                        "started_at": time.time()})
 
     def _on_audio(self, heard: Callable[[], bytes]) -> None:
+        # "partials": false skips the running transcript, for slow CPUs (a Raspberry Pi) where a
+        # partial would hold up the final transcription.
+        if self.config.get("partials") is False:
+            return
         if time.monotonic() - self.last_partial >= PARTIAL_EVERY_S and self.jobs.empty():
             self.last_partial = time.monotonic()
             try:

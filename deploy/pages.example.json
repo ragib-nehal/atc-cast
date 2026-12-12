@@ -1,0 +1,17 @@
+{
+  "kjfk-twr": {
+    "page": "https://www.liveatc.net/hlisten.php?mount=<JFK tower mount>&icao=kjfk"
+  },
+  "katl-twr": {
+    "page": "https://www.liveatc.net/hlisten.php?mount=<ATL tower mount>&icao=katl"
+  },
+  "kord-twr": {
+    "page": "https://www.liveatc.net/hlisten.php?mount=<ORD tower mount>&icao=kord"
+  },
+  "klax-twr": {
+    "page": "https://www.liveatc.net/hlisten.php?mount=<LAX tower mount>&icao=klax"
+  },
+  "ksfo-twr": {
+    "page": "https://www.liveatc.net/hlisten.php?mount=<SFO tower mount>&icao=ksfo"
+  }
+}

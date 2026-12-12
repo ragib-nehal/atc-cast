@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { DEFAULT_VIEW, towerFromHash, usesShell, viewFromHash, VIEWS } from '../src/shell/nav.js';
+import { DEFAULT_VIEW, START_VIEW, towerFromHash, usesShell, viewFromHash, VIEWS } from '../src/shell/nav.js';
 
 test('every view is reachable from its hash', () => {
   for (const view of VIEWS) assert.equal(viewFromHash(`#${view.id}`), view.id);
@@ -35,4 +35,10 @@ test('no tower, or a malformed one, gives null', () => {
   for (const hash of ['', '#live', '#live?tower=', '#live?tower=K<script>', '#live?tower=TOOLONGCODE', undefined, null]) {
     assert.equal(towerFromHash(hash), null);
   }
+});
+
+test('every build offers Recordings, and the app opens on it', () => {
+  assert.deepEqual(VIEWS.map((v) => v.id), ['home', 'recordings', 'live', 'towers']);
+  assert.equal(viewFromHash('#recordings'), 'recordings');
+  assert.equal(START_VIEW, 'recordings');
 });

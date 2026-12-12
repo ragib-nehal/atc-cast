@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 
 import { explanationParts, instructionValueParts, transcriptPieces } from './evidence.js';
+import { HOSTED } from '../api.js';
 import { ChatGPTReading } from './ChatGPTReading.jsx';
 import { clauseText } from './reading.js';
 import { STATE_ICONS as ICONS } from '../ui/states.js';
@@ -150,7 +151,7 @@ export function RecordingResult({ result, compact = false }) {
           <div><dt>Manifest SHA-256</dt><dd className="machine-value">{result.manifest_sha256}</dd></div>
         </dl>
       </details>
-      {!compact && result.output_origin !== 'cached' && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
+      {!HOSTED && !compact && result.output_origin !== 'cached' && <ChatGPTReading result={result} selected={evidence} transcriptId={transcriptId} onSelect={(part) => {
         disclosure.current.open = true;
         setEvidence((current) => current === part ? null : part);
       }} />}

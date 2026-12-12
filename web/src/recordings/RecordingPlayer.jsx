@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 
+import { apiUrl } from '../api.js';
 import { Icon } from '../shell/Icon.jsx';
 
 function timeLabel(seconds) {
@@ -38,7 +39,7 @@ export function RecordingPlayer({ clip, onListen }) {
     <div className="recording-player">
       <audio
         ref={audio}
-        src={clip.audio_url ?? `/audio/${encodeURIComponent(clip.clip_id)}`}
+        src={clip.audio_url ?? apiUrl(`/audio/${encodeURIComponent(clip.clip_id)}`)}
         preload="metadata"
         onLoadedMetadata={(event) => {
           const seconds = event.currentTarget.duration;
