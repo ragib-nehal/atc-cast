@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { LIVE_REFRESH_MS, loadContext } from './client.js';
+import { HOSTED } from '../api.js';
+import { contextShown, LIVE_REFRESH_MS, loadContext } from './client.js';
 
 // Live mode is opt-in: the dev server is started with VITE_ATC_CONTEXT_API set.
 export const liveContextEnabled = Boolean(import.meta.env.VITE_ATC_CONTEXT_API);
+const panelShown = contextShown({ hosted: HOSTED, live: liveContextEnabled });
 
 /**
  * The aviation context as a panel: { state: 'loading' | 'failed' | 'ready', ... }.
  * With live mode on it polls every 60 s; a failed poll keeps what is on screen.
  */
 export function useContextFeed() {
-  const [panel, setPanel] = useState({ state: 'loading' });
+  // 'off': this build shows no notices or weather (a hosted build without a context service).
+  const [panel, setPanel] = useState(panelShown ? { state: 'loading' } : { state: 'off' });
   const shown = useRef(false);
 
   const load = useCallback(async () => {
@@ -24,6 +27,7 @@ export function useContextFeed() {
   }, []);
 
   useEffect(() => {
+    if (!panelShown) return undefined;
     load();
     if (!liveContextEnabled) return undefined;
     const timer = setInterval(load, LIVE_REFRESH_MS);

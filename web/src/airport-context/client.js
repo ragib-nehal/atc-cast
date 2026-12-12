@@ -6,6 +6,16 @@
 
 export const LIVE_CONTEXT_PATH = 'api/context?region=nyc';
 export const SAVED_CONTEXT_PATH = 'data/context.json';
+
+/**
+ * Whether the tower panel shows notices and weather at all. A hosted build has no saved
+ * context.json and no context service (the live sources' terms aren't cleared for sharing;
+ * docs/guides/LIVE_DATA_INTEGRATION.md), so it leaves the section out rather than showing an
+ * error on every tower, unless it was built with a context service address on purpose.
+ */
+export function contextShown({ hosted, live }) {
+  return !hosted || live;
+}
 export const LIVE_REFRESH_MS = 60_000;
 
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/;

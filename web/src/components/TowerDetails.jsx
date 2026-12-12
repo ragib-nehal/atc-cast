@@ -37,7 +37,9 @@ export function TowerDetails({ tower, context, onRetryContext, onClose, closeBut
         </div>
       </dl>
       {tower.icao && <TowerLive icao={tower.icao} />}
-      <AirportContext place={{ faaCode: tower.id, icao: tower.icao }} context={context} onRetry={onRetryContext} />
+      {context.state !== 'off' && (
+        <AirportContext place={{ faaCode: tower.id, icao: tower.icao }} context={context} onRetry={onRetryContext} />
+      )}
     </aside>
   );
 }

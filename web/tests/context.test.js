@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
-  advisoriesFor, emptyAdvisoryText, emptyWeatherText, layerTags, LIVE_CONTEXT_PATH,
+  advisoriesFor, contextShown, emptyAdvisoryText, emptyWeatherText, layerTags, LIVE_CONTEXT_PATH,
   loadContext, readContext, SAVED_CONTEXT_PATH, weatherFor,
 } from '../src/airport-context/client.js';
 
@@ -132,4 +132,11 @@ test('a layer shows one sample tag, or its age, never both', () => {
   assert.deepEqual(layerTags(layer('stale', false), 'live'), [{ kind: 'stale', label: 'Last good update' }]);
   assert.deepEqual(layerTags(layer('stale', false), 'saved'), [{ kind: 'stale', label: 'Older saved snapshot' }]);
   assert.deepEqual(layerTags(layer('available', false), 'saved'), []);
+});
+
+test('a hosted build leaves notices and weather out unless it has a context service', () => {
+  assert.equal(contextShown({ hosted: false, live: false }), true);
+  assert.equal(contextShown({ hosted: false, live: true }), true);
+  assert.equal(contextShown({ hosted: true, live: false }), false);
+  assert.equal(contextShown({ hosted: true, live: true }), true);
 });

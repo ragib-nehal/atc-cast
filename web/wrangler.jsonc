@@ -10,6 +10,7 @@
   },
   // Serve the site at the team's domain; Cloudflare creates the DNS record and certificate.
   "routes": [{ "pattern": "atccast.app", "custom_domain": true }],
-  "workers_dev": true,
+  // Only atccast.app: the API accepts that origin alone, so a workers.dev copy could never work.
+  "workers_dev": false,
   "observability": { "enabled": false }
 }
