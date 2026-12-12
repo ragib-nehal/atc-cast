@@ -1,5 +1,6 @@
 # ATCCast's server on the team's Raspberry Pi (64-bit Pi OS, 8 GB) or any Linux machine: the capture
-# tuner, the public API (Live and Recordings), and the Cloudflare tunnel. Every image has arm64 and amd64 builds.
+# tuner, the public API (Live), and the Cloudflare tunnel. Every image has arm64 and amd64 builds.
+# Recordings are not served from here: the site carries them as a saved replay (docs/guides/REPLAY_RELEASE.md).
 # Run from this folder: docker compose up -d --build   (see deploy/README.md)
 # Private files live in deploy/private/ (gitignored): pages.json, relay_token.
 name: atccast
@@ -40,16 +41,13 @@ services:
       - --tz=${ATC_ON_AIR_TZ:-America/New_York}
       - --retain-days=${ATC_RETAIN_DAYS:-7}
       - --audio-total=${ATC_AUDIO_LISTENERS:-20}
-      - --manifest=${ATC_RECORDINGS_MANIFEST:-app/development.jsonl}
-      - --recordings-model=${ATC_RECORDINGS_MODEL:-uwb-ct2-int8}
-      - --compare-model=${ATC_COMPARE_MODEL:-base-ct2-int8}
       - --opensky
     volumes:
       - ${ATC_DATA_ROOT:?Set ATC_DATA_ROOT in deploy/.env}:/data:ro
       - runs:/runs
     read_only: true
     tmpfs: [/tmp]
-    mem_limit: ${ATC_API_MEMORY:-5g}
+    mem_limit: ${ATC_API_MEMORY:-3g}
     networks: [internal]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import os, urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8770/api/health', headers={'Host': os.environ['ATC_API_HOST']}), timeout=5)\""]
