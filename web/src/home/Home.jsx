@@ -128,7 +128,7 @@ export default function Home() {
             <p className="home-lede">
               {HOSTED
                 ? 'Listen to approved recordings, or live to U.S. towers from LiveATC.net.'
-                : 'Listen to approved recordings, or to any U.S. tower live from LiveATC on your device.'}
+                : 'Listen to approved recordings, or to any U.S. tower live from LiveATC on your device.'}{' '}
               Read the machine transcript and see what each instruction means. Anything uncertain is
               marked, never guessed.
             </p>
