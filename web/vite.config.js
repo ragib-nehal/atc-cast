@@ -93,8 +93,14 @@ function contextData() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [contextData()],
+  // Vite exposes VITE_ keys to the page only from web/.env, so pass the root .env's
+  // context address through too; the page then asks /api/context. Dev server only:
+  // a build never bakes in a loopback address.
+  define: command === 'serve' && contextApi
+    ? { 'import.meta.env.VITE_ATC_CONTEXT_API': JSON.stringify(contextApi) }
+    : {},
   server: { host: '127.0.0.1', proxy },
   preview: { host: '127.0.0.1', proxy },
   build: {
@@ -106,4 +112,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
