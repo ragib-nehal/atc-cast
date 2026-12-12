@@ -15,7 +15,8 @@ The PRD remains the detailed specification. The delivery plan supersedes only th
 
 - [System design](architecture/README.md): how the app, the local services, local data and external sources connect.
 - [Run and present the demo](DEMO.md): models, live feeds, the U.S. tower setup, and the demo-day script.
-- [Local HTTP API](API.md): every route the app calls, on both local services.
+- [Local HTTP API](API.md): every route the app calls, on both local services and the hosted Pi.
+- [Run the hosted server on the Pi](../deploy/README.md): the Docker setup behind atccast.app.
 - [Replay release](REPLAY_RELEASE.md): turn saved runs into a static replay or app bundle.
 - [Live data integration](LIVE_DATA_INTEGRATION.md): FAA notices, weather, and the airport catalog, kept local.
 - [Data pipeline](DATA_PIPELINE.md): set up, import UWB-ATCC, and build the training export.

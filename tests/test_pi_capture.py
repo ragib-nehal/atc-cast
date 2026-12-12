@@ -1,4 +1,4 @@
-"""The VM tuner: one sink, browser and recording per tower, shared, capped, stopped when idle.
+"""The Pi capture tuner: one sink, browser and recording per tower, shared, capped, stopped when idle.
 
 Fake processes only; nothing is played or recorded.
 """
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-TUNER = Path(__file__).resolve().parents[1] / "tools" / "vm_capture" / "tuner.py"
+TUNER = Path(__file__).resolve().parents[1] / "tools" / "pi_capture" / "tuner.py"
 spec = importlib.util.spec_from_file_location("tuner", TUNER)
 tuner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tuner)

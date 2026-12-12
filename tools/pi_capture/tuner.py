@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Play LiveATC towers in a VM's browser on demand and serve each one as a WAV stream to ATCCast.
+"""Play LiveATC towers in a headless browser on the team's server (the Pi) on demand and serve each one as a WAV stream to ATCCast.
 
-The Pi relay (tools/pi_relay/atc_relay.py) records the one feed a person plays. On the VM nobody
-is at the keyboard, so this tuner opens a tower itself when ATCCast asks for it:
+The LAN relay (tools/pi_relay/atc_relay.py) records the one feed a person plays at the Pi's desktop.
+On the hosted server nobody is at the keyboard, so this tuner opens a tower itself when ATCCast asks for it:
 
     GET /feed/<id>.wav?token=...  start (or join) that tower: a PulseAudio null sink feed_<id>,
                                   Chromium playing the tower's page into it, ffmpeg recording it
@@ -10,7 +10,7 @@ is at the keyboard, so this tuner opens a tower itself when ATCCast asks for it:
 
 Every listener of a tower shares one browser and one recording. A tower stops 60 s after its last
 listener leaves. At most --max-active towers run at once; another request gets 503. Tower pages
-come from a private JSON map, {"kjfk-twr": {"page": "https://www.liveatc.net/..."}}, so the VM
+come from a private JSON map, {"kjfk-twr": {"page": "https://www.liveatc.net/..."}}, so the server
 plays only feeds the team listed. Reachable only inside the compose network, with a token.
 Standard library only.
 """

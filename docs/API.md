@@ -47,6 +47,25 @@ Only transcript text and the rule-based reading are sent, never audio. Every
 part of the reply is checked against the transcript before it is shown. The raw
 reply is saved beside the run as `<run_id>.chatgpt.json`.
 
+## Hosted mode (the team's Pi, `python -m atc_input.public`)
+
+Source: [`src/atc_input/public.py`](../src/atc_input/public.py) and `PublicPolicy` in
+[`src/atc_input/web.py`](../src/atc_input/web.py). The same server, reached at
+`https://api.atccast.app` through a Cloudflare Tunnel; setup is in [`deploy/README.md`](../deploy/README.md).
+It answers only its configured `Host`, sends CORS only to `https://atccast.app`, and marks every
+reply `X-Robots-Tag: noindex`.
+
+| Allowed | Routes |
+| --- | --- |
+| GET | `/api/health`, `/api/model`, `/api/clips`, `/audio/<clip_id>`, `/api/live/feeds`, `/api/live/events`, `/api/aircraft`, `/api/flight/<icao24>` |
+| GET, only for feeds approved for audio delivery | `/api/live/feeds/<feed>/pcm`, `/api/live/clips/<feed>/<YYYY-MM-DD>/<run_id>.wav` |
+| POST, from the site's origin only | `/api/clips/<clip_id>/process[?model=<name>]`: one job at a time (429 while busy), 6 per visitor a minute; a repeat for the same clip and model is answered from memory (`output_origin: "cached"`) |
+| OPTIONS | CORS preflight for the site's origin |
+
+Everything else is 404 (GET) or 405 (POST): no ChatGPT, interpretation, sign-in or tower tuning.
+Live adds two event states: `busy` (the `ATC_MAX_ACTIVE` towers are already playing; the event
+lists `live_now`) and `off_air` (outside the on-air window, 08:00 to midnight by default).
+
 ## Notices and weather (`python -m atc_api`, port 8766, optional)
 
 Source: [`src/atc_api/main.py`](../src/atc_api/main.py).

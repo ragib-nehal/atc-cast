@@ -22,11 +22,11 @@ The Pi makes no inbound connections and opens no ports. The tunnel dials out to 
 - A Raspberry Pi 5 with 8 GB of memory, running 64-bit Raspberry Pi OS (Bookworm), wired
   Ethernet if possible, and at least 20 GB free. Any other 64-bit Linux machine works the same.
 - From the project owner, sent privately (never in chat, an issue, or Git):
-  - the **tunnel token** (Stop B in the deployment plan);
-  - the three converted model folders from the team drive's `pi-setup-models/` folder (Stop C):
+  - the **tunnel token** for the `atccast-pi` Cloudflare tunnel;
+  - the three converted model folders from the team drive's `pi-setup-models/` folder:
     `whisper-large-v3-turbo-us-atc-v3-ct2-int8` (Live), `whisper-large-v3-turbo-uwb-v0.1-ct2-int8`
     (Recordings) and `whisper-large-v3-turbo-ct2-int8` (the untuned model Recordings compares with);
-  - LiveATC's **written permission record** for the feeds you will run (Stop D).
+  - LiveATC's **written permission record** for the feeds you will run.
 - The API hostname is `api.atccast.app` and the site is `https://atccast.app`.
 - About 2.5 GB of disk for the models (about 0.8 GB each) and a few MB for the recordings.
 - Optionally, OpenSky API client credentials for aircraft positions.
@@ -156,7 +156,7 @@ Leave the limits at their defaults for the first run. `deploy/.env` and `deploy/
 ignored by Git; never commit them or paste them anywhere.
 
 In the Cloudflare tunnel's public hostname, the service must be `http://api:8770`.
-Whoever created the tunnel sets this (Stop B).
+Whoever created the tunnel set this in the Cloudflare dashboard (Tunnels → `atccast-pi` → Routes).
 
 ## 5. Start it
 

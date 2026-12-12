@@ -1,4 +1,4 @@
-# The VM's on-demand LiveATC player: Xvfb + Chromium + PulseAudio + ffmpeg, served by tuner.py.
+# The Pi's on-demand LiveATC player: Xvfb + Chromium + PulseAudio + ffmpeg, served by tuner.py.
 FROM debian:bookworm-slim
 
 RUN apt-get update \
@@ -9,7 +9,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY tools/pi_relay/atc_relay.py ./tools/pi_relay/atc_relay.py
-COPY tools/vm_capture/tuner.py ./tools/vm_capture/tuner.py
+COPY tools/pi_capture/tuner.py ./tools/pi_capture/tuner.py
 COPY deploy/capture-entrypoint.sh ./capture-entrypoint.sh
 
 ENV XDG_RUNTIME_DIR=/tmp/runtime DISPLAY=:99 PYTHONUNBUFFERED=1
