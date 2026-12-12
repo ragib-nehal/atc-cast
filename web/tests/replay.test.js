@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { loadRecordings, readReplayCatalog } from '../src/recordings/replayCatalog.js';
+import { loadRecordings, readReplayCatalog, shownResult } from '../src/recordings/replayCatalog.js';
 
 // The synthetic replay sample, checked against replay_catalog.schema.json by the Python tests.
 const sample = JSON.parse(readFileSync(new URL('../../data/samples/app/clips.json', import.meta.url), 'utf8'));
@@ -127,4 +127,13 @@ test('the hosted site reads only the saved replay, never the recording service',
   assert.equal(catalog.origin, 'saved');
   assert.deepEqual(requested, ['/data/clips.json']);
   assert.equal(Object.keys(catalog.comparisons).length, sample.clips.length);
+});
+
+test('a saved result stays hidden until its clip is revealed; a live result always shows', () => {
+  const results = { a: { run_id: 'ra' }, b: { run_id: 'rb' } };
+  assert.equal(shownResult({ origin: 'saved', results, revealed: {} }, 'a'), undefined);
+  assert.equal(shownResult({ origin: 'saved', results, revealed: { a: true } }, 'a'), results.a);
+  assert.equal(shownResult({ origin: 'saved', results, revealed: { a: true } }, 'b'), undefined);
+  assert.equal(shownResult({ origin: 'live', results, revealed: {} }, 'b'), results.b);
+  assert.equal(shownResult({ origin: 'live', results: {}, revealed: {} }, 'a'), undefined);
 });

@@ -148,7 +148,8 @@ weather and aircraft are never part of a bundle. They stay local, as
 
 ## 6. Publish the replay for atccast.app
 
-The hosted site never transcribes recordings. The Site workflow copies a pinned
+The hosted site never transcribes recordings. Its **Transcribe and explain** button shows a clip's saved
+result; nothing is transcribed in the browser or on the Pi. The Site workflow copies a pinned
 replay into the build before it deploys
 ([`python -m atc_release.site_replay`](../../src/atc_release/site_replay.py)).
 Audio never goes into Git, so the replay lives in the team's Hugging Face

@@ -7,6 +7,16 @@
 // same rules.
 // Pure module (no DOM, no import.meta), so node --test can exercise it.
 
+/**
+ * The result to show for a clip. Live results appear once transcribed. A saved result
+ * waits until the visitor presses Transcribe and explain (revealed[clipId]), so the
+ * recording can be heard before its reading is shown.
+ */
+export function shownResult({ origin, results, revealed }, clipId) {
+  if (origin === 'live' || revealed?.[clipId]) return results?.[clipId];
+  return undefined;
+}
+
 export const LIVE_CLIPS_PATH = 'api/clips';
 export const SAVED_CLIPS_PATH = 'data/clips.json';
 
