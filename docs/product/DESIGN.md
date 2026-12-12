@@ -30,7 +30,7 @@ the map is the content, since it shows where aircraft are while the channel play
 | --- | --- | --- |
 | `--water` / `--land` / `--coast` / `--border` | `#e2e9ed` / `#fbfbf8` / `#b8c4cb` / `#c5ced3` | Basemap only. Quiet at world scale |
 | `--ink` / `--ink-2` | `#15212b` / `#4a5864` | Text hierarchy. Aircraft glyphs use `--ink` |
-| `--signal` / `--signal-ink` / `--signal-wash` | `#a01a5f` / `#7d1149` / `#f7e4ee` | Aeronautical-chart magenta: selection, verified coverage, playhead, on air, evidence |
+| `--signal` / `--signal-ink` / `--signal-wash` | `#3d6e9e` / `#2f5f93` / `#e3eef8` | Signal blue (also the tab icon): selection, verified coverage, playhead, on air, evidence |
 | `--focus` | `#1b58c9` | Keyboard focus only. Never used for selection |
 | `--explained`, `--uncertain`, `--unsupported` (+ `-wash`) | `#1c6644`, `#7a4f00`, `#44515c` | Result states. Always shown with an icon and the word |
 | `--error` | `#a3271b` | Failures that need an action |
