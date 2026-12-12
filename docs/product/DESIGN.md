@@ -252,7 +252,9 @@ chips.
   (`--shadow-card`) in place of a border. Metrics run across the top of Live
   (Channel, Aircraft nearby, Transmissions heard, Last transmission) and U.S.
   towers (Towered airports, States and territories, FAA data cycle). A metric
-  shows only values the page already holds.
+  shows only values the page already holds. On Live, Transmissions heard and its
+  outcome bar count the whole session, while the Conversation card lists only the
+  last 30.
 - **Live.** The map card (the dotted globe, with Positron from zoom 6) sits beside
   the flight, channel and conversation cards. It stacks below 1100 px.
 - **Recordings.** Player, result and comparison cards on the left, and the browse
