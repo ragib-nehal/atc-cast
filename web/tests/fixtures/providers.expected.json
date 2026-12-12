@@ -1,0 +1,129 @@
+{
+ "nas_status.xml": {
+  "items": [
+   {
+    "event_id": "nas-974717e9305815e6",
+    "airport_id": null,
+    "airport_code": "ZZ01",
+    "event_type": "ground_stop",
+    "reason": "weather / thunderstorms",
+    "starts_at": null,
+    "ends_at": null,
+    "scope": null,
+    "advisory_url": "https://nasstatus.faa.gov/"
+   },
+   {
+    "event_id": "nas-f9601d0280a01089",
+    "airport_id": null,
+    "airport_code": "ZZB",
+    "event_type": "ground_stop",
+    "reason": null,
+    "starts_at": null,
+    "ends_at": null,
+    "scope": null,
+    "advisory_url": "https://nasstatus.faa.gov/"
+   },
+   {
+    "event_id": "nas-e4ca630e87d07c07",
+    "airport_id": null,
+    "airport_code": "ZZ02",
+    "event_type": "ground_delay_program",
+    "reason": "volume / volume",
+    "starts_at": null,
+    "ends_at": null,
+    "scope": "Average delay 45 minutes; maximum 1 hour",
+    "advisory_url": "https://nasstatus.faa.gov/"
+   },
+   {
+    "event_id": "nas-0b13703712859122",
+    "airport_id": null,
+    "airport_code": "HZC",
+    "event_type": "airport_closure",
+    "reason": null,
+    "starts_at": "2026-11-26T12:48:00Z",
+    "ends_at": "2027-12-29T18:00:00Z",
+    "scope": "!HZC 11/001 HZC AD AP CLSD TO NON SKED TRANSIENT GA ACFT 2611261248-2712291800",
+    "advisory_url": "https://nasstatus.faa.gov/"
+   },
+   {
+    "event_id": "nas-bf2e5e2cb42b320e",
+    "airport_id": null,
+    "airport_code": "QQQ",
+    "event_type": "airport_closure",
+    "reason": null,
+    "starts_at": null,
+    "ends_at": null,
+    "scope": "Synthetic closure with no NOTAM time range",
+    "advisory_url": "https://nasstatus.faa.gov/"
+   },
+   {
+    "event_id": "nas-a8b7cc1166a61a69",
+    "airport_id": null,
+    "airport_code": "ZZ01",
+    "event_type": "departure_delay",
+    "reason": "VOL:Multi-taxi",
+    "starts_at": null,
+    "ends_at": null,
+    "scope": "Departure delays of 16 minutes to 30 minutes, trend increasing",
+    "advisory_url": "https://nasstatus.faa.gov/"
+   },
+   {
+    "event_id": "nas-07be70136f98c902",
+    "airport_id": null,
+    "airport_code": "HZC",
+    "event_type": "arrival_delay",
+    "reason": "WX:Wind",
+    "starts_at": null,
+    "ends_at": null,
+    "scope": "Arrival delays of 31 minutes to 45 minutes, trend decreasing",
+    "advisory_url": "https://nasstatus.faa.gov/"
+   }
+  ],
+  "rejected": 3
+ },
+ "nas_status.empty.xml": {
+  "items": [],
+  "rejected": 0
+ },
+ "awc_weather.json": {
+  "items": [
+   {
+    "report_id": "KZZA-METAR-2026-11-27T14:06:00Z",
+    "airport_id": null,
+    "station_or_area": "KZZA",
+    "kind": "METAR",
+    "issued_at": null,
+    "observed_at": "2026-11-27T14:06:00Z",
+    "valid_from": null,
+    "valid_until": null,
+    "summary": "METAR KZZA 271406Z 27010KT 10SM FEW040 08/02 A3001",
+    "report_url": "https://aviationweather.gov/api/data/metar?ids=KZZA"
+   },
+   {
+    "report_id": "PHZC-TAF-2026-11-27T11:40:00Z",
+    "airport_id": null,
+    "station_or_area": "PHZC",
+    "kind": "TAF",
+    "issued_at": "2026-11-27T11:40:00Z",
+    "observed_at": null,
+    "valid_from": "2026-11-27T12:00:00Z",
+    "valid_until": null,
+    "summary": "TAF PHZC 271140Z 2712/2812 06012KT P6SM FEW025",
+    "report_url": "https://aviationweather.gov/api/data/taf?ids=PHZC"
+   },
+   {
+    "report_id": "KQQQ-METAR-2026-11-27T14:00:00Z",
+    "airport_id": null,
+    "station_or_area": "KQQQ",
+    "kind": "METAR",
+    "issued_at": null,
+    "observed_at": "2026-11-27T14:00:00Z",
+    "valid_from": null,
+    "valid_until": null,
+    "summary": "METAR KQQQ 271400Z 00000KT 10SM CLR 05/M01 A3010",
+    "report_url": "https://aviationweather.gov/api/data/metar?ids=KQQQ"
+   }
+  ],
+  "rejected": 1
+ }
+}
