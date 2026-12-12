@@ -44,7 +44,7 @@ case "$action" in
         : "${ATC_DATA_ROOT:?Set ATC_DATA_ROOT in .env or your shell}"
         exec "${ATC_DEMO_PYTHON:-python3}" -m atc_input.doctor --data-root "$ATC_DATA_ROOT" \
             --manifest "${ATC_DEMO_MANIFEST:-app/development.jsonl}" --model "${ATC_DEMO_MODEL:-base-4bit}" \
-            --clips "${ATC_DEMO_CLIPS:-}" "$@"
+            --clips "${ATC_DEMO_CLIPS:-}" ${ATC_DEMO_MODEL_DIR:+--model-dir "$ATC_DEMO_MODEL_DIR"} "$@"
         ;;
     train)
         exec "${ATC_TRAIN_PYTHON:-python3}" -m atc_train "$@"

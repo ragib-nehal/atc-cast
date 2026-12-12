@@ -14,7 +14,7 @@ from pathlib import Path
 
 from atc_contracts import load_manifest, resolve_file, sha256_file
 
-from .local_asr import RECOGNIZERS
+from .local_asr import RECOGNIZERS, override_problem
 
 FAILS: list[str] = []
 
@@ -38,7 +38,10 @@ def check_python() -> None:
     report("ok", f"Python {platform.python_version()} arm64 with MLX on {mx.default_device()}")
 
 
-def check_models(root: Path, selected: str) -> None:
+def check_models(root: Path, selected: str, model_dir: Path | None = None) -> None:
+    if model_dir is not None:
+        problem = override_problem(root, selected, model_dir)
+        report("FAIL" if problem else "ok", problem or f"Model {selected}: ATC_DEMO_MODEL_DIR {model_dir} verified")
     for name, entry in RECOGNIZERS.items():
         folder = root / "05_model_cache" / entry["dir"]
         missing = [f for f in entry["files"] if not (folder / f).is_file()]
@@ -117,13 +120,14 @@ def main() -> None:
     parser.add_argument("--model", default="base-4bit")
     parser.add_argument("--clips", default="")
     parser.add_argument("--port", type=int, default=8770)
+    parser.add_argument("--model-dir", type=Path, help="The demo's ATC_DEMO_MODEL_DIR override, if any")
     args = parser.parse_args()
     root = args.data_root.resolve()
     if not root.is_dir():
         report("FAIL", f"ATC_DATA_ROOT {root} does not exist")
     else:
         check_python()
-        check_models(root, args.model)
+        check_models(root, args.model, args.model_dir)
         check_data(root, args.manifest, args.clips.split())
         check_optional(root)
         check_ports(args.port)

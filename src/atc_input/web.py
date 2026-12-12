@@ -113,9 +113,13 @@ class DemoServer(ThreadingHTTPServer):
         self.tune_lock = threading.Lock()
         self.standing = standing
         self.feeds = {feed.id: feed for feed in feeds}
+        # Each feed's own towers and station-name prompt, so tuning back to one of them restores the prompt.
+        self.home = {}
         for feed in feeds:
             # Match heard callsigns against the aircraft of the feed's area as it is now, even after tuning.
             feed.context = lambda feed=feed: self.callsigns(feed.config["region"])
+            airports = {str(a.get("code") if isinstance(a, dict) else a).upper() for a in feed.config.get("airports") or []}
+            self.home[feed.id] = (airports, feed.config.get("prompt"))
         super().__init__(address, DemoHandler)
 
     def callsigns(self, region: str) -> list[str]:
@@ -152,8 +156,13 @@ class DemoServer(ThreadingHTTPServer):
                 for stale in tuned[:-MAX_TUNED_AREAS]:
                     del self.aircraft[stale]
             if region != feed.config.get("region") or [code] != feed.config.get("airports"):
-                feed.config.pop("prompt", None)  # Station names for one tower would mislead another.
                 feed.recent_callsigns = {}
+            # Station names for one tower would mislead another, but they fit every tower they were written for.
+            home_airports, home_prompt = self.home.get(feed.id, (set(), None))
+            if home_prompt and code in home_airports:
+                feed.config["prompt"] = home_prompt
+            else:
+                feed.config.pop("prompt", None)
             city = tower.get("city", "").title() or code
             feed.config.update({"region": region, "airport": code, "airports": [code],
                                 "name": f"{city} {code} (LiveATC)"})
