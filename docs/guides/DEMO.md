@@ -132,6 +132,42 @@ OpenAI's MIT notice for the base model. The
 [release decision](../project/PROJECT_PLAN.md#december-10-decision-on-the-czech-model-release)
 lists the approved files.
 
+### The US ATC model
+
+Live U.S. feeds use `us-atc-v3-fp16`: Thomas Eibner's MIT-licensed
+[US ATC LoRA v3](https://huggingface.co/thomaseibner/whisper-large-v3-turbo-us-atc-v3)
+merged into Whisper large-v3-turbo. The project doesn't redistribute the merged
+weights, so build them once on your Mac. You need about 3.3 GB free, and the
+merge takes a few minutes.
+
+1. Download the base model and the adapter at their pinned revisions:
+
+   ```sh
+   work="$ATC_DATA_ROOT/01_source_downloads/us-atc-v3"
+   hf download mlx-community/whisper-large-v3-turbo config.json weights.safetensors \
+     --revision a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb --local-dir "$work/base"
+   hf download thomaseibner/whisper-large-v3-turbo-us-atc-v3 \
+     adapter_config.json adapter_model.safetensors \
+     --revision d1ec48290647ea6daf0602c48ef77c7d288d5983 --local-dir "$work/adapter"
+   ```
+
+2. Merge them into the app's model cache:
+
+   ```sh
+   .venv/bin/python scripts/merge_lora_mlx.py --base "$work/base" --adapter "$work/adapter" \
+     --out "$ATC_DATA_ROOT/05_model_cache/whisper-large-v3-turbo-us-atc-v3-mlx-fp16"
+   ```
+
+   It should print `merged 232 tensors at scale 2.0; weights 0b2cc87d29a3`. The
+   script merges on the CPU on purpose: a GPU merge rounds differently, and the
+   checksum check refuses it.
+
+3. Run `./scripts/dev doctor`. It should report
+   `Model us-atc-v3-fp16: files verified`. You can then delete `$work`.
+
+A feed uses this model when its entry in the feed list sets
+`"model": "us-atc-v3-fp16"`.
+
 ## Aircraft and routes
 
 Aircraft positions are off by default. To show OpenSky Network positions, set
