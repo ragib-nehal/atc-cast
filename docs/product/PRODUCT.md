@@ -15,8 +15,10 @@ transformers and PEFT) and the UWB-ATCC catalog reader (`uwb`, pyarrow).
 
 The product frontend is **ATCCast**, a React and Vite app in
 `web` that reads the local Python demo server and the
-local context service (`python -m atc_api`) over loopback. Deployment remains
-open.
+local context service (`python -m atc_api`) over loopback. The hosted site,
+`https://atccast.app` (team only), is static files and a small Cloudflare Worker for
+notices and weather; Live and Recordings come from the team's Pi. ChatGPT reading is
+local only.
 
 ## Users
 
@@ -54,7 +56,7 @@ The demo must remain usable with precomputed labeled outputs if cloud compute is
 - Use live audio only from feeds with permission on record. LiveATC.net feeds for JFK, LGA, and EWR are approved for noncommercial on-device testing under the operator's recorded conditions. Play, capture, and transcribe the audio on the same device, credit LiveATC.net, and avoid excessive connections. The permission excludes rebroadcast and public redistribution of the audio.
 - Project team members may use the Pi for noncommercial transcription of any available LiveATC feed serving one of the 583 airports in the U.S. tower catalog. The permission record for each enabled feed governs audio and transcript delivery. See the [deployment decision](../project/PROJECT_PLAN.md#december-8-decision-liveatc-on-device-and-deployment).
 - A live transmission is linked to an aircraft only when its explained callsign exactly matches a broadcast callsign. Recordings and stand-in or simulated feeds are never linked to aircraft flying now.
-- FAA notices and weather run through a local-only context service. Each layer states its source, fetch time, and whether it is live, stale, or unavailable; an empty list is never presented as normal operations.
+- FAA notices and weather run through one caching server: the local context service, or on the hosted site its Cloudflare Worker. Each layer states its source, fetch time, and whether it is live, stale, or unavailable; an empty list is never presented as normal operations.
 - Support English transmissions in one selected recording or phraseology context before making broader claims.
 - Support altitude changes or maintenance and heading changes first; additional command families are optional.
 - Extract callsigns and complete command-value relationships while preserving original evidence spans and command order.
