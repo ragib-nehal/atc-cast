@@ -278,8 +278,31 @@ LiveATC feeds.
   CC BY-NC-SA 4.0 license.
 - The clip-level review is in
   `00_governance/releases/hf-recordings-v0.1-review.json`. This decision
-  covers the recording dataset ZIP and its manifest. The saved replay and
-  reference transcripts have separate release scopes.
+  covers the recording dataset ZIP and its manifest. The December 12 decision
+  below covers the saved replay. Reference transcripts require separate approval.
+
+### December 12 decision: Recordings served as a saved replay; the Pi runs Live only
+
+- **Decided.** The hosted site no longer transcribes recordings on the team's
+  Pi. The 30 clips are transcribed once, on a team member's computer, with
+  the fine-tuned model (`uwb-ct2-int8`) and the untuned model it is compared
+  with (`base-ct2-int8`). The exported replay (`data/clips.json` with each
+  clip's `comparison`, plus the WAVs) is copied into the site's build at
+  deploy time and served by Cloudflare beside the app. The Pi keeps Live and
+  holds only the Live model. Saved results are labeled as saved; nothing is
+  transcribed in the visitor's session. Runbook:
+  [REPLAY_RELEASE.md](../guides/REPLAY_RELEASE.md#6-publish-the-replay-for-atccastapp).
+- **Where the replay is stored.** Audio stays out of Git. The replay zip is
+  pinned by commit and SHA-256 in
+  `data/manifests/releases/recordings-replay.json`, and the Site workflow
+  checks it before deploying.
+- [x] **Team approval for public, noncommercial release of the saved replay.**
+  The team approves publishing the Recordings replay ZIP in the public Hugging
+  Face dataset. It includes the 30 approved UWB-ATCC WAVs and the saved machine
+  transcripts from both the fine-tuned and untuned models. Before uploading the
+  ZIP, record the public audience, clip-level clearance, UWB-ATCC attribution,
+  and CC BY-NC-SA 4.0 license in the replay review in
+  `00_governance/releases/`.
 
 ### November 27 proposal: live-mode prototype (pending team review)
 

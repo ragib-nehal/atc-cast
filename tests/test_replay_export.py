@@ -11,6 +11,7 @@ from pathlib import Path
 import schema_check
 from atc_contracts import REPO_ROOT, sha256_file
 from atc_input.demo import RecordingDemo
+from atc_release.prepare_runs import prepare
 from atc_release.replay import REVIEW_CLIP_FIELDS, REVIEW_FIELDS, build_replay_catalog, main
 from intake_fixture import IntakeCase
 
@@ -26,6 +27,8 @@ TRANSCRIPTS = {
 }
 MODEL = "mlx-community/whisper-large-v3-turbo-4bit"
 REVISION = "0f058d38170d183f9fdee07908f5b515d91793a8"
+COMPARE_MODEL = "whisper-large-v3-turbo-ct2-int8"
+COMPARE_REVISION = "base-41f01f3f-int8"
 
 
 class ReplayExportTests(IntakeCase):
@@ -200,6 +203,130 @@ class ReplayExportTests(IntakeCase):
                 self.assertNotIn(private, text)
         self.assertEqual(sorted(p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if p.is_file()),
                          sorted(["data/clips.json"] + [f"audio/{r['clip']['clip_id']}.wav" for r in runs]))
+
+    def save_pairs(self, statuses=("explained", "unsupported")):
+        """Save a fine-tuned and an untuned run per clip, as the hosted Recordings page shows them."""
+        self.build()
+        clips = RecordingDemo(self.root, MANIFEST, lambda path: {}).list_clips()
+
+        def recognizer(text, name, model, revision):
+            def recognize(path):
+                return {"text": text, "segments": SPEECH}
+            recognize.name, recognize.model, recognize.revision = name, model, revision
+            return recognize
+
+        pairs = []
+        for clip, status in zip(clips, statuses):
+            tuned = recognizer(TRANSCRIPTS[status], "tuned", MODEL, REVISION)
+            untuned = recognizer(TRANSCRIPTS["uncertain"], "untuned", COMPARE_MODEL, COMPARE_REVISION)
+            demo = RecordingDemo(self.root, MANIFEST, tuned, alternates={"untuned": untuned})
+            pairs.append((demo.process(clip["clip_id"]), demo.process(clip["clip_id"], "untuned")))
+        self.run_dir = demo.run_dir
+        return pairs
+
+    def write_comparison_review(self, pairs, **changes):
+        path = self.write_release_review([tuned for tuned, _ in pairs])
+        review = json.loads(path.read_text())
+        review.update(compare_model=COMPARE_MODEL, compare_model_revision=COMPARE_REVISION)
+        for entry, (_, untuned) in zip(review["clips"], pairs):
+            entry["compare_run_id"] = untuned["run_id"]
+        review.update(changes)
+        path.write_text(json.dumps(review))
+        return path
+
+    def test_exports_the_untuned_comparison_beside_each_clip(self):
+        pairs = self.save_pairs()
+        review = self.write_comparison_review(pairs)
+        self.assertEqual(schema_check.errors(json.loads(review.read_text()),
+                                             schema_check.load("release_review.schema.json")), [])
+        catalog = json.loads((self.export(review) / "data/clips.json").read_text(encoding="utf-8"))
+        self.assertEqual(schema_check.errors(catalog, schema_check.load("replay_catalog.schema.json")), [])
+        for clip, (tuned, untuned) in zip(catalog["clips"], pairs):
+            with self.subTest(clip=clip["clip_id"]):
+                self.assertEqual((clip["run_id"], clip["model"]), (tuned["run_id"], MODEL))
+                comparison = clip["comparison"]
+                self.assertEqual((comparison["run_id"], comparison["model"], comparison["model_revision"]),
+                                 (untuned["run_id"], COMPARE_MODEL, COMPARE_REVISION))
+                self.assertEqual(comparison["transcript_raw"], untuned["transcript_raw"])
+                self.assertEqual((comparison["status"], comparison["output_origin"]), ("uncertain", "cached"))
+                self.assertNotIn("decoding", comparison)
+
+    def test_a_catalog_without_comparisons_has_no_comparison_field(self):
+        catalog = json.loads((self.export(self.write_release_review(self.save_runs())) / "data/clips.json").read_text())
+        self.assertFalse(any("comparison" in clip for clip in catalog["clips"]))
+
+    def test_refuses_a_comparison_that_does_not_match_the_review(self):
+        pairs = self.save_pairs()
+        cases = {
+            "model differs": {"compare_model_revision": "b" * 40},
+            "itself": {"compare_model": MODEL, "compare_model_revision": REVISION},
+        }
+        for pattern, changes in cases.items():
+            with self.subTest(pattern=pattern):
+                with self.assertRaisesRegex(ValueError, pattern):
+                    self.export(self.write_comparison_review(pairs, **changes))
+                self.assertNoOutput()
+        swapped = self.write_comparison_review(pairs)
+        review = json.loads(swapped.read_text())
+        review["clips"][0]["compare_run_id"] = pairs[1][1]["run_id"]
+        swapped.write_text(json.dumps(review))
+        with self.assertRaisesRegex(ValueError, "belongs to another clip"):
+            self.export(swapped)
+        self.assertNoOutput()
+        missing = self.write_comparison_review(pairs)
+        review = json.loads(missing.read_text())
+        del review["clips"][1]["compare_run_id"]
+        missing.write_text(json.dumps(review))
+        with self.assertRaisesRegex(ValueError, "compare_run_id"):
+            self.export(missing)
+        self.assertNoOutput()
+
+    def test_refuses_a_comparison_that_breaks_the_withholding_rules(self):
+        pairs = self.save_pairs()
+        path = self.run_dir / f"{pairs[0][1]['run_id']}.json"
+        run = json.loads(path.read_text())
+        run["explanation"] = "Invented explanation for a withheld reading"
+        path.write_text(json.dumps(run))
+        with self.assertRaisesRegex(ValueError, "withholding"):
+            self.export(self.write_comparison_review(pairs))
+        self.assertNoOutput()
+
+    def test_a_prepared_draft_exports_once_a_person_completes_it(self):
+        self.build()
+
+        def recognizer(text, name, model, revision):
+            def recognize(path):
+                return {"text": text, "segments": SPEECH}
+            recognize.name, recognize.model, recognize.revision = name, model, revision
+            return recognize
+
+        demo = RecordingDemo(self.root, MANIFEST, recognizer(TRANSCRIPTS["explained"], "tuned", MODEL, REVISION),
+                             alternates={"untuned": recognizer(TRANSCRIPTS["uncertain"], "untuned",
+                                                               COMPARE_MODEL, COMPARE_REVISION)})
+        draft = prepare(demo, "untuned", log=lambda line: None)
+        self.assertEqual(draft["audience"], "public")
+        self.run_dir = demo.run_dir
+        self.assertEqual(len(draft["clips"]), len(demo.clips))
+        self.assertEqual((draft["model"], draft["compare_model"]), (MODEL, COMPARE_MODEL))
+        path = self.root / "00_governance/releases/draft.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(draft))
+        with self.assertRaisesRegex(ValueError, "reviewed_by"):
+            self.export(path)
+        self.assertNoOutput()
+        draft["reviewed_by"] = "test fixture"
+        draft["sources"] = {source: {"attribution": "Synthetic software fixture",
+                                     "license_url": "https://example.org/synthetic-license"}
+                            for source in draft["sources"]}
+        path.write_text(json.dumps(draft))
+        with self.assertRaisesRegex(ValueError, "public clearance"):
+            self.export(path)
+        self.assertNoOutput()
+        for entry in draft["clips"]:
+            entry["public_clearance"] = "Cleared under the December 12 replay release decision"
+        path.write_text(json.dumps(draft))
+        catalog = json.loads((self.export(path) / "data/clips.json").read_text())
+        self.assertEqual({clip["comparison"]["status"] for clip in catalog["clips"]}, {"uncertain"})
 
     def test_never_overwrites_an_earlier_export(self):
         runs = self.save_runs()

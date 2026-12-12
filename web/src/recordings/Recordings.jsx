@@ -29,6 +29,8 @@ export default function Recordings() {
   const [failure, setFailure] = useState(null);
   const [models, setModels] = useState(null);
   const [comparisons, setComparisons] = useState({});
+  // Saved mode: the replay carries each clip's untuned reading; this shows it on request.
+  const [shownComparisons, setShownComparisons] = useState({});
   const request = useRef(null);
   const playerSection = useRef(null);
   const browseSection = useRef(null);
@@ -37,18 +39,23 @@ export default function Recordings() {
   const sourceContext = selected?.context.split(';').slice(1).join(';').trim();
   const selectedNumber = selected ? clips.indexOf(selected) + 1 : null;
   const result = selected && results[selected.clip_id];
-  const comparison = selected && comparisons[selected.clip_id];
+  const savedComparison = origin === 'saved' && selected ? comparisons[selected.clip_id] : null;
+  const comparison = selected && (origin === 'saved' ? shownComparisons[selected.clip_id] && savedComparison
+    : comparisons[selected.clip_id]);
   const compareModel = models?.alternates?.[0];
 
   useEffect(() => {
     const controller = new AbortController();
     setCatalogError(false);
-    loadRecordings({ base: import.meta.env.BASE_URL, signal: controller.signal })
+    // The hosted site serves the recordings as a saved replay beside the app; the team's
+    // server runs Live only.
+    loadRecordings({ base: import.meta.env.BASE_URL, signal: controller.signal, saved: HOSTED })
       .then((catalog) => {
         if (controller.signal.aborted) return;
         setOrigin(catalog.origin);
         setClips(catalog.clips);
         setResults(catalog.results);
+        setComparisons(catalog.comparisons);
       })
       .catch(() => {
         if (!controller.signal.aborted) setCatalogError(true);
@@ -122,9 +129,9 @@ export default function Recordings() {
         {!clips && !catalogError && <p role="status" className="muted">Loading approved recordings…</p>}
         {catalogError && (
           <div className="empty-card">
-            <h2 id="recording-title">The recording service isn't running</h2>
+            <h2 id="recording-title">{HOSTED ? "The recordings didn't load" : "The recording service isn't running"}</h2>
             {HOSTED
-              ? <p role="alert">The team's server isn't reachable right now. Try again in a few minutes.</p>
+              ? <p role="alert">The saved recordings couldn't be loaded. Try again in a few minutes.</p>
               : <p role="alert">There are no saved recordings in this build either. Start the local demo with <code className="mono">{DEMO_COMMAND}</code>, then press Try again.</p>}
             <button type="button" className="button secondary" onClick={() => setCatalogAttempt((attempt) => attempt + 1)}>Try again</button>
           </div>
@@ -148,8 +155,15 @@ export default function Recordings() {
                   {job === selected.clip_id ? 'Transcribing…' : result ? 'Transcribe again' : 'Transcribe and explain'}
                 </button>
               )}
-              {origin === 'saved' && (
+              {/* The hosted site always shows saved results; Run details says so (Output: Saved transcription). */}
+              {origin === 'saved' && !HOSTED && (
                 <p className="recording-saved">Saved result. The recording service isn't running, so this shows an earlier run as it was saved.</p>
+              )}
+              {savedComparison && !comparison && (
+                <button className="button secondary" type="button"
+                  onClick={() => setShownComparisons((current) => ({ ...current, [selected.clip_id]: true }))}>
+                  Compare with untuned model
+                </button>
               )}
               {origin === 'live' && result && compareModel && (
                 <button className="button secondary" type="button" disabled={job !== null}

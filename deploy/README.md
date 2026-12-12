@@ -3,13 +3,14 @@
 This is the runbook for whoever runs the hosted service behind `https://atccast.app`. It assumes
 no knowledge of the rest of the project. The website itself is static files on Cloudflare
 (Workers static assets, deployed by GitHub Actions). This machine supplies everything else:
-Live (tower audio, transcripts, explanations, aircraft positions) and Recordings (the 30
-approved clips, transcribed on request). ChatGPT reading is not offered on the hosted site.
+Live (tower audio, transcripts, explanations, aircraft positions). Recordings are not served
+from here: the site carries them as a saved replay, transcribed ahead of time
+([REPLAY_RELEASE.md](../docs/guides/REPLAY_RELEASE.md)). ChatGPT reading is not offered on the hosted site.
 
 ```
 Visitor ─► atccast.app (Cloudflare: the website)
         └► api.atccast.app ─► Cloudflare Tunnel ─► this Pi:
-              cloudflared ─► api (transcribes, serves events and recordings) ─► capture (plays LiveATC in a hidden browser)
+              cloudflared ─► api (transcribes, serves events) ─► capture (plays LiveATC in a hidden browser)
 ```
 
 The site is for the project team. Share the link only within the team; the site and the API
@@ -27,12 +28,11 @@ The Pi makes no inbound connections and opens no ports. The tunnel dials out to 
   Ethernet if possible, and at least 20 GB free. Any other 64-bit Linux machine works the same.
 - From the project owner, sent privately (never in chat, an issue, or Git):
   - the **tunnel token** for the `atccast-pi` Cloudflare tunnel;
-  - the three converted model folders from the team drive's `pi-setup-models/` folder:
-    `whisper-large-v3-turbo-us-atc-v3-ct2-int8` (Live), `whisper-large-v3-turbo-uwb-v0.1-ct2-int8`
-    (Recordings) and `whisper-large-v3-turbo-ct2-int8` (the untuned model Recordings compares with);
+  - the converted Live model folder `whisper-large-v3-turbo-us-atc-v3-ct2-int8` from the team
+    drive's `pi-setup-models/` folder;
   - LiveATC's **written permission record** for the feeds you will run.
 - The API hostname is `api.atccast.app` and the site is `https://atccast.app`.
-- About 2.5 GB of disk for the models (about 0.8 GB each) and a few MB for the recordings.
+- About 1 GB of disk for the model.
 - Optionally, OpenSky API client credentials for aircraft positions.
 
 ## 1. Install Docker
@@ -63,10 +63,7 @@ The API reads one folder, mounted read-only. Pick a path, for example `/srv/atc-
 │   ├── permissions/liveatc_team_2026-12-11.json         # example path for LiveATC's written permission
 │   └── public_feeds.json                    # which feeds run (contains the relay token: keep private)
 ├── 05_model_cache/
-│   ├── whisper-large-v3-turbo-us-atc-v3-ct2-int8/       # the three model folders, as received
-│   ├── whisper-large-v3-turbo-uwb-v0.1-ct2-int8/
-│   └── whisper-large-v3-turbo-ct2-int8/
-└── app/development.jsonl, …                 # the recordings, from the Hugging Face dataset
+│   └── whisper-large-v3-turbo-us-atc-v3-ct2-int8/       # the Live model folder, as received
 ```
 
 ```sh
@@ -115,20 +112,12 @@ a visitor asking for another is told Live is busy and shown the towers that are 
 startup. `audio_delivery` is needed only for feeds with `"rebroadcast": true` (visitors hear the
 tower and can replay transmissions).
 
-**The models.** Copy the three folders from the team drive's `pi-setup-models/` into
-`05_model_cache/`, keeping their names and every file in them, `receipt.json` included. The API checks every file's
-checksum before loading it and refuses a folder that does not match.
-
-**The recordings.** These are the team's published dataset, pinned to the approved revision:
-
-```sh
-pip install --user "huggingface_hub[cli]"     # provides the hf command
-hf download ragib0/atccast-uwb-demo-recordings uwb-v0.1-recording-demo.zip \
-  --type dataset --revision 02dabdf1b36aee75680784405e631994a45fd584 --local-dir /srv/atc-data
-unzip /srv/atc-data/uwb-v0.1-recording-demo.zip -d /srv/atc-data
-```
-
-The API checks each clip against the manifest's checksum before serving or transcribing it.
+**The model.** Copy the Live model folder from the team drive's `pi-setup-models/` into
+`05_model_cache/`, keeping its name and every file in it, `receipt.json` included. The API checks every file's
+checksum before loading it and refuses a folder that does not match. The Recordings models and
+clips are no longer needed here; a Pi set up earlier can delete
+`05_model_cache/whisper-large-v3-turbo-uwb-v0.1-ct2-int8/`, `05_model_cache/whisper-large-v3-turbo-ct2-int8/`
+and `app/`.
 
 ## 4. Private files and settings
 
@@ -176,10 +165,7 @@ Check it from anywhere:
 curl https://api.atccast.app/api/health
 ```
 
-The reply lists the feeds, which are running now, whether Live is on the air, and how many
-recordings are loaded. At startup the API transcribes each recording once with the Recordings
-model, so the first visitors get answers straight away; this takes a while on a Pi and runs in
-the background. Then open the website and press Listen live on each of the five towers once (a tower stuck on
+The reply lists the feeds, which are running now, and whether Live is on the air. Then open the website and press Listen live on each of the five towers once (a tower stuck on
 "Connecting…" usually has a wrong mount in `pages.json`). The first transmission takes a little while: the
 browser on the Pi has to open the feed first.
 
@@ -223,6 +209,5 @@ Write what you measured in the team's report before changing a limit.
 | The API exits with a checksum error | the model folder is incomplete or a different version: copy it again |
 | Health works but a tower stays on "Connecting…" | `docker compose logs capture`: the LiveATC page may have changed or the feed is down |
 | The site says "busy" | the tower limit is reached; that is working as intended |
-| The site says "off the air" | outside `ATC_ON_AIR_HOURS` (Recordings still work) |
-| Recordings says the server is busy | one recording is transcribed at a time; Live transmissions share the processor |
+| The site says "off the air" | outside `ATC_ON_AIR_HOURS` (Recordings still work; they don't use this machine) |
 | `curl` to the API times out | `docker compose logs cloudflared`; check the tunnel token and hostname |

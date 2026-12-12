@@ -30,7 +30,7 @@ function useRecordings() {
   const [clips, setClips] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    loadRecordings({ base: import.meta.env.BASE_URL, signal: controller.signal })
+    loadRecordings({ base: import.meta.env.BASE_URL, signal: controller.signal, saved: HOSTED })
       .then((catalog) => setClips(catalog.clips)).catch(() => {});
     return () => controller.abort();
   }, []);

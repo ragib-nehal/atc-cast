@@ -147,6 +147,27 @@ class ReleaseBundleTests(unittest.TestCase):
         write_json(self.review, review)
         self.assertRefused("synthetic_unsupported_01")
 
+    def test_checks_each_comparison_against_the_release_review(self):
+        comparison_fields = ("run_id", "model", "model_revision", "pipeline_revision", "output_origin",
+                             "transcript_raw", "status", "reason_code", "reason", "explanation", "callsign",
+                             "commands", "glossary", "understanding")
+        for index, clip in enumerate(self.clips["clips"]):
+            clip["comparison"] = {**{key: clip[key] for key in comparison_fields},
+                                  "run_id": f"{index + 1:032x}", "model": "untuned-model", "model_revision": "r1"}
+        write_json(self.replay / "data/clips.json", self.clips)
+        self.assertRefused("comparison the release review does not name")
+        review = json.loads(self.review.read_text())
+        review.update(compare_model="untuned-model", compare_model_revision="r1")
+        for index, entry in enumerate(review["clips"]):
+            entry["compare_run_id"] = f"{index + 1:032x}"
+        write_json(self.review, review)
+        self.assertTrue((self.build() / "data/clips.json").is_file())
+        shutil.rmtree(self.output)
+        self.receipt.unlink()
+        review["clips"][0]["compare_run_id"] = "e" * 32
+        write_json(self.review, review)
+        self.assertRefused("exported comparison differs")
+
     def test_receipt_covers_exact_output(self):
         bundle = self.build()
         receipt = json.loads(self.receipt.read_text())

@@ -359,6 +359,9 @@
               "minimum": 0
             }
           }
+        },
+        "comparison": {
+          "$ref": "#/$defs/comparison"
         }
       },
       "additionalProperties": false,
@@ -445,6 +448,141 @@
     "sha256": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "comparison": {
+      "type": "object",
+      "description": "The same clip read by the comparison model the release review names (for example the untuned recognizer). Same withholding rules as the clip's own result.",
+      "required": [
+        "run_id",
+        "model",
+        "model_revision",
+        "pipeline_revision",
+        "output_origin",
+        "transcript_raw",
+        "status",
+        "reason_code",
+        "reason",
+        "explanation",
+        "callsign",
+        "commands",
+        "glossary",
+        "understanding"
+      ],
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/clip/properties/run_id"
+        },
+        "model": {
+          "$ref": "#/$defs/clip/properties/model"
+        },
+        "model_revision": {
+          "$ref": "#/$defs/clip/properties/model_revision"
+        },
+        "pipeline_revision": {
+          "$ref": "#/$defs/clip/properties/pipeline_revision"
+        },
+        "output_origin": {
+          "$ref": "#/$defs/clip/properties/output_origin"
+        },
+        "transcript_raw": {
+          "$ref": "#/$defs/clip/properties/transcript_raw"
+        },
+        "status": {
+          "$ref": "#/$defs/clip/properties/status"
+        },
+        "reason_code": {
+          "$ref": "#/$defs/clip/properties/reason_code"
+        },
+        "reason": {
+          "$ref": "#/$defs/clip/properties/reason"
+        },
+        "explanation": {
+          "$ref": "#/$defs/clip/properties/explanation"
+        },
+        "callsign": {
+          "$ref": "#/$defs/clip/properties/callsign"
+        },
+        "commands": {
+          "$ref": "#/$defs/clip/properties/commands"
+        },
+        "glossary": {
+          "$ref": "#/$defs/clip/properties/glossary"
+        },
+        "understanding": {
+          "$ref": "#/$defs/clip/properties/understanding"
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "status": {
+            "const": "explained"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "null"
+          },
+          "reason_code": {
+            "type": "null"
+          },
+          "callsign": {
+            "type": "object"
+          },
+          "commands": {
+            "type": "array"
+          },
+          "explanation": {
+            "type": "string"
+          }
+        },
+        "if": {
+          "properties": {
+            "commands": {
+              "maxItems": 0
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "understanding"
+          ],
+          "properties": {
+            "understanding": {
+              "type": "object",
+              "required": [
+                "complete"
+              ],
+              "properties": {
+                "complete": {
+                  "const": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "reason_code": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "null"
+          },
+          "commands": {
+            "maxItems": 0
+          },
+          "explanation": {
+            "type": "null"
+          }
+        }
+      }
     }
   }
 }

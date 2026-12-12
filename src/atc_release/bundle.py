@@ -119,6 +119,14 @@ def _check_bundle(root: Path, review: dict) -> dict:
             raise ValueError(f"{clip_id}: the exported run or airport differs from the release review")
         if (clip["model"], clip["model_revision"]) != (review["model"], review["model_revision"]):
             raise ValueError(f"{clip_id}: the exported model differs from the release review")
+        comparison = clip.get("comparison")
+        if "compare_model" not in review:
+            if comparison is not None:
+                raise ValueError(f"{clip_id}: clips.json has a comparison the release review does not name")
+        elif (comparison is None or comparison["run_id"] != entry["compare_run_id"]
+              or (comparison["model"], comparison["model_revision"])
+              != (review["compare_model"], review["compare_model_revision"])):
+            raise ValueError(f"{clip_id}: the exported comparison differs from the release review")
     return data
 
 
