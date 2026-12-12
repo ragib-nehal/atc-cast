@@ -691,6 +691,7 @@ class LiveFeed:
             "model_revision": getattr(self.recognize, "revision", DEMO_REVISION),
             "decoding": {**decoding, "temperature": list(decoding["temperature"]),
                          "initial_prompt": prompt[0] if prompt else None},
+            "asr_backend": raw.get("backend", "local"),
             "timings_s": {"transcription": asr_seconds, "explanation": round(time.perf_counter() - began, 3)},
             **analysis,
         }
