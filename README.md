@@ -154,6 +154,18 @@ ChatGPT account. It sends transcript text only, never audio. See the
 Without the recording service, Recordings shows saved results from a replay
 export instead ([replay release](docs/guides/REPLAY_RELEASE.md)).
 
+### The hosted app
+
+[atccast.app](https://atccast.app) is ATCCast for the project team, in any
+browser; share the link only within the team. Cloudflare serves the app, the
+Recordings replay (transcribed ahead of time; **Transcribe and explain** reveals
+the saved result) and notices and weather for U.S. towers. Live comes from the
+team's Raspberry Pi through a Cloudflare Tunnel: it plays the tower, transcribes
+each transmission and streams the results. A CUDA GPU worker takes over
+transcription when it is running. ChatGPT reading is not offered there. See the
+[hosted system design](docs/reference/architecture/deployed.md) and the
+[server runbook](deploy/README.md).
+
 ### Models
 
 | Model | Use | In this repo? |

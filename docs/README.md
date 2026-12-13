@@ -18,7 +18,7 @@ The PRD remains the detailed specification. The delivery plan supersedes only th
 | [`product/`](product/) | [Product context](product/PRODUCT.md), the [design system](product/DESIGN.md), and the [PRD](product/ATC_Plain_English_PRD.md) |
 | [`project/`](project/) | The [delivery plan](project/PROJECT_PLAN.md), [resource catalog](project/RESOURCES.md), [data management](project/DATA_MANAGEMENT.md), and [milestone guides](project/milestones/modeling/README.md) |
 | [`guides/`](guides/) | How to run and build things (below) |
-| [`reference/`](reference/) | The [HTTP API](reference/API.md) and the [system design](reference/architecture/README.md) |
+| [`reference/`](reference/) | The [HTTP API](reference/API.md) and the system design, [local](reference/architecture/README.md) and [hosted](reference/architecture/deployed.md) |
 | [`reports/`](reports/README.md) | Versioned findings tied to a manifest and run |
 | [`archive/`](archive/README.md) | Finished plans and handoffs, kept for the decisions they record |
 
