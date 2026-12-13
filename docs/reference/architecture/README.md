@@ -1,12 +1,14 @@
 # ATCCast local runtime on one Mac
 
-How ATCCast's parts fit together, as of 2026-12-08. Page 1 is the overview; page 2 shows the steps inside `atc_input`.
+How ATCCast's parts fit together, as of 2026-12-12. Page 1 is the overview; page 2 shows the steps inside `atc_input`.
 
-![ATCCast overview: the browser app and Vite, the BlackHole audio path, atc_input and atc_api, local data, and the external providers each service calls](system-design.png)
+For the hosted app at atccast.app, see [deployed.md](deployed.md).
 
-![Processing inside atc_input: the recording steps, the live steps, and the optional ChatGPT second reading with its approval gate and local check](processing.png)
+![ATCCast overview: the browser app, Vite, BlackHole and the capture helper, atc_input and atc_api, the ChatGPT approval decision, ATC_DATA_ROOT, and LiveATC, OpenSky, ChatGPT and FAA/AWC. The live listening path is highlighted in blue.](system-design.png)
 
-The editable source is the [Lucid document "ATCCast local runtime on one Mac"](https://lucid.app/lucidchart/867f4335-9881-45f8-a809-efad3ca31b15/edit), with two pages. It is private to its owner until shared. After you change it, export page 1 as `system-design.png` and page 2 as `processing.png`.
+![Processing inside atc_input: a recording clip and a live transmission go through speech recognition to the evidence check, then to the parser and template or to abstention, and on to run records and the live event stream; the optional ChatGPT second reading passes an approval gate and a local check. The recording path is highlighted in blue.](processing.png)
+
+Both diagrams are drawn from the Mermaid source at the end of this page ([Source](#source)). For legibility, page 1 leaves out OpenFreeMap map tiles and the tower catalog (`airports.geojson`), and page 2 folds the separate steps into a few boxes; the text below has the detail.
 
 ## Page 1: overview
 
@@ -57,7 +59,174 @@ Everything except the external providers runs inside one boundary, your Mac.
 ## Key
 
 - **Ports:** Vite 5173, `atc_input` 8770, `atc_api` 8766.
-- **Solid arrows** are always used; **dashed** ones and dashed boxes are optional. Arrows point from the caller to what it uses.
-- **Zones** are named in text as well as colored: blue frontend, teal backend, lavender local data, gray outside your Mac.
+- **Solid arrows** are always used; **dashed** ones and dashed boxes are optional. Labels say what moves along each arrow.
+- **Layers** are named boxes: client, edge, services, data stores, and outside services. Rectangles are services, cylinders are data stores, diamonds are decisions.
+- **Blue** marks the critical path: live listening on page 1, a recording's path on page 2.
 - **Gold transcripts never reach the app.** The gold reference transcripts sit outside the inference path and are used only for review.
 - ATCCast runs only on Apple Silicon Macs for now. It is a retrospective learning and research tool, not for operational use.
+
+## Source
+
+After you change a diagram, render both again from this folder and commit the images with it:
+
+```sh
+npx -y @mermaid-js/mermaid-cli -i README.md -o README.png --size 4800 -b white
+mv README-1.png system-design.png && mv README-2.png processing.png
+```
+
+### Page 1: overview
+
+```mermaid
+flowchart LR
+  subgraph Client["Client: your browser"]
+    Browser["ATCCast app<br/>React + MapLibre"]
+  end
+
+  subgraph Edge["Edge: on your Mac"]
+    Vite["Vite dev server<br/>:5173, proxies /api"]
+    BlackHole["BlackHole 2ch<br/>virtual audio device"]
+    Helper["Capture helper<br/>macOS, 16 kHz PCM"]
+  end
+
+  subgraph Services["Services: on your Mac"]
+    API["atc_input<br/>:8770, transcribe + explain"]
+    Ctx["atc_api, optional<br/>:8766, notices + weather"]
+    Gate{"Approved for<br/>outside processing?"}
+  end
+
+  subgraph Data["Data stores"]
+    DataRoot[("ATC_DATA_ROOT<br/>clips, models, runs, replay")]
+  end
+
+  subgraph External
+    LiveATC["LiveATC<br/>tower audio"]
+    OpenSky["OpenSky<br/>aircraft positions"]
+    GPT["ChatGPT<br/>second reading"]
+    FAA["FAA NAS + AWC<br/>notices, METAR/TAF"]
+  end
+
+  Browser -->|plays feed| LiveATC
+  Browser -->|plays to| BlackHole
+  BlackHole -->|system audio| Helper
+  Helper -->|16 kHz PCM| API
+  Browser -->|app, /api, /audio| Vite
+  Vite -->|recordings, live events| API
+  API -->|clips, models in; runs out| DataRoot
+  Vite -.->|replay when atc_input is off| DataRoot
+  Vite -.->|/api/context| Ctx
+  Ctx -.->|fetch| FAA
+  API -.->|positions| OpenSky
+  API -.->|second reading| Gate
+  Gate -.->|yes: text only| GPT
+
+  subgraph Legend
+    direction TB
+    LService["Service"]
+    LStore[("Data store")]
+    LDecision{"Decision"}
+    LAccent["Live listening path"]
+    LOptional["Dashed arrow: optional"]
+  end
+
+  classDef edgeNode fill:#e7ecef,stroke:#a9b6bf,color:#1d3354
+  classDef serviceNode fill:#f6f9fb,stroke:#a9b6bf,color:#1d3354
+  classDef storeNode fill:#f3f5f6,stroke:#a9b6bf,color:#1d3354
+  classDef externalNode fill:#ffffff,stroke:#c9d3da,color:#4a4b48,stroke-dasharray:4 3
+  classDef accentNode fill:#e3eef8,stroke:#3d6e9e,stroke-width:2px,color:#1d3354
+  classDef noteNode fill:#ffffff,stroke:#ffffff,color:#4a4b48
+
+  class Vite edgeNode
+  class Ctx,Gate,LService,LDecision serviceNode
+  class DataRoot,LStore storeNode
+  class OpenSky,GPT,FAA externalNode
+  class LiveATC,Browser,BlackHole,Helper,API,LAccent accentNode
+  class LOptional noteNode
+
+  style Client fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Edge fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Services fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Data fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style External fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354,stroke-dasharray:4 3
+  style Legend fill:#ffffff,stroke:#d3dbe0,color:#4a4b48
+
+  linkStyle default stroke:#a9b6bf,color:#4a4b48
+  linkStyle 0,1,2,3 stroke:#3d6e9e,stroke-width:2.5px
+```
+
+### Page 2: processing
+
+```mermaid
+flowchart LR
+  subgraph Input["Input"]
+    Clip[("Approved clip<br/>manifest + checksum")]
+    Feed["Live source<br/>ffmpeg, segmented"]
+  end
+
+  subgraph Recognition["Speech recognition, local"]
+    MLX["MLX Whisper<br/>recording models"]
+    USATC["US ATC model<br/>us-atc-v3"]
+  end
+
+  subgraph Reading["Reading: explain.py + understand.py"]
+    Validate{"Evidence<br/>complete?"}
+    Explain["Parser + template<br/>clauses to plain English"]
+    Abstain["Abstain<br/>uncertain or unsupported"]
+  end
+
+  subgraph Outputs["Outputs"]
+    Runs[("Run records<br/>06_pipeline_runs")]
+    Events["Event stream<br/>/api/live/events"]
+  end
+
+  subgraph Optional["Optional: ChatGPT second reading"]
+    Gate{"Approved for<br/>outside processing?"}
+    GPT["ChatGPT<br/>text only, never audio"]
+    Check["Local validate()<br/>keeps grounded parts"]
+  end
+
+  Clip -->|16 kHz audio| MLX
+  MLX -->|transcript| Validate
+  Validate -->|yes| Explain
+  Explain -->|explained| Runs
+  Feed -->|one transmission| USATC
+  USATC -->|transcript| Validate
+  Validate -->|no| Abstain
+  Abstain -->|status + reason| Runs
+  Explain -->|live result| Events
+  Abstain -->|live result| Events
+  Runs -.->|listener asks| Gate
+  Gate -.->|yes| GPT
+  GPT -.->|proposal| Check
+  Check -.->|raw reply saved apart| Runs
+
+  subgraph Legend
+    direction TB
+    LService["Step"]
+    LStore[("Data store")]
+    LDecision{"Decision"}
+    LAccent["Recording critical path"]
+    LOptional["Dashed arrow: optional"]
+  end
+
+  classDef serviceNode fill:#f6f9fb,stroke:#a9b6bf,color:#1d3354
+  classDef storeNode fill:#f3f5f6,stroke:#a9b6bf,color:#1d3354
+  classDef externalNode fill:#ffffff,stroke:#c9d3da,color:#4a4b48,stroke-dasharray:4 3
+  classDef accentNode fill:#e3eef8,stroke:#3d6e9e,stroke-width:2px,color:#1d3354
+  classDef noteNode fill:#ffffff,stroke:#ffffff,color:#4a4b48
+
+  class Feed,USATC,Abstain,Events,Check,LService,LDecision serviceNode
+  class LStore storeNode
+  class GPT,Gate externalNode
+  class Clip,MLX,Validate,Explain,Runs,LAccent accentNode
+  class LOptional noteNode
+
+  style Input fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Recognition fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Reading fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Outputs fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354
+  style Optional fill:#fbfcfd,stroke:#d3dbe0,color:#1d3354,stroke-dasharray:4 3
+  style Legend fill:#ffffff,stroke:#d3dbe0,color:#4a4b48
+
+  linkStyle default stroke:#a9b6bf,color:#4a4b48
+  linkStyle 0,1,2,3 stroke:#3d6e9e,stroke-width:2.5px
+```
