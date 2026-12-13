@@ -7,6 +7,10 @@ transcript, its structured instructions, and a faithful explanation. When the
 evidence is missing, the app says so instead of guessing. It is for learning
 and research, never for operational aviation use.
 
+## Live at: https://atccast.app/#home
+
+## Local setup
+
 **For now, ATCCast runs only on Apple Silicon Macs** (M1 or later). Speech
 recognition uses Apple's MLX, and live listening uses a macOS audio helper.
 
