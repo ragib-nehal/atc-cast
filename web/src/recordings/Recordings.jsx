@@ -220,12 +220,14 @@ export default function Recordings() {
         <ul className="recording-list">
           {clips.map((clip, index) => {
             const region = recordingRegion(clip);
-            const state = stripState(results[clip.clip_id]);
+            // Like the result card, a saved result's colour waits for Transcribe and explain.
+            const shown = shownResult({ origin, results, revealed }, clip.clip_id);
+            const state = stripState(shown);
             return (
               <li key={clip.clip_id}>
                 <button type="button" className={state ?? undefined}
                   aria-current={selected?.clip_id === clip.clip_id ? 'true' : undefined}
-                  aria-label={stripLabel(index + 1, region, clip, results[clip.clip_id])} onClick={() => selectClip(clip)}>
+                  aria-label={stripLabel(index + 1, region, clip, shown)} onClick={() => selectClip(clip)}>
                   <strong>Recording {index + 1}</strong>
                   <small>{region}</small>
                   <span className="recording-duration">{clip.duration_s.toFixed(1)} s</span>

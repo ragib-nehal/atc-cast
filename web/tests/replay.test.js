@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { stripLabel, stripState } from '../src/recordings/reading.js';
 import { loadRecordings, readReplayCatalog, shownResult } from '../src/recordings/replayCatalog.js';
 
 // The synthetic replay sample, checked against replay_catalog.schema.json by the Python tests.
@@ -136,4 +137,15 @@ test('a saved result stays hidden until its clip is revealed; a live result alwa
   assert.equal(shownResult({ origin: 'saved', results, revealed: { a: true } }, 'b'), undefined);
   assert.equal(shownResult({ origin: 'live', results, revealed: {} }, 'b'), results.b);
   assert.equal(shownResult({ origin: 'live', results: {}, revealed: {} }, 'a'), undefined);
+});
+
+test('a recording strip shows no result colour or label until its saved result is revealed', () => {
+  const results = { a: { run_id: 'ra', status: 'uncertain' } };
+  const clip = { duration_s: 4.4 };
+  const hidden = shownResult({ origin: 'saved', results, revealed: {} }, 'a');
+  assert.equal(stripState(hidden), null);
+  assert.equal(stripLabel(1, 'Czech airspace', clip, hidden), 'Recording 1, Czech airspace, 4.4 s');
+  const shown = shownResult({ origin: 'saved', results, revealed: { a: true } }, 'a');
+  assert.equal(stripState(shown), 'uncertain');
+  assert.equal(stripLabel(1, 'Czech airspace', clip, shown), 'Recording 1, Czech airspace, 4.4 s, uncertain');
 });
