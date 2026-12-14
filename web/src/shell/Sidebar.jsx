@@ -3,12 +3,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
 import { VIEWS } from './nav.js';
 
-function NavLinks({ view, onNavigate }) {
+function NavLinks({ view, onNavigate, transitionable = false }) {
   return (
     <ul className="side-nav">
       {VIEWS.map((item) => (
         <li key={item.id}>
-          <a href={`#${item.id}`} aria-current={view === item.id ? 'page' : undefined} onClick={onNavigate}>
+          <a
+            href={`#${item.id}`}
+            aria-current={view === item.id ? 'page' : undefined}
+            onClick={onNavigate}
+            style={transitionable ? { viewTransitionName: `nav-link-${item.id}` } : undefined}
+          >
             <Icon name={item.icon} />
             <span>{item.label}</span>
           </a>
@@ -45,7 +50,7 @@ export function Sidebar({ view }) {
     <>
       <aside className="sidebar" aria-label="ATCCast">
         <a className="side-brand" href="#home">ATCCast</a>
-        <nav aria-label="Views"><NavLinks view={view} /></nav>
+        <nav aria-label="Views"><NavLinks view={view} transitionable /></nav>
         <div className="side-foot">
           <p>For learning and research. Not for flying or controlling aircraft.</p>
         </div>
