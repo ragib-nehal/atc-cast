@@ -259,3 +259,31 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
   .button:active, .listen-button:active, .recording-action:active, .home-cta:active { transform: none; }
   .exchange, .recording-result, .flight-card { transition: opacity 120ms linear; @starting-style { opacity: 0; transform: none; } }
 }
+
+/* The home bar stretches into the app rail; matching links travel into their sidebar rows. */
+::view-transition-group(site-navigation),
+::view-transition-group(site-brand),
+::view-transition-group(nav-link-home),
+::view-transition-group(nav-link-recordings),
+::view-transition-group(nav-link-live),
+::view-transition-group(nav-link-towers) {
+  animation-duration: 640ms;
+  animation-timing-function: cubic-bezier(.2, .8, .2, 1);
+}
+::view-transition-old(landing-hero) {
+  animation: landing-hero-out 240ms ease-out both;
+}
+::view-transition-new(destination-content) {
+  animation: destination-content-in 360ms cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: 140ms;
+}
+::view-transition-old(destination-content) {
+  animation: destination-content-out 160ms ease-out both;
+}
+@keyframes landing-hero-out {
+  to { opacity: 0; transform: scale(.985); }
+}
+@keyframes destination-content-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes destination-content-out { to { opacity: 0; } }

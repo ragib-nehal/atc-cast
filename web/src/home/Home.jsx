@@ -112,7 +112,9 @@ export default function Home() {
       <header className="home-nav">
         <a className="home-brand" href="#home">ATCCast</a>
         <nav aria-label="Views">
-          {VIEWS.filter((view) => view.id !== 'home').map((view) => <a key={view.id} href={`#${view.id}`}>{view.label}</a>)}
+          {VIEWS.filter((view) => view.id !== 'home').map((view) => (
+            <a key={view.id} href={`#${view.id}`} style={{ viewTransitionName: `nav-link-${view.id}` }}>{view.label}</a>
+          ))}
         </nav>
         <a className="home-cta small" href={`#${START_VIEW}`}>Open the app</a>
       </header>
