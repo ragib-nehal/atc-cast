@@ -3,6 +3,8 @@
 .home {
   --gutter: clamp(20px, 5vw, 80px);
   --measure: 1240px;
+  /* The sticky nav sits in flow above the hero: 22px padding top and bottom around the 40px CTA. */
+  --home-nav-height: 84px;
   /* Pads a full-bleed band so its content lines up with the --measure column. */
   --band-inline: max(var(--gutter), calc((100% - var(--measure)) / 2 + var(--gutter)));
   background: var(--page);
@@ -50,7 +52,7 @@
 .home-hero {
   position: relative; isolation: isolate; overflow: hidden;
   display: grid; align-content: end;
-  min-height: max(640px, 100dvh);
+  min-height: max(560px, calc(100dvh - var(--home-nav-height)));
   padding: 120px var(--gutter) clamp(40px, 8vh, 80px);
   view-transition-name: landing-hero;
 }
@@ -184,7 +186,7 @@
 @media (max-width: 860px) {
   .home-nav nav { display: none; }
   .home-nav .home-cta.small { margin-left: auto; }
-  .home-hero { min-height: max(640px, 96dvh); padding-top: 96px; }
+  .home-hero { min-height: max(560px, calc(96dvh - var(--home-nav-height))); padding-top: 96px; }
   .home-hero-photo img { object-position: 58% 30%; }
   .home-stat + .home-stat { padding-left: 0; border-left: 0; border-top: 1px solid rgb(39 76 119 / .2); padding-top: 20px; margin-top: 12px; }
   .home-band, .home-globe-band { grid-template-columns: minmax(0, 1fr); }
