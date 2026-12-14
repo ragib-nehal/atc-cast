@@ -201,7 +201,7 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 
 /* ---- MapLibre maps: Towers (Positron) and Live (dotted globe, Positron when zoomed in) ---- */
-.map-surface.maplibregl-map { font-family: var(--sans); }
+.map-surface.maplibregl-map { position: absolute; inset: 0; font-family: var(--sans); }
 .map-surface .maplibregl-marker { z-index: 600; }
 .map-surface .maplibregl-ctrl-bottom-right, .map-surface .maplibregl-ctrl-bottom-left { z-index: 500; }
 .map-surface .maplibregl-ctrl-attrib { font: .6875rem var(--sans); color: var(--ink-2); }

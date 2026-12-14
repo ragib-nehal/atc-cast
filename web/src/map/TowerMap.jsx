@@ -15,6 +15,7 @@ const MARKER_IMAGE = 'airport-tower-sprite';
 const ACTIVE_IMAGE = 'airport-tower-sprite-active';
 const BATCH_SIZE = 30;
 const BATCH_DELAY_MS = 45;
+const ICON_SIZE_STOPS = [[1, 0.28], [3, 0.4], [5, 0.58], [8, 0.85], [11, 1.1], [14, 1.4], [17, 1.7]];
 
 let maplibrePromise;
 function loadMapLibre() {
@@ -74,7 +75,19 @@ async function addTowerSprites(map) {
   map.addImage(ACTIVE_IMAGE, active, { pixelRatio: 2 });
 }
 
-function addMarkerLayer(map, id, image, filter) {
+function markerSizeAtZoom(zoom) {
+  const first = ICON_SIZE_STOPS[0];
+  const last = ICON_SIZE_STOPS[ICON_SIZE_STOPS.length - 1];
+  if (zoom <= first[0]) return first[1];
+  if (zoom >= last[0]) return last[1];
+  const nextIndex = ICON_SIZE_STOPS.findIndex(([stop]) => stop >= zoom);
+  const [fromZoom, fromSize] = ICON_SIZE_STOPS[nextIndex - 1];
+  const [toZoom, toSize] = ICON_SIZE_STOPS[nextIndex];
+  const progress = (zoom - fromZoom) / (toZoom - fromZoom);
+  return fromSize + (toSize - fromSize) * progress;
+}
+
+function addMarkerLayer(map, id, image, filter, iconSize) {
   map.addLayer({
     id,
     type: 'symbol',
@@ -82,7 +95,7 @@ function addMarkerLayer(map, id, image, filter) {
     ...(filter ? { filter } : {}),
     layout: {
       'icon-image': image,
-      'icon-size': 1.65,
+      'icon-size': iconSize,
       'icon-anchor': 'center',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
@@ -175,9 +188,18 @@ export function TowerMap({ towers, selected, reveal, onSelect }) {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
           });
-          addMarkerLayer(map, MARKER_LAYER, MARKER_IMAGE, undefined);
-          addMarkerLayer(map, HOVER_LAYER, ACTIVE_IMAGE, noTowerFilter);
-          addMarkerLayer(map, SELECTED_LAYER, ACTIVE_IMAGE, noTowerFilter);
+          let iconSize = markerSizeAtZoom(map.getZoom());
+          addMarkerLayer(map, MARKER_LAYER, MARKER_IMAGE, undefined, iconSize);
+          addMarkerLayer(map, HOVER_LAYER, ACTIVE_IMAGE, noTowerFilter, iconSize);
+          addMarkerLayer(map, SELECTED_LAYER, ACTIVE_IMAGE, noTowerFilter, iconSize);
+          map.on('zoom', () => {
+            const nextSize = markerSizeAtZoom(map.getZoom());
+            if (Math.abs(nextSize - iconSize) < 0.008) return;
+            iconSize = nextSize;
+            for (const layer of [MARKER_LAYER, HOVER_LAYER, SELECTED_LAYER]) {
+              map.setLayoutProperty(layer, 'icon-size', nextSize);
+            }
+          });
 
           map.on('click', MARKER_LAYER, (event) => {
             const id = event.features?.[0]?.properties?.airportId;
