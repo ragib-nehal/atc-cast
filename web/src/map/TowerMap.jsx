@@ -15,7 +15,6 @@ const MARKER_IMAGE = 'airport-tower-sprite';
 const ACTIVE_IMAGE = 'airport-tower-sprite-active';
 const BATCH_SIZE = 30;
 const BATCH_DELAY_MS = 45;
-const ICON_SIZE_STOPS = [[1, 0.28], [3, 0.4], [5, 0.58], [8, 0.85], [11, 1.1], [14, 1.4], [17, 1.7]];
 
 let maplibrePromise;
 function loadMapLibre() {
@@ -76,15 +75,7 @@ async function addTowerSprites(map) {
 }
 
 function markerSizeAtZoom(zoom) {
-  const first = ICON_SIZE_STOPS[0];
-  const last = ICON_SIZE_STOPS[ICON_SIZE_STOPS.length - 1];
-  if (zoom <= first[0]) return first[1];
-  if (zoom >= last[0]) return last[1];
-  const nextIndex = ICON_SIZE_STOPS.findIndex(([stop]) => stop >= zoom);
-  const [fromZoom, fromSize] = ICON_SIZE_STOPS[nextIndex - 1];
-  const [toZoom, toSize] = ICON_SIZE_STOPS[nextIndex];
-  const progress = (zoom - fromZoom) / (toZoom - fromZoom);
-  return fromSize + (toSize - fromSize) * progress;
+  return Math.max(0.32, Math.min(1.68, 0.24 + zoom * 0.08));
 }
 
 function addMarkerLayer(map, id, image, filter, iconSize) {
@@ -194,7 +185,7 @@ export function TowerMap({ towers, selected, reveal, onSelect }) {
           addMarkerLayer(map, SELECTED_LAYER, ACTIVE_IMAGE, noTowerFilter, iconSize);
           map.on('zoom', () => {
             const nextSize = markerSizeAtZoom(map.getZoom());
-            if (Math.abs(nextSize - iconSize) < 0.008) return;
+            if (Math.abs(nextSize - iconSize) < 0.002) return;
             iconSize = nextSize;
             for (const layer of [MARKER_LAYER, HOVER_LAYER, SELECTED_LAYER]) {
               map.setLayoutProperty(layer, 'icon-size', nextSize);
