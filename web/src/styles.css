@@ -117,10 +117,13 @@ a { color: var(--ink); text-underline-offset: 3px; }
 .directory-label h2 { margin: 0; font-size: .875rem; font-weight: 600; color: var(--ink-2); order: 2; }
 .directory-label > span { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; order: 1; }
 .tower-list { margin: 0; padding: 0 10px 12px; list-style: none; overflow-y: auto; scrollbar-width: thin; }
-.tower-list li + li { border-top: 1px solid var(--line); }
+.tower-list li + li:not(.tower-list-spacer) { border-top: 1px solid var(--line); }
+.tower-list .tower-list-spacer + li:not(.tower-list-spacer) { border-top: 0; }
+.tower-list .tower-list-spacer { box-sizing: border-box; padding: 0; border: 0 !important; pointer-events: none; }
+.tower-list > li:not(.tower-list-spacer) { box-sizing: border-box; height: 59px; }
 .tower-row {
-  width: 100%; display: grid; grid-template-columns: 46px minmax(0, 1fr) 12px; gap: 12px;
-  align-items: center; min-height: 58px; padding: 8px 12px; border: 0; border-radius: 6px;
+  width: 100%; height: 58px; min-height: 58px; display: grid; grid-template-columns: 46px minmax(0, 1fr) 12px; gap: 12px;
+  align-items: center; padding: 8px 12px; border: 0; border-radius: 6px;
   background: transparent; text-align: left;
 }
 .tower-row:hover { background: var(--mint); }
@@ -181,13 +184,6 @@ a { color: var(--ink); text-underline-offset: 3px; }
   content: ""; position: absolute; top: 28%; left: 25%; width: 13%; height: 11%;
   background: var(--surface); box-shadow: 2.5px 0 var(--surface), 5px 0 var(--surface);
 }
-.tower-marker { display: grid; place-items: center; color: var(--ink); border-radius: 50%; }
-.tower-marker .tower-art { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
-.tower-marker:hover, .tower-marker:focus-visible, .tower-marker.is-selected { background: var(--signal); outline: 2px solid #fff; color: #fff; }
-.tower-marker:hover .tower-art, .tower-marker:focus-visible .tower-art, .tower-marker.is-selected .tower-art { filter: none; }
-.tower-marker:hover .tower-art::after, .tower-marker:focus-visible .tower-art::after, .tower-marker.is-selected .tower-art::after {
-  background: var(--signal); box-shadow: 2.5px 0 var(--signal), 5px 0 var(--signal);
-}
 
 @media (max-width: 760px) {
   /* Phones: the task first. Search (or the chosen tower) above the map, the metrics after both. */
@@ -205,12 +201,10 @@ a { color: var(--ink); text-underline-offset: 3px; }
 }
 
 /* ---- MapLibre maps: Towers (Positron) and Live (dotted globe, Positron when zoomed in) ---- */
-.map-surface.maplibregl-map { font-family: var(--sans); }
+.map-surface.maplibregl-map { position: absolute; inset: 0; font-family: var(--sans); }
 .map-surface .maplibregl-marker { z-index: 600; }
-.map-surface .maplibregl-marker:has(.is-selected), .map-surface .tower-marker.is-selected { z-index: 601; }
 .map-surface .maplibregl-ctrl-bottom-right, .map-surface .maplibregl-ctrl-bottom-left { z-index: 500; }
 .map-surface .maplibregl-ctrl-attrib { font: .6875rem var(--sans); color: var(--ink-2); }
-button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .map-tip { z-index: 700; }
 .map-tip .maplibregl-popup-content { display: flex; align-items: baseline; gap: 6px; padding: 5px 9px; border: 1px solid var(--coast); border-radius: 6px; box-shadow: none; font: .8125rem var(--sans); color: var(--ink); }
 .map-tip .maplibregl-popup-content strong { font: 700 .8125rem var(--mono); }
@@ -267,15 +261,15 @@ button.tower-marker { width: 25px; height: 25px; padding: 0; border: 0; backgrou
 ::view-transition-group(nav-link-recordings),
 ::view-transition-group(nav-link-live),
 ::view-transition-group(nav-link-towers) {
-  animation-duration: 640ms;
+  animation-duration: 400ms;
   animation-timing-function: cubic-bezier(.2, .8, .2, 1);
 }
 ::view-transition-old(landing-hero) {
   animation: landing-hero-out 240ms ease-out both;
 }
 ::view-transition-new(destination-content) {
-  animation: destination-content-in 360ms cubic-bezier(.2, .8, .2, 1) both;
-  animation-delay: 140ms;
+  animation: destination-content-in 250ms cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: 40ms;
 }
 ::view-transition-old(destination-content) {
   animation: destination-content-out 160ms ease-out both;
