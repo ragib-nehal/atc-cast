@@ -217,7 +217,9 @@ a { color: var(--ink); text-underline-offset: 3px; }
   min-height: 0;
 }
 
-.dot-globe-surface {
+/* Two classes so it outranks maplibre-gl.css's `.maplibregl-map { position: relative }`, which
+   loads after this file now that the maps are lazy and would collapse the surface to 0 height. */
+.dot-globe-surface.maplibregl-map, .dot-globe-surface {
   position: absolute;
   inset: 0;
 }
