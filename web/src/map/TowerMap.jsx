@@ -75,7 +75,7 @@ async function addTowerSprites(map) {
 }
 
 function markerSizeAtZoom(zoom) {
-  return Math.max(0.32, Math.min(1.68, 0.24 + zoom * 0.08));
+  return Math.max(0.58, Math.min(1.45, 0.68 * (1.05 ** (zoom - 3))));
 }
 
 function addMarkerLayer(map, id, image, filter, iconSize) {
